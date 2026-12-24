@@ -2,7 +2,7 @@
 
 Mosaic is an offline-capable viewer and story editor for multiplex tissue imaging. Explore an image, mix fluorescence channels, annotate regions and distribute a guided tour as one HTML file or a ZIP of image tiles. Recipients can open either format without a server or a Python installation.
 
-**[Start the interactive XT344 tutorial](tutorial/)** to explore a kidney xenograft, compare markers and save your own waypoint. The tutorial includes a 5 MB Mosaic preview with eight views.
+**[Start the interactive XT344 tutorial](https://jrlin1001.github.io/mosaic-viewer/)** to explore a kidney xenograft, compare markers and save your own waypoint. The tutorial includes a 5 MB Mosaic preview with eight views. [Offline instructions](tutorial/).
 
 Read [How Mosaic Viewer works](docs/Mosaic-Viewer-1.4.1.md) for the rendering logic, offline storage and code map.
 

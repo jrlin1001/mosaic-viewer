@@ -1,5 +1,7 @@
 # Explore XT344 in Mosaic Viewer
 
+**[Launch the live tutorial](https://jrlin1001.github.io/mosaic-viewer/)** or [open the XT344 viewer directly](https://jrlin1001.github.io/mosaic-viewer/XT344.html).
+
 Try the original eight views of the HTG-D kidney xenograft on day 167. The embedded Mosaic 1.4.1 preview contains 15 unique image layers at 1,901 × 1,902 pixels. It works offline.
 
 **[Download the repository ZIP](https://github.com/jrlin1001/mosaic-viewer/archive/refs/heads/main.zip)**, extract it, then open **`tutorial/index.html`** in your browser. Keep `XT344.html` in the same folder. Open [XT344.html](XT344.html) directly after downloading if you prefer just the viewer. GitHub's source view displays HTML as code.
