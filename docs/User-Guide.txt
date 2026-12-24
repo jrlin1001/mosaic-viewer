@@ -1,0 +1,158 @@
+MOSAIC 1.0  |  Offline multiplex image stories
+==============================================
+
+START HERE
+
+Extract the entire ZIP first. Open index.html in desktop Chrome or Edge.
+Keep the images folder beside index.html. No installation, login, server or
+internet connection is needed to view the story. The tools folder is optional.
+Opening the HTML inside a mail client or cloud preview may block scripts.
+
+The example includes eight CyCIF marker planes and a registered H&E view
+from the public Minerva Story colorectal specimen P37_S29-CRC01. The image
+is a 1920 x 1440 crop of display level 2, starting at (4780, 8702) in that
+level's pixel grid. The display channels have been contrast adjusted, tiled
+and JPEG encoded. The five waypoints were written for this demonstration.
+No physical pixel size was stated in the source exhibit, so the scale is in
+display pixels. These are visualization images, unsuitable for quantitation.
+
+EXPLORE
+
+* Drag to pan. Scroll or double-click to zoom. Press 0 to fit or F to hide
+  the side panel. The percent control returns to one image pixel per CSS pixel.
+* Step through the story with the arrow keys. Click a progress segment or
+  use the list icon to jump. The target icon restores the current waypoint.
+* Switch from Tissue overview to H&E in the Channels menu to compare the
+  same field. Click a color dot to recolor a grayscale plane. Use the eye
+  to toggle it and the slider to scale the display intensity from 0 to 200%.
+  More channels lets you mix markers from other groups.
+* The camera saves the current canvas and its visible annotation marks,
+  excluding the controls, scale bar and side panel. Browsers can block PNG
+  capture on a linked local file. Use Open to select the extracted folder
+  to give the browser access to the images and enable capture.
+
+MAKE A STORY WITHOUT INSTALLING SOFTWARE
+
+1. Click Open. Choose a published Minerva folder containing exhibit.json
+   and its tile folders, or choose aligned image channels. For a Minerva
+   Author project ending in .story.json, first use Publish in Author.
+   On Windows, choose the folder itself when prompted. Selecting a local
+   folder grants this page read access. There is no upload to a server.
+2. For a new field, select all aligned grayscale PNG, JPEG or WebP planes
+   at once. Each filename becomes a channel label. Give each a unique name.
+   A single input file is treated as rendered RGB. These browser imports are
+   intended for small 8-bit fields, up to 100 million total pixels across
+   planes and at most 16,000 px per side, subject to system memory.
+3. Set the colors, brightness and visibility. Click + beside Channels to
+   name a group. Position the image and drag an optional rectangle (R) or
+   arrow (A) from tail to tip. The undo button removes the last annotation.
+4. Click the pencil beside Story to edit the current waypoint or + to insert
+   another after it. Save the waypoint before navigating away. A waypoint
+   stores the field, magnification, channel settings, text and annotations.
+   Navigation discards unsaved adjustments to the current field.
+5. Click Export story before closing the tab. This is the persistence step.
+   Exports begin with the first waypoint. Clear the update checkbox to keep
+   the saved view unchanged after exploring. Review the downloaded copy.
+
+DISTRIBUTE
+
+* Single HTML embeds the viewer and all image tiles. Send that one file.
+  Browser limit is under 100 MB of source tiles. Base64 adds about 33%.
+  Use ZIP for larger fields or if an email system blocks HTML.
+* ZIP contains index.html, exhibit.json and image tiles. Send the whole
+  ZIP. Browser export allows under 700 MB and fewer than 65,000 tiles.
+  These are guardrails. Available memory can limit exports further.
+* When viewing index.html directly, the browser loads tiles on demand.
+  Save linked HTML produces a new viewer referencing the same images.
+  Keep it beside index.html. To make a fresh ZIP or a single HTML, use
+  Open > Minerva story folder and select the entire extracted folder first.
+  For a large story, save the updated exhibit.json into a copy of the
+  tile folder and run the command below. HTML contains its own settings.
+  Editing only the separate JSON does not change a previously built HTML.
+* Story settings only downloads a JSON file without pixels. It requires
+  the exact same tile tree. Only use this with an existing folder of tiles.
+* Review before distribution. All channel tiles, including hidden planes,
+  text, names and exhibit metadata may be present. Hiding a channel or
+  zooming into a region does not redact data. Use de-identified inputs.
+  Do not distribute the source TIFF or working directory by accident.
+  A ZIP is a transport format and provides no encryption.
+
+OPTIONAL COMMAND LINE PACKAGER
+
+Python 3.10 or later is needed only on the authoring machine for this route.
+Use a terminal in the extracted tools directory. On Windows, py can replace
+python. Use a fresh output path. Output suffix selects the distribution mode.
+For a published Minerva folder, the standard library is sufficient.
+
+  python mosaic.py "D:\Stories\CRC01" "D:\Share\CRC01.zip"
+  python mosaic.py "D:\Stories\ROI" "D:\Share\ROI.html"
+
+For OME-TIFF, first install the optional dependencies. This installation
+normally requires an internet connection on the authoring machine.
+
+  python -m pip install -r requirements.txt
+  python mosaic.py slide.ome.tif slide.zip --title "CyCIF example"
+  python mosaic.py slide.ome.tif roi.zip --select 1,3,7,12 --names Hoechst,Pan-CK,CD45,CD31
+
+Channel indices start at 1. Confirm the order in your acquisition metadata.
+Use --mpp 0.5 for a known 0.5 µm pixel or --mpp 0 to force a pixel bar.
+Without an override, the command reads matching X and Y OME pixel sizes
+in µm, nm or mm. Check calibration on the exported image.
+Use --percentiles 1 99.9 to set the per-channel sampled display window
+(default shown). Original intensities are scaled to 8-bit, then encoded as
+grayscale JPEG at quality 92. The command records the display windows.
+It exports all selected channels in groups of four. Build more groups and
+waypoints in the viewer. The original TIFF is never added to the package.
+
+The converter reads the first series of an unsigned 8- or 16-bit CYX or YX
+TIFF with one MINISBLACK page per channel. A pyramid is rebuilt from the
+base plane. It uses one memory-mapped plane at a time and temporary tiles.
+Allow disk space for a decoded plane, temporary JPEGs and the final output.
+Use --temp to place tiles on a spacious drive. Set the OS temporary directory
+for tifffile's memory maps if needed. Very large ZIPs use ZIP64 automatically.
+Try a representative subset before converting an entire cohort. Full-size
+whole-slide performance has not been benchmarked. Z stacks, time series,
+RGB TIFF, registration, segmentation and raw intensity analysis are outside
+this version. Use Minerva Author to publish other compatible inputs first.
+
+COMPATIBILITY AND VALIDATION
+
+Mosaic is an independent implementation inspired by Minerva Author and
+Minerva Story. It reads local single-image, zero-rotation exhibits. Paths
+follow Images[0].Path / Channels[i].Path / level_x_y.jpg, with level zero
+at highest resolution. Local PNG and WebP tiles are also supported.
+Rendered RGB channels and older Groups[].Path composites are shown as
+whole layers. A rendered composite cannot be separated into its markers.
+If multiple labels share one rendered path, only the first label is shown.
+Pan and overlay coordinates use image height as one unit. Zoom is viewport
+width divided by visible image width in those units. Minor differences in
+framing or arrow styling are possible across viewers and aspect ratios.
+
+Stories are flattened into a single waypoint sequence. Narrative is displayed
+as plain text. This version omits masks, custom plots, lenses, audio, multi-
+image layouts, remote tiles and arbitrary scripts. Mosaic-specific JSON
+fields store editable brightness, colors, arrow tails and fit behavior. Round
+tripping those fields through upstream Minerva software is not guaranteed.
+Keep the original export. The viewer reports missing visible tiles in the
+footer. Check every waypoint before sharing a package.
+
+The viewer source is tools/viewer.html, a template for tools/mosaic.py.
+To rebuild the included sample from the tools directory, use
+
+  python mosaic.py .. rebuilt.html
+  python -m unittest -v
+
+Tested with offline headless Chromium on Linux, including HTML and ZIP
+round trips, folder reopening, PNG channels and a small compressed tiled
+16-bit OME-TIFF with odd dimensions. Windows, macOS, Safari and Firefox
+were not separately tested.
+
+CREDITS
+
+Minerva Story and Author, Laboratory of Systems Pharmacology, HMS
+https://github.com/labsyspharm/minerva-story
+https://github.com/labsyspharm/minerva-author
+https://github.com/labsyspharm/minerva-browser
+Hoffer et al., JOSS 2020, https://doi.org/10.21105/joss.02579
+Example source and repository license in NOTICE.txt and image information.
+https://github.com/labsyspharm/minerva-story/tree/d29eaaf708bed4ee7dbefd9b96546409583b8d9b/data/images/P37_S29-CRC01

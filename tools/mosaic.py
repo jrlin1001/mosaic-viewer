@@ -1,0 +1,226 @@
+"""Build offline Mosaic files. The published Minerva route uses only the standard library."""
+import argparse
+import base64
+import json
+import math
+from pathlib import Path
+import re
+import sys
+import tempfile
+import xml.etree.ElementTree as ET
+import zipfile
+
+TILE = 512
+PALETTE = ['8285ff', '16efc5', 'ff4285', 'ffd045', '52dafa', 'ffa52d', 'ff5248', 'c668ff']
+
+
+def check(ok, reason):
+    if not ok:
+        raise ValueError(reason)
+
+
+def normalized(s):
+    parts = str(s).replace(chr(92), '/').split('/')
+    check(not any(p == '..' or re.search(r'[:?#%\x00]', p) for p in parts),
+          'Use a published exhibit with local relative paths.')
+    return '/'.join(p for p in parts if p not in ('', '.'))
+
+
+def collect(d, folder):
+    check(len(d.get('Images', [])) == 1 and d.get('Groups'),
+          'Expected exhibit.json with one image and at least one group.')
+    check(not float(d.get('Rotation', 0)), 'Re-export at zero rotation.')
+    image = d['Images'][0]
+    folder = folder.resolve()
+    root = normalized(image.get('Path', ''))
+    channels = list(d.get('Channels', []))
+    known = {c['Name'] for c in channels}
+    for g in d['Groups']:
+        if not known or not set(g.get('Channels', [])) <= known:
+            check(g.get('Path'), 'Group lacks a local path or required channel definitions.')
+            channels.append(g)
+    files = {}
+    for sub in dict.fromkeys(normalized(c['Path']) for c in channels):
+        directory = folder / root / sub
+        check(directory.resolve().is_relative_to(folder) and directory.is_dir(),
+              f'Missing or external tile directory: {sub}')
+        count = 0
+        for f in sorted(directory.iterdir()):
+            match = re.fullmatch(r'(\d+)_(\d+)_(\d+)\.(jpg|jpeg|webp|png)', f.name, re.I)
+            if not match or not f.is_file():
+                continue
+            check(f.resolve().is_relative_to(folder) and not f.is_symlink(), 'External tile link.')
+            z, x, y = map(int, match.groups()[:3])
+            if z > image.get('MaxLevel', 0):
+                continue
+            key = f.relative_to(folder).as_posix()
+            check(key.rsplit('.', 1)[0] not in files, f'Duplicate tile: {key}')
+            files[key.rsplit('.', 1)[0]] = (key, f)
+            count += 1
+        check(count, f'No supported tiles in {sub}')
+    return files
+
+
+def encode(data):
+    return json.dumps(data, allow_nan=False, separators=(',', ':')).replace('<', r'\u003c')
+
+
+def package(d, folder, output):
+    template = Path(__file__).with_name('viewer.html').read_text(encoding='utf-8')
+    files = collect(d, folder)
+    ext = output.suffix.lower()
+    d['MosaicExtensions'] = {k: f.suffix[1:] for k, (_, f) in files.items() if f.suffix != '.jpg'}
+    total = sum(f.stat().st_size for _, f in files.values())
+    print(f'{len(files):,} tiles, {total / 1e6:.1f} MB')
+    if ext == '.html':
+        check(total < 100_000_000, 'Choose a .zip output for 100 MB or more.')
+        before, after = template.split('__PAYLOAD__')
+        with output.open('x', encoding='utf-8') as out:
+            out.write(before + '{"exhibit":' + encode(d) + ',"assets":{')
+            for i, (key, f) in enumerate(files.values()):
+                fmt = f.suffix.lower()[1:].replace('jpg', 'jpeg')
+                url = 'data:image/' + fmt + ';base64,' + base64.b64encode(f.read_bytes()).decode()
+                out.write((',' if i else '') + encode(key) + ':' + encode(url))
+            out.write('}}' + after)
+    else:
+        html = template.replace('__PAYLOAD__', encode({'exhibit': d, 'linked': True}))
+        with zipfile.ZipFile(output, 'x', allowZip64=True) as out:
+            out.writestr('index.html', html, compress_type=zipfile.ZIP_DEFLATED)
+            out.writestr('exhibit.json', json.dumps(d, indent=2), compress_type=zipfile.ZIP_DEFLATED)
+            for key, f in files.values():
+                out.write(f, key)
+
+
+def metadata(tf, count):
+    names = [f'Channel {i+1}' for i in range(count)]
+    mpp = 0
+    if tf.ome_metadata:
+        root = ET.fromstring(tf.ome_metadata)
+        pixels = root.find('./{*}Image/{*}Pixels')
+        if pixels is not None:
+            for i, c in enumerate(pixels.findall('{*}Channel')[:count]):
+                names[i] = c.get('Name') or names[i]
+            def spacing(axis):
+                key = 'PhysicalSize' + axis
+                factor = {'µm': 1, 'um': 1, 'nm': .001, 'mm': 1000}.get(pixels.get(key+'Unit', 'µm'), 0)
+                return float(pixels.get(key, 0)) * factor
+            x, y = spacing('X'), spacing('Y')
+            if x > 0 and math.isclose(x, y, rel_tol=.001):
+                mpp = x
+    return names, mpp
+
+
+def create_tiles(plane, folder, levels, limits):
+    import numpy as np
+    from PIL import Image
+    folder.mkdir(parents=True)
+    h, w = plane.shape
+    stride = max(1, int(math.sqrt(w*h/1_000_000)))
+    sample = plane[::stride, ::stride]
+    lo, hi = np.percentile(sample, limits)
+    if hi <= lo:
+        hi = float(plane.max())
+    if hi <= lo:
+        lo, hi = float(plane.min()), float(plane.max())
+    print(f'  window {lo:g} to {hi:g}', flush=True)
+    for z in range(levels + 1):
+        for y in range(0, h, TILE):
+            for x in range(0, w, TILE):
+                tx, ty = x//TILE, y//TILE
+                if not z:
+                    a = plane[y:y+TILE, x:x+TILE].astype('float32')
+                    a = np.clip((a-float(lo))*(255/(float(hi-lo) or 1)), 0, 255)
+                    tile = Image.fromarray(a.astype('uint8'))
+                else:
+                    block = Image.new('L', (min(2*TILE, prev_w-2*x), min(2*TILE, prev_h-2*y)))
+                    for j in range(0, block.height, TILE):
+                        for i in range(0, block.width, TILE):
+                            name = f'{z-1}_{tx*2+i//TILE}_{ty*2+j//TILE}.jpg'
+                            with Image.open(folder/name) as child:
+                                block.paste(child, (i, j))
+                    tile = block.resize((min(TILE, w-x), min(TILE, h-y)), Image.Resampling.LANCZOS)
+                tile.save(folder/f'{z}_{tx}_{ty}.jpg', quality=92)
+        prev_h, prev_w = h, w
+        h, w = (h+1)//2, (w+1)//2
+    return [float(lo), float(hi)]
+
+
+def convert(args, folder):
+    import tifffile
+    with tifffile.TiffFile(args.input) as tf:
+        series = tf.series[0]
+        check(series.axes in ('CYX', 'YX') and series.dtype.kind == 'u' and series.dtype.itemsize <= 2,
+              f'Expected unsigned 8/16-bit CYX or YX, got {series.axes} {series.dtype}.')
+        h, w = series.shape[-2:]
+        n = series.shape[0] if series.axes == 'CYX' else 1
+        check(len(series.pages) == n, 'Expected one grayscale TIFF page per channel.')
+        names, mpp = metadata(tf, n)
+        select = [int(i)-1 for i in args.select.split(',')] if args.select else list(range(n))
+        check(len(set(select)) == len(select) and all(0 <= i < n for i in select),
+              f'Use unique channel numbers from 1 to {n}.')
+        if args.names:
+            labels = [s.strip() for s in args.names.split(',')]
+            check(len(labels) == len(select) and all(labels), 'Provide one name per selected channel.')
+        else:
+            labels = [names[i] for i in select]
+        check(len(set(labels)) == len(labels), 'Duplicate names. Assign unique names with --names.')
+        levels = max(0, math.ceil(math.log2(max(w, h)/TILE)))
+        channels, groups = [], []
+        for i, label in zip(select, labels):
+            print(f'Channel {i+1}: {label}', flush=True)
+            page = series.pages[i]
+            check(page is not None and page.shape == (h, w) and page.keyframe.photometric == 1,
+                  'Expected a complete MINISBLACK grayscale page for each channel.')
+            dest = f'c{i+1}'
+            plane = page.asarray(out='memmap', maxworkers=2)
+            window = create_tiles(plane, folder/'images'/dest, levels, args.percentiles)
+            del plane
+            channels.append(dict(Name=label, Path=dest, Rendered=False, DisplayWindow=window))
+        for k in range(0, len(labels), 4):
+            group = labels[k:k+4]
+            groups.append(dict(Name=f'Panel {k//4+1}', Channels=group, Colors=PALETTE[:len(group)]))
+        if args.mpp is not None:
+            mpp = args.mpp
+        return dict(Title=args.title or 'Multiplex image', Images=[dict(Name='i0', Path='images',
+                    Width=w, Height=h, MaxLevel=levels, TileSize=[TILE, TILE])], Channels=channels,
+                    Groups=groups, PixelsPerMicron=1/mpp if mpp else 0,
+                    Header='Display tiles derived from an 8/16-bit image. Intensities are windowed per channel.')
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('input', type=Path, help='Published Minerva folder, exhibit.json, or grayscale CYX OME-TIFF')
+    parser.add_argument('output', type=Path, help='New .html or .zip file')
+    parser.add_argument('--title')
+    parser.add_argument('--select', help='TIFF channels, 1-based, comma separated')
+    parser.add_argument('--names', help='Comma-separated TIFF channel names in selected order')
+    parser.add_argument('--mpp', type=float, help='Override µm/pixel. Zero disables physical scale.')
+    parser.add_argument('--percentiles', type=float, nargs=2, default=(1, 99.9), help='TIFF display window percentiles')
+    parser.add_argument('--temp', type=Path, help='Parent for temporary tiles')
+    args = parser.parse_args()
+    try:
+        check(args.output.suffix.lower() in ('.zip', '.html'), 'Output must be .zip or .html')
+        check(not args.output.exists(), 'Output exists. Choose a new name.')
+        check(args.mpp is None or (math.isfinite(args.mpp) and args.mpp >= 0), 'Invalid pixel size.')
+        check(0 <= args.percentiles[0] < args.percentiles[1] <= 100, 'Invalid percentiles.')
+        with tempfile.TemporaryDirectory(dir=args.temp) as temp:
+            root = Path(temp)
+            if args.input.suffix.lower() in ('.tif', '.tiff') and args.input.is_file():
+                d = convert(args, root)
+            else:
+                check(not args.select and not args.names, 'Channel selection applies only to TIFF files.')
+                f = args.input/'exhibit.json' if args.input.is_dir() else args.input
+                d = json.loads(f.read_text(encoding='utf-8-sig'))
+                root = f.parent
+                if args.title:
+                    d['Title'] = args.title
+                if args.mpp is not None:
+                    d['PixelsPerMicron'] = 1/args.mpp if args.mpp else 0
+            package(d, root, args.output)
+        print('Saved', args.output)
+    except (OSError, ValueError, KeyError, ImportError, TypeError) as e:
+        sys.exit(f'Could not package: {e}')
+
+
+if __name__ == '__main__':
+    main()

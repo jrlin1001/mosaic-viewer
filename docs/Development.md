@@ -1,0 +1,45 @@
+# Developing Mosaic
+
+## Repository layout
+
+| Path | Purpose |
+| --- | --- |
+| `tools/viewer.html` | Editable HTML, CSS and JavaScript template |
+| `tools/mosaic.py` | Command-line packager and optional TIFF converter |
+| `tools/test_mosaic.py` | Regression tests for packaging, paths and TIFF conversion |
+| `tools/requirements.txt` | Optional imaging libraries |
+| `exhibit.json` | Demonstration channels, views, narrative and provenance |
+| `images/` | Public example tiles |
+| `index.html` | Generated linked viewer for the included example |
+| `docs/User-Guide.txt` | Navigation, authoring, sharing and troubleshooting |
+
+## Data model
+
+The template has a single `__PAYLOAD__` placeholder inside a JSON script element. The packager fills it with exhibit metadata and either inline image data or a flag for relative image paths. A linked HTML file still contains its own copy of the exhibit. Rebuild after editing the template or JSON.
+
+Level zero contains the highest resolution. Tile paths follow `Images[0].Path/Channels[i].Path/level_x_y.jpg`. Coarser levels halve the image dimensions. The viewer composites the visible tiles of each enabled plane in a canvas. RGB layers retain their source colors. The rendered output is for visual review.
+
+Waypoints use Minerva Pan, Zoom, Group, Overlays and Arrows. Coordinates use image height as one unit. MosaicLayers records channel visibility, gain and color. MosaicGains stores group brightness. MosaicTail preserves arrow geometry. MosaicFit requests a fit-to-window view. Other viewers may ignore these extra fields.
+
+## Rebuild and verify
+
+Run from the root in a clean checkout. Use an empty build directory. The packager refuses to overwrite existing files.
+
+```sh
+python -m pip install -r tools/requirements.txt
+python -m unittest discover -s tools -v
+python tools/mosaic.py . build-example.zip
+python tools/mosaic.py . build-example.html
+```
+
+To refresh the checked-in viewer after a source change, extract index.html from the new ZIP into the repository root. Inspect its diff. Keep the example tile tree and manifest together. Never substitute local study data in the checked-in example.
+
+## Offline smoke test
+
+1. Disable the network. Open the generated HTML, then the extracted ZIP in a second tab.
+2. Check all five waypoints, including H&E. Verify there are no missing-tile messages.
+3. Click Open and choose the extracted directory. Set one channel to 65% and hide another. Save a custom group.
+4. Draw an arrow and a rectangle. Add a waypoint with a short title and description.
+5. Export HTML and ZIP. Reopen both and check the new waypoint, colors, visibility, gain, shapes and image position.
+6. Import two aligned grayscale images, set a known pixel size and check the scale bar.
+7. Validate a representative TIFF subset before converting a full dataset. Check the selected plane order and calibration against the acquisition metadata.
