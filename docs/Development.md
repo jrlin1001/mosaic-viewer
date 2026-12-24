@@ -79,3 +79,9 @@ Only maintainers rebuilding the decoder bundle need Node.js and npm. Run `npm ci
 5. Export HTML and ZIP. Reopen both and check the new waypoint, colors, visibility, gain, shapes and image position.
 6. Import two aligned grayscale images, set a known pixel size and check the scale bar.
 7. Validate a representative TIFF subset before converting a full dataset. Check the selected plane order and calibration against the acquisition metadata.
+
+## General tutorial
+
+Run `python tools/build_guide.py` from the repository root to regenerate `guide/index.html` after changing the viewer, the example or `tools/guide.template.html`. The standard-library build uses the two coarsest levels of the bundled colorectal demo. It preserves the image credit and normalized waypoint geometry. The generated page embeds the viewer and tiles so it can run offline.
+
+The live guide uses `guide/index.html` on the `gh-pages` branch. Publish only that file when refreshing the guide. Preserve the XT344 tutorial and its HTML example at the site root. Check that the guide loads five views, that H&E keeps the field fixed and that a newly annotated waypoint survives export and reopening.

@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#13131e">
+<meta name="description" content="Learn Mosaic Viewer through seven hands-on lessons with a working multiplex image. Explore channels, mark a field, create waypoints and export an offline story.">
+<link rel="canonical" href="https://jrlin1001.github.io/mosaic-viewer/guide/">
+<title>Getting started with Mosaic Viewer</title>
+<style>
+:root{color-scheme:light;--ink:#19192e;--accent:#5634ae;--muted:#565870;--line:#dcdce9;--tint:#efebff;--bg:#f6f6fb}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.54 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
+a{color:var(--accent);text-underline-offset:3px}
+:focus-visible{outline:3px solid #1aa88b;outline-offset:3px}
+.wrap{width:min(1520px,94%);margin:auto}
+header{background:#13131e;color:white}
+header a{color:inherit;text-decoration:none}
+header a:hover{text-decoration:underline}
+header .wrap,nav,.brand,.intro,.actions,.controls,footer,.bottom{display:flex;align-items:center;gap:18px}
+header .wrap,.intro,.controls,footer,.bottom{justify-content:space-between}
+header .wrap{min-height:66px}
+.brand{gap:11px;font-weight:700;font-size:22px;letter-spacing:-.7px}
+.brand small{border-left:1px solid #505166;padding-left:15px;margin-left:4px;font-weight:400;letter-spacing:0;font-size:15px;color:#d7d5eb}
+nav{font-size:14px;gap:25px;color:#e9e8fa}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{line-height:1.14;letter-spacing:-.035em}
+h1{font-size:clamp(32px,3.1vw,48px)}
+.intro{padding:32px 0 26px}
+.intro p{color:var(--muted);margin-top:7px;font-size:17px}
+button,.button{font:inherit;font-size:15px;font-weight:600;cursor:pointer;display:inline-flex;justify-content:center;align-items:center;gap:9px;border:1px solid #cccddd;border-radius:8px;padding:10px 15px;color:var(--ink);background:white;text-decoration:none}
+button:hover,.button:hover{background:var(--tint);border-color:#b1a3df}
+button:disabled{cursor:default;opacity:.42}
+.main{background:var(--accent);color:white;border-color:var(--accent)}
+.main:hover{background:#42268e}
+.actions{flex-wrap:wrap;gap:10px}
+#lessons{display:flex;border-bottom:1px solid #d3d2e3;gap:1px;margin-bottom:20px}
+#lessons a{flex:1;padding:14px 5px;text-decoration:none;color:#595a72;font-weight:600;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:10px;border-bottom:3px solid transparent}
+#lessons a:hover{background:#eaeaf6}
+#lessons a[aria-current]{border-color:var(--accent);color:var(--accent);background:#ece8fb}
+#lessons b{font:600 13px system-ui;color:inherit;font-variant-numeric:tabular-nums}
+.layout{display:grid;grid-template-columns:clamp(280px,23vw,350px) minmax(0,1fr);gap:18px;align-items:stretch}
+.coach{background:white;border:1px solid var(--line);border-radius:14px;padding:clamp(18px,1.8vw,30px);display:flex;flex-direction:column}
+#number{color:var(--accent);font-size:13px;letter-spacing:1.4px;font-weight:700}
+h2{font-size:clamp(25px,2vw,32px);margin:12px 0 18px}
+ol{margin:0;padding-left:21px}
+li{margin:0 0 14px;padding-left:3px;color:#404159}
+li::marker{color:var(--accent);font-weight:700}
+strong{color:var(--ink)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;padding:5px 0 15px}
+.tools button{padding:8px 12px;font-size:14px;color:#502fa6;background:#f6f4ff;border-color:#d5caef}
+.tools button:hover{background:#e5dcff}
+.hint,#message{color:var(--muted);font-size:14px;line-height:1.5}
+#message:not(:empty){color:var(--accent);padding:7px 0}
+.controls{margin-top:auto;border-top:1px solid var(--line);padding-top:18px;gap:6px}
+article{padding-bottom:20px}
+iframe{width:100%;height:100%;min-height:clamp(620px,71vh,860px);background:#12121b;border:0;border-radius:14px;display:block}
+.bottom{margin:14px 0 52px;font-size:14px;color:var(--muted)}
+[hidden]{display:none!important}
+.reference{max-width:1080px;margin:0 auto 56px}
+.reference h2{font-size:34px}
+details{border-top:1px solid var(--line);padding:17px 0}
+summary{cursor:pointer;font-weight:650;font-size:19px}
+details p,dl{max-width:84ch;margin:12px 0;color:#494b62}
+details[open] summary{color:var(--accent)}
+dl{display:grid;grid-template-columns:185px 1fr;gap:14px 18px}
+dt{font-weight:650;color:var(--ink)}
+dd{margin:0}
+kbd{background:white;border:1px solid var(--line);box-shadow:0 1px #c8cad5;border-radius:4px;padding:2px 6px;font:600 14px system-ui}
+footer{border-top:1px solid var(--line);font-size:14px;color:var(--muted);padding:20px 0 32px}
+@media(max-width:1150px){
+.layout{grid-template-columns:1fr}.coach{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px 20px}
+#number,article,#message{grid-column:1}.controls{grid-column:2;grid-row:1/4;align-self:center;flex-direction:column-reverse;border:0;padding:0;margin:0}
+article{padding:0}h2{margin:0 0 11px}li{margin-bottom:6px}.tools{padding:6px 0}.intro{align-items:start;flex-direction:column}.controls button{width:100%}
+#lessons a{font-size:14px;gap:5px}
+}
+@media(max-width:800px){
+.brand small,.wide{display:none}nav{gap:14px}header .wrap{min-height:58px}.brand{font-size:19px}
+#lessons{flex-wrap:wrap;gap:0}#lessons a{flex:1 0 25%;padding:9px 4px;font-size:14px}#lessons b{display:none}
+.intro{padding:22px 0 16px;gap:14px}.intro p{font-size:15px}.actions{gap:6px}
+button,.button{padding:9px 11px;font-size:14px}
+.coach{display:flex;align-items:stretch;gap:6px;font-size:15px}.controls{flex-direction:row;width:100%;justify-content:space-between;margin-top:8px}.controls button{width:auto}
+iframe{min-height:760px;height:760px}.bottom,footer{align-items:start;flex-direction:column;gap:8px}.bottom{margin-bottom:32px}
+dl{display:block}dd{margin:4px 0 15px}.reference h2{font-size:28px}
+}
+@media(max-width:420px){#lessons a{flex-basis:25%;font-size:13px;padding:9px 0}nav{font-size:13px;gap:9px}.brand{gap:5px}.brand svg{width:25px}}
+</style>
+</head>
+<body id="top">
+<header><div class="wrap">
+<a href="#top" class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path stroke="#bfa8ff" d="M2 10 16 3 30 10 16 17Z"/><path stroke="#ee93c9" d="m2 16 14 7 14-7"/><path stroke="#70e1ca" d="m2 22 14 7 14-7"/></svg>Mosaic<small>Viewer guide</small></a>
+<nav aria-label="Resources"><a href="#reference">Quick reference</a><a href="https://jrlin1001.github.io/mosaic-viewer/" target="_blank" rel="noopener">XT344 tutorial ↗︎</a><a class="wide" href="https://github.com/jrlin1001/mosaic-viewer" target="_blank" rel="noopener">GitHub ↗︎</a></nav>
+</div></header>
+<main class="wrap">
+<div class="intro">
+<div><h1>Getting started with Mosaic Viewer</h1>
+<p>Practice on a multiplex tissue image, then build and share your own interactive story.</p></div>
+<div class="actions"><a class="button" id="openDemo" target="_blank" rel="noopener">Open viewer ↗︎</a><a id="download" class="button main" download="Mosaic-Viewer.html">Download viewer ↓</a></div>
+</div>
+<nav id="lessons" aria-label="Lessons"></nav>
+<div class="layout" id="practice">
+<section class="coach" aria-label="Practice instructions">
+<div id="number"></div>
+<article id="navigate" data-label="Navigate">
+<h2>Find a field of view</h2>
+<ol><li>Drag the tissue to pan. Scroll over a gland or use the zoom buttons to look closer.</li>
+<li>Click <strong>Next</strong> in the viewer. Each saved view, or <strong>waypoint</strong>, pairs a field with a caption and channel settings.</li>
+<li>Move away, then click the target beside Next to restore the waypoint.</li></ol>
+<div class="tools"><button data-tool="in">Zoom in</button><button data-tool="fit">Fit image</button><button data-tool="restore">Restore view</button></div>
+<p class="hint">Use these buttons to control the live viewer. Click inside the image before using keyboard shortcuts.</p>
+</article>
+<article hidden id="channels" data-label="Channels">
+<h2>Compare markers</h2>
+<ol><li>Choose <strong>Tissue overview</strong> under Channels. Toggle the eye beside Pan-CK and watch the teal signal change.</li>
+<li>Adjust a slider or select a color dot. Open <strong>More channels</strong> for additional markers.</li>
+<li>Switch to <strong>H&amp;E</strong> without moving the field. Compare gland boundaries, then switch back.</li></ol>
+<div class="tools"><button data-group="Tissue overview">Tissue overview</button><button data-group="H&E">H&amp;E</button><button data-tool="newGroup">Save group</button></div>
+<p class="hint">Use + beside Channels to name a mix. Changing groups resets unsaved display adjustments.</p>
+</article>
+<article hidden id="annotate" data-label="Annotate">
+<h2>Mark a region</h2>
+<ol><li>Choose <strong>Rectangle</strong> and drag across an area of interest.</li>
+<li>Choose <strong>Arrow</strong>. Drag from the tail toward the structure you want to point out.</li>
+<li>Use Undo for the last mark. Use the eye in the image toolbar to hide or reveal all marks.</li></ol>
+<div class="tools"><button data-tool="box">Rectangle</button><button data-tool="arrow">Arrow</button><button data-tool="undo">Undo</button></div>
+<p class="hint">Save your marks in a waypoint before navigating to another field. Continue to the Story lesson to keep this one.</p>
+</article>
+<article hidden id="story" data-label="Story">
+<h2>Build a guided tour</h2>
+<ol><li>Click <strong>+</strong> beside Story to capture the current field, channel settings and annotations.</li>
+<li>Give the view a title and a short observation. Select <strong>Save waypoint</strong>.</li>
+<li>In <strong>Studio</strong>, open <strong>Waypoints</strong> to duplicate, reorder or edit the tour.</li></ol>
+<div class="tools"><button data-tool="add">Add waypoint</button><button data-tool="list">Manage waypoints</button><button data-tool="studio">Project settings</button></div>
+<p class="hint">In Project, edit the title and specimen label. Enter a pixel size only if you know the calibration for this image.</p>
+</article>
+<article hidden id="playback" data-label="Playback">
+<h2>Present the story</h2>
+<ol><li>Choose a starting view using the segments above its title.</li>
+<li>Set <strong>seconds</strong> beside Autoplay. Try 5 seconds, then choose <strong>Loop</strong> if you want the tour to repeat.</li>
+<li>Select <strong>Autoplay</strong>. Press Escape or select Pause to stop.</li></ol>
+<div class="tools"><button data-tool="autoplay">Play or pause</button><button data-tool="next">Next waypoint</button></div>
+<p class="hint">Timing starts when the visible tiles load. Exports remember the interval and loop preference. Each story opens paused.</p>
+</article>
+<article hidden id="export" data-label="Export">
+<h2>Save your work</h2>
+<ol><li>Choose <strong>Export story</strong>. Check whether to update the current waypoint and open the file at this view.</li>
+<li>Choose <strong>Single HTML</strong> for one file, or <strong>ZIP package</strong> for an extractable folder.</li>
+<li>Reopen your export offline. Check your new waypoint, its marks and the visible channels.</li></ol>
+<div class="tools"><button data-tool="export">Export story</button><button data-tool="snap">Save PNG</button></div>
+<p class="hint">Download viewer gives you a fresh example. Only Export story keeps your edits. A PNG captures the field and visible marks without controls or a scale bar.</p>
+</article>
+<article hidden id="import" data-label="Import">
+<h2>Use your own data</h2>
+<ol><li>Export work you want to keep before loading another project.</li>
+<li>Choose <strong>Open</strong> for a local OME-TIFF, aligned planes, a published Minerva folder or ZIP, or a Minerva Author project.</li>
+<li>For a hosted story, open <strong>From URL</strong> and paste the complete Minerva link, including its fragment.</li></ol>
+<div class="tools"><button data-tool="open">Open files</button><button data-tool="fromURL">From URL</button></div>
+<p class="hint">See the <a href="#reference">input guide</a> below for each format. For private data, download the viewer and use it locally under your institution’s data policy.</p>
+</article>
+<div id="message" role="status"></div>
+<div class="controls"><button id="back">Back</button><button class="main" id="forward">Next lesson →</button></div>
+</section>
+<iframe id="demo" title="Practice in Mosaic Viewer with colorectal tissue"></iframe>
+</div>
+<div class="bottom"><span>Practice image from <a href="https://github.com/labsyspharm/minerva-story/tree/d29eaaf708bed4ee7dbefd9b96546409583b8d9b/data/images/P37_S29-CRC01">Minerva Story</a> (P37_S29-CRC01). Eight CyCIF channels and registered H&amp;E.</span><a href="#reference">Keyboard shortcuts and file formats ↓</a></div>
+<noscript>Enable JavaScript to run the practice viewer. The reference below also works without JavaScript.</noscript>
+<section class="reference" id="reference">
+<h2>Quick reference</h2>
+<details open><summary>Keyboard shortcuts</summary>
+<dl>
+<dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Move between waypoints. At the end, the right arrow restarts the tour.</dd>
+<dt><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></dt><dd>Zoom in, zoom out or fit the whole image. Click the percentage button for a 1:1 view in CSS pixels.</dd>
+<dt><kbd>V</kbd> <kbd>R</kbd> <kbd>A</kbd></dt><dd>Choose the pan, rectangle or arrow tool. Drawing returns to pan mode after each mark.</dd>
+<dt><kbd>F</kbd></dt><dd>Hide or show the Story and Channels panel. On a phone, scroll below the image to find the panel.</dd>
+<dt><kbd>Space</kbd> <kbd>Esc</kbd></dt><dd>Start or pause playback with Space. Escape pauses playback and returns to pan mode. Click the image first.</dd>
+</dl></details>
+<details><summary>Build a story from OME-TIFF or aligned images</summary>
+<p>Under <strong>Open</strong>, choose <strong>Build from OME-TIFF</strong> for a single-file grayscale dataset with one time point and one Z plane. Review the channel names, colors and pixel size. Select your channels, then use <strong>Region and contrast</strong> to set a crop and intensity percentiles. Select <strong>Create story</strong>.</p>
+<p>The browser accepts unsigned 8-bit or 16-bit data and up to 32 million pixels per plane and 128 million across selected planes. A 4,000 × 4,000 crop with eight channels reaches the total limit. Reduce the area or channel count for larger slides, or use the <a href="https://github.com/jrlin1001/mosaic-viewer#command-line-packaging">Python packager</a>.</p>
+<p>For separate registered planes, choose <strong>Aligned image channels</strong> and select matching grayscale PNG, JPEG or WebP files together. Filenames supply initial labels. Mosaic expects the images to be aligned already.</p>
+</details>
+<details><summary>Open a Minerva story, project or shared URL</summary>
+<dl>
+<dt>Published folder</dt><dd>Choose <strong>Minerva folder</strong> and select the directory containing exhibit.json and its image folders. Keep all relative paths intact.</dd>
+<dt>ZIP</dt><dd>Choose <strong>Minerva or Mosaic ZIP</strong>. Check the summary and select Open in Mosaic. Extract large archives and select the folder if needed.</dd>
+<dt>Minerva Author</dt><dd>Pair the .story.json project with its original OME-TIFF. Check the channel mapping before choosing Convert story.</dd>
+<dt>Public URL</dt><dd>Use <strong>From URL</strong> and <strong>Fetch story</strong>. Confirm the specimen, tile host and opening view. Choose Stream story for online browsing or Make offline copy to fetch all layers at a selected resolution.</dd>
+</dl>
+<p>During streaming, use <strong>Export story</strong> and <strong>Download for offline use</strong>. Retry interrupted transfers in the same dialog to reuse verified tiles. Export the result before closing the tab. If a host blocks cross-origin reads, request a local package.</p>
+<p>Try the <a href="https://jrlin1001.github.io/mosaic-viewer/" target="_blank" rel="noopener">XT344 kidney xenograft walkthrough</a> for a complete example. Masks, lenses, plots and multi-image layouts have limited or no support in this version.</p>
+</details>
+<details><summary>Choose a format for sharing</summary>
+<dl>
+<dt>Single HTML</dt><dd>One file with embedded tiles and viewer. Up to 500 MB of source tiles. Base64 encoding adds about one third to the image payload.</dd>
+<dt>ZIP package</dt><dd>Up to 1 GB of image tiles and fewer than 65,000 tiles in the browser. Extract the whole archive and open index.html.</dd>
+<dt>Linked HTML</dt><dd>Keep the surrounding image folders with the HTML. To embed them, reopen the entire folder through Open before exporting.</dd>
+<dt>Story settings</dt><dd>JSON stores the exhibit settings without pixels. Keep it with the matching tiles.</dd>
+<dt>PNG</dt><dd>Use the camera for a static image. A screenshot cannot reproduce interactive channels or waypoints.</dd>
+</dl>
+<p>Before sharing, review metadata, narrative and every layer. Hidden channels remain in the package. Keep original acquisition data for quantitative analysis.</p>
+</details>
+<details><summary>Why does my view look different after reopening?</summary>
+<p>Moving the image changes the current view. To keep it, use the pencil to update a waypoint, or + beside Story to create one. The target icon restores the last saved view and can discard temporary changes. At export, choose whether to update the current waypoint and where to start.</p>
+<p>The practice image has no verified physical calibration. Its scale uses display pixels. A reduced-resolution copy preserves the field of view but loses fine detail at high zoom.</p>
+</details>
+</section>
+</main>
+<footer class="wrap"><span>Mosaic Viewer 1.4.1 &nbsp; / &nbsp; <a href="https://github.com/jrlin1001/mosaic-viewer/blob/main/docs/Mosaic-Viewer-1.4.1.md">Technical documentation</a></span><a href="#top">Back to top ↑</a></footer>
+<script>
+const demoHTML=__DEMO__;
+const el=id=>document.getElementById(id),frame=el('demo'),pages=Array.from(document.querySelectorAll('article'));
+const sample=URL.createObjectURL(new Blob([demoHTML],{type:'text/html;charset=utf-8'}));
+el('openDemo').href=el('download').href=sample;
+frame.srcdoc=demoHTML;
+let current=0;
+const links=pages.map((page,n)=>{
+ const a=document.createElement('a');
+ a.href='#'+page.id;
+ a.innerHTML='<b>0'+(n+1)+'</b>'+page.dataset.label;
+ a.onclick=e=>{e.preventDefault();select(n,true)};
+ el('lessons').append(a);return a;
+});
+function select(n,write){
+ if(n<0||n>=pages.length)return;
+ current=n;
+ pages.forEach((page,i)=>{
+  page.hidden=i!==n;
+  if(i===n)links[i].setAttribute('aria-current','step');
+  else links[i].removeAttribute('aria-current');
+ });
+ el('number').textContent='LESSON '+(n+1)+' OF '+pages.length;
+ el('back').disabled=n===0;
+ el('forward').textContent=n===pages.length-1?'First lesson':'Next lesson →';
+ el('message').textContent='';
+ if(write){
+  history.replaceState(null,'','#'+pages[n].id);
+  if(el('lessons').getBoundingClientRect().top<0)el('lessons').scrollIntoView();
+ }
+}
+function fromHash(){
+ const n=pages.findIndex(p=>p.id===location.hash.slice(1));
+ if(n!==-1){select(n,false);el('lessons').scrollIntoView()}
+}
+select(0,false);fromHash();window.addEventListener('hashchange',fromHash);
+el('back').onclick=()=>select(current-1,true);
+el('forward').onclick=()=>select((current+1)%pages.length,true);
+document.querySelectorAll('.tools button').forEach(button=>button.onclick=()=>{
+ const d=frame.contentDocument,info=el('message');
+ info.textContent='';
+ if(!d?.getElementById('view')){info.textContent='Wait for the example to finish loading.';return}
+ if(d.querySelector('dialog[open]')){info.textContent='Close the current viewer dialog before using another control.';frame.scrollIntoView({block:'nearest'});return}
+ const t=button.dataset.tool;
+ if((button.dataset.group||t==='autoplay'||t==='next'||t==='restore')&&d.querySelector('aside').hidden)d.getElementById('full').click();
+ if(button.dataset.group){
+  const g=d.getElementById('groups');
+  const choice=Array.from(g.options).find(o=>o.text===button.dataset.group);
+  if(!choice){info.textContent='This example group is unavailable in your current project. Choose a group under Channels.';return}
+  g.value=choice.value;g.dispatchEvent(new Event('change'));g.scrollIntoView({block:'nearest'});
+ }else{
+  const b=d.getElementById(t);
+  if(b.disabled){info.textContent=t==='undo'?'Draw a mark before using Undo.':'This control is unavailable in the current view.';return}
+  b.click();
+ }
+ if(innerWidth<=1150)frame.scrollIntoView({block:'start'});
+});
+</script>
+</body></html>
