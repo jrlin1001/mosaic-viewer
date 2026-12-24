@@ -1,4 +1,4 @@
-MOSAIC 1.4.0  |  Offline multiplex image stories
+MOSAIC 1.4.1  |  Offline multiplex image stories
 ==============================================
 
 START HERE
@@ -82,8 +82,11 @@ MAKE A STORY WITHOUT INSTALLING SOFTWARE
    leave both waypoint checkboxes selected before navigating away.
    Choose Fetch story and check the tile host. Stream story loads visible
    tiles while you explore. Make offline copy downloads the selected
-   resolution and coarser levels for every layer. Export the result to
-   save a local file. During streaming, Export > Download for offline use
+   resolution and coarser levels for every layer. If a transfer stops,
+   choose Retry download or a lower resolution in the same dialog to
+   reuse verified tiles. Cancel discards these tiles. The story panel
+   opens when the copy is complete. Choose Export story to save it.
+   During streaming, Export > Download for offline use
    keeps the current edits. ZIP links download the archive immediately.
    Both servers must allow cross-origin browser access. Use a local folder
    or ZIP for sites requiring login, redirects or blocked browser access.

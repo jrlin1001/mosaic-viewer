@@ -261,7 +261,7 @@ function parse(exhibit){
 }
 const cache=new Map();
 let dirty=false,waiting=0,missing=0,drawID=0;
-function start(d,assets,relative=false,stream=null,keepEdits=false,opening=null){
+function start(d,assets,relative=false,stream=null,replaceApproved=false,opening=null){
  const p=parse(d);
  const map=new Map();
  for(let [key,value] of (assets instanceof Map?assets:Object.entries(assets||{}))){
@@ -271,7 +271,7 @@ function start(d,assets,relative=false,stream=null,keepEdits=false,opening=null)
  if(!relative&&!stream){
   for(const c of p.cc)requireThat(map.has(path(c.p,p.m+'_0_0'))||map.has(path(c.p,'0_0_0'))||[...map.keys()].some(k=>k.startsWith(c.p+'/')),'Cannot find tiles for '+c.name+'. Select the published folder containing exhibit.json and images.');
  }
- if(changed&&!keepEdits&&!confirm('Open this story and discard unexported edits?'))return false;
+ if(changed&&!replaceApproved&&!confirm('Open this story and discard unexported edits?'))return false;
  setPlaying(false);retireStream();
  remote=stream?{...stream,controller:new AbortController(),queue:[],active:0}:null;
  put('status',remote?'Streaming':'Offline');$('status').classList.toggle('live',!!remote);
@@ -287,6 +287,9 @@ function start(d,assets,relative=false,stream=null,keepEdits=false,opening=null)
  put('title',ex.Title);document.title=ex.Title+' • Mosaic';put('sample',im.Description||im.Name||'Image');put('dims',width.toLocaleString()+' × '+height.toLocaleString()+' px');
  $('groups').replaceChildren(...groups.map((g,i)=>new Option(g.name,i)));
  $('dlg').close();setTool('pan');
+ // A previous project's full-image mode or channel scroll must not hide this story.
+ const panel=document.querySelector('aside');
+ panel.hidden=false;panel.scrollTop=0;$('full').classList.remove('on');
  const saved=Number.isInteger(ex.MosaicStart)&&steps[ex.MosaicStart]?ex.MosaicStart:0;
  openAtCurrent=!!opening||Number.isInteger(ex.MosaicStart);
  visit(opening?.index??saved,opening?.view);
@@ -609,7 +612,7 @@ function edit(add){
 }
 $('add').onclick=()=>edit(true);$('edit').onclick=()=>edit(false);
 $('help').onclick=()=>{
- modal('About this image','<div id="helptext"><p id="about"></p><p class="muted" id="credit"></p><h3>Explore</h3><p>Drag to pan, scroll to zoom, or press 0 to fit. Use ← and → for waypoints. Autoplay shows each loaded view for 1–600 seconds. Select Loop to repeat. Press Escape to pause. Change a channel color by clicking its swatch. The slider changes brightness.</p><h3>Author</h3><p>Drag a box (R) or an arrow (A) from tail to tip. Use Studio to organize waypoints, rename groups and edit project settings. Choose From URL for a public Minerva story. Use the pencil to update a waypoint or + to add one. The + beside Channels saves a new group from visible channels. Export before closing. Changes are held in memory.</p><p class="muted">Mosaic 1.4.0 • Independent viewer for display images. Single-image stories only. Masks, linked plots, lenses, audio and rich formatting are omitted. Brightness is for visualization only.</p></div>');
+ modal('About this image','<div id="helptext"><p id="about"></p><p class="muted" id="credit"></p><h3>Explore</h3><p>Drag to pan, scroll to zoom, or press 0 to fit. Use ← and → for waypoints. Autoplay shows each loaded view for 1–600 seconds. Select Loop to repeat. Press Escape to pause. Change a channel color by clicking its swatch. The slider changes brightness.</p><h3>Author</h3><p>Drag a box (R) or an arrow (A) from tail to tip. Use Studio to organize waypoints, rename groups and edit project settings. Choose From URL for a public Minerva story. Use the pencil to update a waypoint or + to add one. The + beside Channels saves a new group from visible channels. Export before closing. Changes are held in memory.</p><p class="muted">Mosaic 1.4.1 • Independent viewer for display images. Single-image stories only. Masks, linked plots, lenses, audio and rich formatting are omitted. Brightness is for visualization only.</p></div>');
  put('about',plain(ex.Header)||im.Description||ex.Title);put('credit',ex.Credit||'')
 };
 function option(id,k,title,sub){return '<button class="option" id="'+id+'">'+icon(k)+'<span>'+title+'<small>'+sub+'</small></span></button>'}

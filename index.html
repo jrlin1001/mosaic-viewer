@@ -576,7 +576,7 @@ function parse(exhibit){
 }
 const cache=new Map();
 let dirty=false,waiting=0,missing=0,drawID=0;
-function start(d,assets,relative=false,stream=null,keepEdits=false,opening=null){
+function start(d,assets,relative=false,stream=null,replaceApproved=false,opening=null){
  const p=parse(d);
  const map=new Map();
  for(let [key,value] of (assets instanceof Map?assets:Object.entries(assets||{}))){
@@ -586,7 +586,7 @@ function start(d,assets,relative=false,stream=null,keepEdits=false,opening=null)
  if(!relative&&!stream){
   for(const c of p.cc)requireThat(map.has(path(c.p,p.m+'_0_0'))||map.has(path(c.p,'0_0_0'))||[...map.keys()].some(k=>k.startsWith(c.p+'/')),'Cannot find tiles for '+c.name+'. Select the published folder containing exhibit.json and images.');
  }
- if(changed&&!keepEdits&&!confirm('Open this story and discard unexported edits?'))return false;
+ if(changed&&!replaceApproved&&!confirm('Open this story and discard unexported edits?'))return false;
  setPlaying(false);retireStream();
  remote=stream?{...stream,controller:new AbortController(),queue:[],active:0}:null;
  put('status',remote?'Streaming':'Offline');$('status').classList.toggle('live',!!remote);
@@ -602,6 +602,9 @@ function start(d,assets,relative=false,stream=null,keepEdits=false,opening=null)
  put('title',ex.Title);document.title=ex.Title+' • Mosaic';put('sample',im.Description||im.Name||'Image');put('dims',width.toLocaleString()+' × '+height.toLocaleString()+' px');
  $('groups').replaceChildren(...groups.map((g,i)=>new Option(g.name,i)));
  $('dlg').close();setTool('pan');
+ // A previous project's full-image mode or channel scroll must not hide this story.
+ const panel=document.querySelector('aside');
+ panel.hidden=false;panel.scrollTop=0;$('full').classList.remove('on');
  const saved=Number.isInteger(ex.MosaicStart)&&steps[ex.MosaicStart]?ex.MosaicStart:0;
  openAtCurrent=!!opening||Number.isInteger(ex.MosaicStart);
  visit(opening?.index??saved,opening?.view);
@@ -924,7 +927,7 @@ function edit(add){
 }
 $('add').onclick=()=>edit(true);$('edit').onclick=()=>edit(false);
 $('help').onclick=()=>{
- modal('About this image','<div id="helptext"><p id="about"></p><p class="muted" id="credit"></p><h3>Explore</h3><p>Drag to pan, scroll to zoom, or press 0 to fit. Use ← and → for waypoints. Autoplay shows each loaded view for 1–600 seconds. Select Loop to repeat. Press Escape to pause. Change a channel color by clicking its swatch. The slider changes brightness.</p><h3>Author</h3><p>Drag a box (R) or an arrow (A) from tail to tip. Use Studio to organize waypoints, rename groups and edit project settings. Choose From URL for a public Minerva story. Use the pencil to update a waypoint or + to add one. The + beside Channels saves a new group from visible channels. Export before closing. Changes are held in memory.</p><p class="muted">Mosaic 1.4.0 • Independent viewer for display images. Single-image stories only. Masks, linked plots, lenses, audio and rich formatting are omitted. Brightness is for visualization only.</p></div>');
+ modal('About this image','<div id="helptext"><p id="about"></p><p class="muted" id="credit"></p><h3>Explore</h3><p>Drag to pan, scroll to zoom, or press 0 to fit. Use ← and → for waypoints. Autoplay shows each loaded view for 1–600 seconds. Select Loop to repeat. Press Escape to pause. Change a channel color by clicking its swatch. The slider changes brightness.</p><h3>Author</h3><p>Drag a box (R) or an arrow (A) from tail to tip. Use Studio to organize waypoints, rename groups and edit project settings. Choose From URL for a public Minerva story. Use the pencil to update a waypoint or + to add one. The + beside Channels saves a new group from visible channels. Export before closing. Changes are held in memory.</p><p class="muted">Mosaic 1.4.1 • Independent viewer for display images. Single-image stories only. Masks, linked plots, lenses, audio and rich formatting are omitted. Brightness is for visualization only.</p></div>');
  put('about',plain(ex.Header)||im.Description||ex.Title);put('credit',ex.Credit||'')
 };
 function option(id,k,title,sub){return '<button class="option" id="'+id+'">'+icon(k)+'<span>'+title+'<small>'+sub+'</small></span></button>'}
@@ -1598,7 +1601,11 @@ async function getBytes(url,signal,limit,description){
  let timer=setTimeout(abort,limit>32e6?120000:30000);
  try{
   const response=await fetch(url,{signal:ctl.signal,mode:'cors',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
-  check(response.ok,description+' returned HTTP '+response.status+'. '+(response.status===404?'Check the file location.':'Use a public, directly readable URL.'));
+  if(!response.ok){
+   const error=Error(description+' returned HTTP '+response.status+'. '+(response.status===404?'Check the file location.':'Use a public, directly readable URL.'));
+   error.retryable=[408,429,500,502,503,504].includes(response.status);
+   throw error;
+  }
   check(+(response.headers.get('Content-Length')||0)<=limit,description+' exceeds the '+limit/1e6+' MB limit. Open a local folder instead.');
   const reader=response.body.getReader(),parts=[];
   let size=0,batch=0;const blobs=[];
@@ -1616,8 +1623,12 @@ async function getBytes(url,signal,limit,description){
   return new Blob([...blobs,...parts]);
  }catch(e){
   if(signal.aborted)throw new DOMException('Canceled','AbortError');
-  if(e.name==='AbortError')throw Error(description+' timed out. Try a smaller download or use a local copy.');
-  if(e instanceof TypeError)throw Error('Could not read '+description+'. '+networkHint+' Use the final URL without redirects.');
+  if(e.name==='AbortError'||e instanceof TypeError){
+   const error=Error(e.name==='AbortError'?description+' timed out. Try a smaller download or use a local copy.':
+    'Could not read '+description+'. '+networkHint+' Use the final URL without redirects.');
+   error.retryable=true;
+   throw error;
+  }
   throw e;
  }finally{
   clearTimeout(timer);signal.removeEventListener('abort',abort);
@@ -1765,6 +1776,17 @@ function wireURL(){
   }
  }
 }
+// A single transient failure should not discard a multi-thousand-tile copy.
+async function downloadRaster(source,key,signal){
+ for(let attempt=0;;attempt++){
+  signal.throwIfAborted();
+  try{return await getRaster(source,key,signal)}
+  catch(error){
+   if(!error.retryable||attempt>=2||signal.aborted)throw error;
+   await new Promise(resolve=>setTimeout(resolve,500*2**attempt));
+  }
+ }
+}
 function offlinePanel(source,manifestData,exportAfter,opening=null){
  const p=source.p;
  modal('Make offline copy','<p>Choose a resolution to download every layer and waypoint. Smaller images keep the same field of view.</p>'+
@@ -1778,13 +1800,23 @@ function offlinePanel(source,manifestData,exportAfter,opening=null){
  }
  picker.selectedIndex=[...picker.options].findIndex(o=>!o.disabled);
  btn.disabled=picker.selectedIndex<0;
- put('downloadFrom','Tile host • '+source.base.origin+'\nChoose a smaller resolution if you exceed 500 MB for HTML or 1 GB for ZIP. Missing or blocked tiles stop the transfer.');
- $('cancelCopy').onclick=()=>$('dlg').close();
+ put('downloadFrom','Tile host • '+source.base.origin+'\nChoose a smaller resolution if you exceed 500 MB for HTML or 1 GB for ZIP. Mosaic will open the story when all tiles are ready.');
+ // Keep verified tiles only while this download panel is active. Use source
+ // keys so a retry at a lower resolution can reuse the complete overview.
+ const verified=new Map();
+ let approved=exportAfter||!changed;
+ $('dlg').addEventListener('close',()=>verified.clear(),{once:true});
+ $('cancelCopy').onclick=()=>{stopJob();$('dlg').close()};
  btn.onclick=async()=>{
+  if(!approved){
+   approved=confirm('Open the new story and discard unexported edits once the download succeeds?');
+   if(!approved)return;
+  }
   const job=newJob(),from=Number(picker.value),count=tileCount(p,from);
+  for(const [key,tile] of verified)if(tile.level<from)verified.delete(key);
   btn.disabled=picker.disabled=true;bar.hidden=false;bar.value=0;bar.max=count;
   put('transferText','Downloading…');put('error','');
-  let done=0,total=0;
+  let done=0,total=0,failedKey='';
   try{
    const entries=new Map(),d=clone(manifestData),image=d.Images[0],factor=2**from;
    image.Width=Math.ceil(p.w/factor);image.Height=Math.ceil(p.h/factor);image.MaxLevel=p.m-from;
@@ -1794,22 +1826,28 @@ function offlinePanel(source,manifestData,exportAfter,opening=null){
     for(let z=p.m;z>=from;z--)for(const c of p.cc){
      const nx=Math.ceil(p.w/(p.u*2**z)),ny=Math.ceil(p.h/(p.v*2**z));
      for(let y=0;y<ny;y++)for(let x=0;x<nx;x++)
-      yield [c.p+'/'+z+'_'+x+'_'+y,c.p+'/'+(z-from)+'_'+x+'_'+y+'.'+source.formats.get(c.p)];
+      yield [c.p+'/'+z+'_'+x+'_'+y,c.p+'/'+(z-from)+'_'+x+'_'+y+'.'+source.formats.get(c.p),z];
     }
    }
    const tasks=keys();
    async function worker(){
-    for(const [key,dest] of tasks){
+    for(const [key,dest,level] of tasks){
      if(job.signal.aborted)return;
-     const value=await getRaster(source,key,job.signal);
-     if(job.signal.aborted)return;
-     const bitmap=await createImageBitmap(value).catch(()=>{throw Error('A tile could not be decoded. Check the source images.')});
-     const valid=bitmap.width<=p.u&&bitmap.height<=p.v;
-     bitmap.close();
-     check(valid,'A tile is larger than the dimensions specified by the exhibit.');
+     let value=verified.get(key)?.value;
+     if(!value){
+      try{
+       value=await downloadRaster(source,key,job.signal);
+       if(job.signal.aborted)return;
+       const bitmap=await createImageBitmap(value).catch(()=>{throw Error('A tile could not be decoded. Check the source images.')});
+       const valid=bitmap.width<=p.u&&bitmap.height<=p.v;
+       bitmap.close();
+       check(valid,'A tile is larger than the dimensions specified by the exhibit.');
+      }catch(e){failedKey=key;throw e}
+     }
      if(job.signal.aborted)return;
      total+=value.size;
      check(total<=ZIP_LIMIT,'Download exceeded 1 GB. Select a lower resolution.');
+     verified.set(key,{value,level});
      entries.set(dest,value);bar.value=++done;
      put('transferText',done.toLocaleString()+' of '+count.toLocaleString()+' tiles · '+(total/1e6).toFixed(1)+' MB');
     }
@@ -1819,7 +1857,7 @@ function offlinePanel(source,manifestData,exportAfter,opening=null){
    check(entries.size===count,'Incomplete download. Select a smaller resolution or use a local exhibit.');
    requestJob=null;
    const selected=exportAfter?index:null;
-   if(!start(d,entries,false,null,exportAfter,opening)){$('dlg').close();return}
+   start(d,entries,false,null,approved,opening);
    if(selected!==null&&index!==selected)visit(selected);
    changed=true;
    if(exportAfter)$('export').click();
@@ -1827,7 +1865,8 @@ function offlinePanel(source,manifestData,exportAfter,opening=null){
   }catch(e){
    if(job.signal.aborted)return;
    stopJob();problem(e);bar.hidden=true;btn.disabled=picker.disabled=false;
-   put('transferText','Download stopped. Your previous story is unchanged.');
+   btn.textContent='Retry download';
+   put('transferText','Your previous story is unchanged. '+verified.size.toLocaleString()+' tiles saved for retry in this dialog. Retry or select a lower resolution.'+(failedKey?' Failed tile: '+failedKey:''));
   }
  };
 }

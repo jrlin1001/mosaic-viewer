@@ -35,7 +35,13 @@ class Handler(BaseHTTPRequestHandler):
             data=json.dumps(dict(STORY,Rotation=79)).encode()
         if mode=='broken' and path.endswith('2_0_0.jpg'):
             data=None
-        self.send_response(200 if data else 404)
+        # Fail once during the final level, after verified overview tiles.
+        first=sum(url==self.path for url,*_ in REQUESTS)==1
+        status=200 if data else 404
+        if first and path=='images/c0/0_0_0.jpg' and mode in ('busy','interrupted'):
+            status=503 if mode=='busy' else 404
+            data=None
+        self.send_response(status)
         if mode!='blocked':
             self.send_header('Access-Control-Allow-Origin','*')
             self.send_header('Access-Control-Allow-Private-Network','true')
@@ -50,7 +56,11 @@ def run(pw,base,tmp):
     p.set_default_timeout(12000)
     errors=[]
     p.on('pageerror',lambda e:errors.append(str(e)))
-    p.on('dialog',lambda d:d.accept())
+    prompts=[]
+    def confirm(dialog):
+        prompts.append(len(REQUESTS))
+        dialog.accept()
+    p.on('dialog',confirm)
 
     def ready():
         for _ in range(160):
@@ -113,6 +123,31 @@ def run(pw,base,tmp):
     inspect(base+'/open/exhibit.json#s=1#w=3#g=1')
     p.click('#offlineStory');p.click('#downloadTiles');ready()
     assert p.evaluate('[files.size,index,group]')==[153,3,1] and p.inner_text('#status')=='Offline'
+    p.click('#full')
+    assert not p.is_visible('#storyTitle')
+    inspect(base+'/busy/index.html#s=0#w=0#g=1#v=0.7_0.4997_0.5')
+    p.click('#offlineStory')
+    before=len(REQUESTS)
+    p.click('#downloadTiles');ready()
+    assert prompts[-1]==before
+    assert p.is_visible('#storyTitle') and p.inner_text('#storyTitle')=='Introduction'
+    assert p.evaluate('[files.size,index,group]')==[153,0,1]
+    assert sum(url=='/busy/images/c0/0_0_0.jpg' for url,*_ in REQUESTS)==2
+    p.set_viewport_size({'width':1280,'height':460})
+    p.eval_on_selector('aside','panel=>panel.scrollTop=panel.scrollHeight')
+    assert p.eval_on_selector('aside','panel=>panel.scrollTop')>0
+    inspect(base+'/interrupted/index.html#s=1#w=2#g=0')
+    p.click('#offlineStory');p.click('#downloadTiles')
+    p.wait_for_selector('#error:visible')
+    assert '404' in p.inner_text('#error') and 'images/c0/0_0_0' in p.inner_text('#transferText')
+    assert p.evaluate('[files.size,index,group]')==[153,0,1]
+    p.click('#downloadTiles');ready()
+    assert p.eval_on_selector('aside','panel=>panel.scrollTop')==0
+    assert p.evaluate('[files.size,index,group]')==[153,2,0]
+    assert sum(url=='/interrupted/images/c0/2_0_0.jpg' for url,*_ in REQUESTS)==1
+    assert sum(url=='/interrupted/images/c0/0_0_0.jpg' for url,*_ in REQUESTS)==2
+    p.set_viewport_size({'width':1280,'height':840})
+    print('Story visibility, early confirmation, automatic retry and resume passed',flush=True)
     inspect(base+'/broken/')
     p.click('#offlineStory');p.click('#downloadTiles')
     p.wait_for_selector('#error:visible')

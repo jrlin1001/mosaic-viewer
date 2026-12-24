@@ -173,7 +173,11 @@ async function getBytes(url,signal,limit,description){
  let timer=setTimeout(abort,limit>32e6?120000:30000);
  try{
   const response=await fetch(url,{signal:ctl.signal,mode:'cors',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
-  check(response.ok,description+' returned HTTP '+response.status+'. '+(response.status===404?'Check the file location.':'Use a public, directly readable URL.'));
+  if(!response.ok){
+   const error=Error(description+' returned HTTP '+response.status+'. '+(response.status===404?'Check the file location.':'Use a public, directly readable URL.'));
+   error.retryable=[408,429,500,502,503,504].includes(response.status);
+   throw error;
+  }
   check(+(response.headers.get('Content-Length')||0)<=limit,description+' exceeds the '+limit/1e6+' MB limit. Open a local folder instead.');
   const reader=response.body.getReader(),parts=[];
   let size=0,batch=0;const blobs=[];
@@ -191,8 +195,12 @@ async function getBytes(url,signal,limit,description){
   return new Blob([...blobs,...parts]);
  }catch(e){
   if(signal.aborted)throw new DOMException('Canceled','AbortError');
-  if(e.name==='AbortError')throw Error(description+' timed out. Try a smaller download or use a local copy.');
-  if(e instanceof TypeError)throw Error('Could not read '+description+'. '+networkHint+' Use the final URL without redirects.');
+  if(e.name==='AbortError'||e instanceof TypeError){
+   const error=Error(e.name==='AbortError'?description+' timed out. Try a smaller download or use a local copy.':
+    'Could not read '+description+'. '+networkHint+' Use the final URL without redirects.');
+   error.retryable=true;
+   throw error;
+  }
   throw e;
  }finally{
   clearTimeout(timer);signal.removeEventListener('abort',abort);
@@ -340,6 +348,17 @@ function wireURL(){
   }
  }
 }
+// A single transient failure should not discard a multi-thousand-tile copy.
+async function downloadRaster(source,key,signal){
+ for(let attempt=0;;attempt++){
+  signal.throwIfAborted();
+  try{return await getRaster(source,key,signal)}
+  catch(error){
+   if(!error.retryable||attempt>=2||signal.aborted)throw error;
+   await new Promise(resolve=>setTimeout(resolve,500*2**attempt));
+  }
+ }
+}
 function offlinePanel(source,manifestData,exportAfter,opening=null){
  const p=source.p;
  modal('Make offline copy','<p>Choose a resolution to download every layer and waypoint. Smaller images keep the same field of view.</p>'+
@@ -353,13 +372,23 @@ function offlinePanel(source,manifestData,exportAfter,opening=null){
  }
  picker.selectedIndex=[...picker.options].findIndex(o=>!o.disabled);
  btn.disabled=picker.selectedIndex<0;
- put('downloadFrom','Tile host • '+source.base.origin+'\nChoose a smaller resolution if you exceed 500 MB for HTML or 1 GB for ZIP. Missing or blocked tiles stop the transfer.');
- $('cancelCopy').onclick=()=>$('dlg').close();
+ put('downloadFrom','Tile host • '+source.base.origin+'\nChoose a smaller resolution if you exceed 500 MB for HTML or 1 GB for ZIP. Mosaic will open the story when all tiles are ready.');
+ // Keep verified tiles only while this download panel is active. Use source
+ // keys so a retry at a lower resolution can reuse the complete overview.
+ const verified=new Map();
+ let approved=exportAfter||!changed;
+ $('dlg').addEventListener('close',()=>verified.clear(),{once:true});
+ $('cancelCopy').onclick=()=>{stopJob();$('dlg').close()};
  btn.onclick=async()=>{
+  if(!approved){
+   approved=confirm('Open the new story and discard unexported edits once the download succeeds?');
+   if(!approved)return;
+  }
   const job=newJob(),from=Number(picker.value),count=tileCount(p,from);
+  for(const [key,tile] of verified)if(tile.level<from)verified.delete(key);
   btn.disabled=picker.disabled=true;bar.hidden=false;bar.value=0;bar.max=count;
   put('transferText','Downloading…');put('error','');
-  let done=0,total=0;
+  let done=0,total=0,failedKey='';
   try{
    const entries=new Map(),d=clone(manifestData),image=d.Images[0],factor=2**from;
    image.Width=Math.ceil(p.w/factor);image.Height=Math.ceil(p.h/factor);image.MaxLevel=p.m-from;
@@ -369,22 +398,28 @@ function offlinePanel(source,manifestData,exportAfter,opening=null){
     for(let z=p.m;z>=from;z--)for(const c of p.cc){
      const nx=Math.ceil(p.w/(p.u*2**z)),ny=Math.ceil(p.h/(p.v*2**z));
      for(let y=0;y<ny;y++)for(let x=0;x<nx;x++)
-      yield [c.p+'/'+z+'_'+x+'_'+y,c.p+'/'+(z-from)+'_'+x+'_'+y+'.'+source.formats.get(c.p)];
+      yield [c.p+'/'+z+'_'+x+'_'+y,c.p+'/'+(z-from)+'_'+x+'_'+y+'.'+source.formats.get(c.p),z];
     }
    }
    const tasks=keys();
    async function worker(){
-    for(const [key,dest] of tasks){
+    for(const [key,dest,level] of tasks){
      if(job.signal.aborted)return;
-     const value=await getRaster(source,key,job.signal);
-     if(job.signal.aborted)return;
-     const bitmap=await createImageBitmap(value).catch(()=>{throw Error('A tile could not be decoded. Check the source images.')});
-     const valid=bitmap.width<=p.u&&bitmap.height<=p.v;
-     bitmap.close();
-     check(valid,'A tile is larger than the dimensions specified by the exhibit.');
+     let value=verified.get(key)?.value;
+     if(!value){
+      try{
+       value=await downloadRaster(source,key,job.signal);
+       if(job.signal.aborted)return;
+       const bitmap=await createImageBitmap(value).catch(()=>{throw Error('A tile could not be decoded. Check the source images.')});
+       const valid=bitmap.width<=p.u&&bitmap.height<=p.v;
+       bitmap.close();
+       check(valid,'A tile is larger than the dimensions specified by the exhibit.');
+      }catch(e){failedKey=key;throw e}
+     }
      if(job.signal.aborted)return;
      total+=value.size;
      check(total<=ZIP_LIMIT,'Download exceeded 1 GB. Select a lower resolution.');
+     verified.set(key,{value,level});
      entries.set(dest,value);bar.value=++done;
      put('transferText',done.toLocaleString()+' of '+count.toLocaleString()+' tiles · '+(total/1e6).toFixed(1)+' MB');
     }
@@ -394,7 +429,7 @@ function offlinePanel(source,manifestData,exportAfter,opening=null){
    check(entries.size===count,'Incomplete download. Select a smaller resolution or use a local exhibit.');
    requestJob=null;
    const selected=exportAfter?index:null;
-   if(!start(d,entries,false,null,exportAfter,opening)){$('dlg').close();return}
+   start(d,entries,false,null,approved,opening);
    if(selected!==null&&index!==selected)visit(selected);
    changed=true;
    if(exportAfter)$('export').click();
@@ -402,7 +437,8 @@ function offlinePanel(source,manifestData,exportAfter,opening=null){
   }catch(e){
    if(job.signal.aborted)return;
    stopJob();problem(e);bar.hidden=true;btn.disabled=picker.disabled=false;
-   put('transferText','Download stopped. Your previous story is unchanged.');
+   btn.textContent='Retry download';
+   put('transferText','Your previous story is unchanged. '+verified.size.toLocaleString()+' tiles saved for retry in this dialog. Retry or select a lower resolution.'+(failedKey?' Failed tile: '+failedKey:''));
   }
  };
 }
