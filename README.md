@@ -2,7 +2,9 @@
 
 Mosaic is an offline-capable viewer and story editor for multiplex tissue imaging. Explore an image, mix fluorescence channels, annotate regions and distribute a guided tour as one HTML file or a ZIP of image tiles. Recipients can open either format without a server or a Python installation.
 
-## Try the example
+Read [How Mosaic Viewer works](docs/Mosaic-Viewer-1.4.1.md) for the rendering logic, offline storage and code map.
+
+## Try the bundled colorectal example
 
 1. Download the repository ZIP and extract it, or clone this repository.
 2. Open **index.html** in a desktop browser. Keep the **images** directory beside it.
@@ -11,6 +13,12 @@ Mosaic is an offline-capable viewer and story editor for multiplex tissue imagin
 5. Use **Export story** before closing. To embed every tile, first open the data folder through the file picker. The browser can then read the local images for export.
 
 The demonstration includes Hoechst, Pan-CK, CD45, CD31, CD3e, CD20, Ki67 and alpha-SMA, with a registered H&E view. It uses a cropped display pyramid from the [Minerva Story colorectal example](https://github.com/labsyspharm/minerva-story/tree/d29eaaf708bed4ee7dbefd9b96546409583b8d9b/data/images/P37_S29-CRC01). Its scale is in pixels.
+
+## Kidney xenograft example (XT344)
+
+The [original CyCIF Minerva story](https://s3.us-east-1.amazonaws.com/www.cycif.org/karadagi-hirose-2026/214_Kidney_Xenotransplant_NHP/XT344/index.html#s=0#w=0#g=4#m=-1#a=-100_-100#v=0.7_0.4997_0.5#o=-100_-100_1_1#p=Q#r=100) shows multiplex imaging of an HTG-D kidney xenograft at day 167. Copy the link into **From URL** and choose **Fetch story**. Mosaic loads the story and tiles from CyCIF. The repository contains only a reference to this example.
+
+Follow the [XT344 walkthrough](examples/XT344.md) to compare marker groups and export an offline copy.
 
 ## Mosaic Studio
 
