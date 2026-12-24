@@ -1,4 +1,4 @@
-MOSAIC 1.5.0  |  Offline multiplex image stories
+MOSAIC 1.6.0  |  Offline multiplex image stories
 ==============================================
 
 START HERE
@@ -36,6 +36,23 @@ EXPLORE
   excluding the controls, scale bar and side panel. Browsers can block PNG
   capture on a linked local file. Use Open to select the extracted folder
   to give the browser access to the images and enable capture.
+
+RECORD VIDEO
+
+* Save waypoint edits and choose the Autoplay interval. Select Record
+  video, then Start recording. Story video makes a silent 1920 x 1080
+  movie of the image, annotations, scale, waypoint text and marker key.
+  Very long text and legends may be shortened. Keep the viewer visible.
+* A tour starts at the first saved view and plays once, even with Loop on.
+  Uncheck Play all saved waypoints once to record your current view and
+  manual moves instead. If you interrupt playback, use Stop to finish.
+* Select Save MP4 or Save WebM depending on browser support. Save before
+  closing the page. Discard clears the clip so you can start another.
+  Hiding the tab, opening a dialog or reaching about 500 MB ends capture.
+* Embedded stories work offline. For linked files, select the extracted
+  folder with Open if the browser blocks access. Browser tab mode needs
+  permission and includes visible controls. Share only the Mosaic tab.
+  Sound is optional and comes from the shared tab, never the microphone.
 
 MOSAIC STUDIO
 

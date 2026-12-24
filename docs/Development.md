@@ -6,6 +6,8 @@
 | --- | --- |
 | `tools/viewer.html` | Editable HTML, CSS and JavaScript template |
 | `tools/studio.js` and `tools/studio.css` | Project, source, waypoint, group and export panels |
+| `tools/video.js` | Story composition, optional tab capture, MediaRecorder and clip download |
+| `tools/video_smoke.py` | Offline XT344 video, manual recording and tab sharing tests |
 | `tools/remote.js` | URL inspection, bounded tile streaming and offline transfers |
 | `tools/links_smoke.py` | Embedded HTML, deep links, saved sources, CyCIF fallback and portable reopening |
 | `tools/studio_smoke.py` | Browser tests using a separate HTTP origin on loopback |
@@ -29,6 +31,12 @@ The packager inlines the codecs, import logic, Studio interface, styles and netw
 Level zero contains the highest resolution. Tile paths follow `Images[0].Path/Channels[i].Path/level_x_y.jpg`. Coarser levels halve the image dimensions. The viewer composites the visible tiles of each enabled plane in a canvas. RGB layers retain their source colors. The rendered output is for visual review.
 
 Waypoints use Minerva Pan, Zoom, Group, Overlays and Arrows. Coordinates use image height as one unit. Rotation is a clockwise viewport angle in degrees. The viewer maps screen input back to the original axes, requests tiles within the inverse-rotated viewport bounds, and rotates the composited image in one pass. MosaicLayers records channel visibility, gain and color. MosaicGains stores group brightness. MosaicTail preserves arrow geometry. MosaicFit requests a fit-to-window view. MosaicStart is an optional zero-based opening waypoint index in the exported sequence. An explicit Minerva hash at startup takes precedence. MosaicPlayback stores the interval in whole seconds (`seconds`, 1–600, default 5) and whether the tour repeats (`loop`, default false). Playback starts only on user input. Other viewers may ignore these extra fields.
+
+## Recording
+
+The story recorder copies a fully painted image into a 1920 × 1080 canvas and scales the bar by the same factor. It holds the last frame while tiles load. A timer keeps static frames flowing to the encoder. The existing playback scheduler gives the last waypoint a full interval and ignores Loop during a recorded tour. A manual navigation switches the tour to manual capture. A hidden page or a modal stops recording. The separate tab mode uses getDisplayMedia and rejects screens and windows.
+
+MediaRecorder tries H.264 MP4, then WebM and browser defaults for supported containers. One-second chunks stay in memory until saved and discarded or the page closes. The 500 MB stop threshold can be exceeded by the last chunk. No encoder, data upload or transcoding service is required on the server.
 
 ## Rebuild and verify
 
@@ -55,6 +63,7 @@ python tools/studio_smoke.py
 python tools/links_smoke.py
 python tools/playback_smoke.py
 python tools/polygon_smoke.py
+python tools/video_smoke.py
 ```
 
 Set the CHROMIUM environment variable to an existing browser executable to skip the browser download. The local import tests disable network access, synthesize multi-channel OME images and a Minerva Author project, then check crop dimensions, calibration, markers, annotations and both export paths.
@@ -64,6 +73,8 @@ The Studio suite checks 79° rotation with a shared introduction, cursor-anchore
 The link suite intercepts all HTTPS requests and supplies a local HTML page, JSON and example tiles. Set `PG_JSON` to a local copy of [CyCIF PG.json](https://github.com/labsyspharm/cycif.org/blob/master/_data/config-liu-lin-2019/PG.json) to repeat with the published metadata. The tiles are still test fixtures. Verify live hosting separately by opening the README example and checking the selected group and field of view. A successful fixture run does not establish remote CORS availability.
 
 For an optional boundary test, run `python tools/large_html_smoke.py` on a machine with several GB of free RAM and disk. This uses 100 padded JPEG tiles totaling exactly 500 MB, opens the Python-generated HTML in offline Chromium, checks the browser limit, exports it again and reopens the browser-generated file. Large files can take time to parse and require substantially more memory than their disk size.
+
+The video test uses real browser encoding on the embedded XT344 preview and checks media streams with ffprobe when installed. A synthetic tab and audio track replace the permission picker. To check native tab sharing, open Mosaic over HTTPS, select Browser tab, grant access to that tab, then stop sharing and play the downloaded file.
 
 The playback suite checks timing, pause, navigation, looping and saved HTML and ZIP settings. For a separate ZIP boundary test, run `python tools/large_zip_smoke.py` with several GB of free disk and memory. It imports exactly 1 GB of padded JPEG tiles, checks rejection at one byte over, verifies the exported ZIP checksums, then opens the export in a fresh offline browser.
 

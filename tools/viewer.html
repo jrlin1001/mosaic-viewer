@@ -81,6 +81,11 @@ dialog label{display:block;color:#dcdcea;margin:14px 0;font-size:13px}.option{wi
 #warnings{font-size:13px;color:#ffda8d}
 #sizeSummary{text-align:right}
 #content .row label{margin:0}
+#record.recording{color:#ffadba;border-color:#9f455a;background:#391c27;font-variant-numeric:tabular-nums}
+#record.recording svg{fill:currentColor}
+@media(max-width:1080px){#record span{display:none}}
+@media(max-width:400px){header{gap:4px;padding:0 6px}header button{padding:6px}.brand svg{width:24px}}
+@media(max-width:350px){#utils{top:50px}.bar .icon{width:28px}}
 /*__STUDIO_CSS__*/
 </style></head>
 <body>
@@ -92,6 +97,7 @@ dialog label{display:block;color:#dcdcea;margin:14px 0;font-size:13px}.option{wi
 <button id="studio" data-i="studio" title="Mosaic Studio"><span>Studio</span></button>
 <button id="fromURL" data-i="link" title="Fetch a Minerva story from a URL"><span>From URL</span></button>
 <button id="open" data-i="folder" title="Build from OME-TIFF or import a Minerva story"><span>Open</span></button>
+<button id="record" data-i="video" title="Record video"><span>Record video</span></button>
 <button id="export" data-i="export" class="primary" title="Export story"><span>Export story</span></button>
 </header>
 <main><div id="field">
@@ -173,6 +179,7 @@ if(boot.tiles){
 }
 const shell='<!doctype html>\n'+document.documentElement.outerHTML;
 const icons={
+ video:'M3 5h12v14H3zM15 10l6-4v12l-6-4Z',stop:'M5 5h14v14H5Z',
  play:'M6 4v16l13-8Z',pause:'M5 4h4v16H5ZM15 4h4v16h-4Z',
  studio:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
  sliders:'M4 6h4m4 0h8M4 12h10m4 0h2M4 18h2m4 0h10M8 4h4v4H8zM14 10h4v4h-4zM6 16h4v4H6z',
@@ -204,7 +211,7 @@ const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 $$('[data-i]').forEach(e=>{e.insertAdjacentHTML('afterbegin',icon(e.dataset.i));if(e.title)e.setAttribute('aria-label',e.title)});
 const put=(id,v)=>$(id).textContent=v, clone=structuredClone, clamp=(n,a,b)=>Math.min(b,Math.max(a,n)), pad=n=>String(n).padStart(2,'0');
 function requireThat(ok,msg){if(!ok)throw Error(msg)}
-function modal(title,html){pausePlayback();stopJob();$('dlg').classList.remove('studio');put('dlgTitle',title);put('error','');$('content').innerHTML=html;$('dlg').showModal()}
+function modal(title,html){if(movie)finishVideo('Stopped when a dialog opened.');pausePlayback();stopJob();$('dlg').classList.remove('studio');put('dlgTitle',title);put('error','');$('content').innerHTML=html;$('dlg').showModal()}
 
 let timer;
 function say(msg){clearTimeout(timer);put('notice',msg);$('notice').hidden=false;timer=setTimeout(()=>$('notice').hidden=true,3100)}
@@ -277,6 +284,7 @@ function start(d,assets,relative=false,stream=null,replaceApproved=false,opening
   for(const c of p.cc)requireThat(map.has(path(c.p,p.m+'_0_0'))||map.has(path(c.p,'0_0_0'))||[...map.keys()].some(k=>k.startsWith(c.p+'/')),'Cannot find tiles for '+c.name+'. Select the published folder containing exhibit.json and images.');
  }
  if(changed&&!replaceApproved&&!confirm('Open this story and discard unexported edits?'))return false;
+ if(movie)finishVideo('Story changed.');
  setPlaying(false);retireStream();
  remote=stream?{...stream,controller:new AbortController(),queue:[],active:0}:null;
  put('status',remote?'Streaming':'Offline');$('status').classList.toggle('live',!!remote);
@@ -504,7 +512,13 @@ function setPlaying(active){
  playButton.title=active?'Pause waypoint playback':'Play waypoints automatically';
  if(active)scheduleAdvance();
 }
-function pausePlayback(){if(playing)setPlaying(false)}
+function pausePlayback(){
+ if(!playing)return;
+ setPlaying(false);
+ if(movie?.tour&&!movie.stopping){
+  movie.tour=false;say('Autoplay paused. Recording continues until you select Stop.');
+ }
+}
 function playbackSettings(){
  const seconds=interval.valueAsNumber;
  return {seconds:Number.isFinite(seconds)?clamp(Math.round(seconds),1,600):5,loop:loop.checked};
@@ -514,7 +528,7 @@ function scheduleAdvance(){
  if(document.hidden||$('dlg').open){pausePlayback();return}
  if(dirty||waiting){cancelAdvance();return}
  if(missing){pausePlayback();say('Autoplay paused. Retry the missing tiles.');return}
- if(index===steps.length-1&&!loop.checked){pausePlayback();return}
+ if(index===steps.length-1&&!loop.checked&&!movie?.tour){pausePlayback();return}
  if(advanceTimer!==null)return;
  const delay=playbackSettings().seconds*1000;
  playButton.style.setProperty('--duration',delay+'ms');
@@ -523,6 +537,7 @@ function scheduleAdvance(){
   cancelAdvance();
   if(!playing||document.hidden)return pausePlayback();
   if(dirty||waiting||missing)return scheduleAdvance();
+  if(movie?.tour&&index===steps.length-1)return finishVideo('All waypoints recorded.');
   visit((index+1)%steps.length,undefined,true);
  },delay);
 }
@@ -678,7 +693,7 @@ function edit(add){
 }
 $('add').onclick=()=>edit(true);$('edit').onclick=()=>edit(false);
 $('help').onclick=()=>{
- modal('About this image','<div id="helptext"><p id="about"></p><p class="muted" id="credit"></p><h3>Explore</h3><p>Drag to pan, scroll to zoom, or press 0 to fit. Use ← and → for waypoints. Autoplay shows each loaded view for 1–600 seconds. Select Loop to repeat. Press Escape to pause. Change a channel color by clicking its swatch. The slider changes brightness.</p><h3>Author</h3><p>Drag a box (R) or an arrow (A) from tail to tip. For a freehand region of interest, press P and drag around the boundary. Release to close the polygon or press Esc to cancel. Undo removes the last mark. Save before changing waypoints. Use Studio to organize waypoints, rename groups and edit project settings. Choose From URL for a public Minerva story. Use the pencil to update a waypoint or + to add one. The + beside Channels saves a new group from visible channels. Export before closing. Changes are held in memory.</p><p class="muted">Mosaic 1.5.0 • Independent viewer for display images. Single-image stories only. Masks, linked plots, lenses, audio and rich formatting are omitted. Brightness is for visualization only.</p></div>');
+ modal('About this image','<div id="helptext"><p id="about"></p><p class="muted" id="credit"></p><h3>Explore</h3><p>Drag to pan, scroll to zoom, or press 0 to fit. Use ← and → for waypoints. Autoplay shows each loaded view for 1–600 seconds. Select Loop to repeat. Press Escape to pause. Choose Record video to save the tour as MP4 or WebM. Clear Play all saved waypoints once to record a manual walkthrough. Change a channel color by clicking its swatch. The slider changes brightness.</p><h3>Author</h3><p>Drag a box (R) or an arrow (A) from tail to tip. For a freehand region of interest, press P and drag around the boundary. Release to close the polygon or press Esc to cancel. Undo removes the last mark. Save before changing waypoints. Use Studio to organize waypoints, rename groups and edit project settings. Choose From URL for a public Minerva story. Use the pencil to update a waypoint or + to add one. The + beside Channels saves a new group from visible channels. Export before closing. Changes are held in memory.</p><p class="muted">Mosaic 1.6.0 • Independent viewer for display images. Single-image stories only. Masks, linked plots, lenses, audio and rich formatting are omitted. Brightness is for visualization only.</p></div>');
  put('about',plain(ex.Header)||im.Description||ex.Title);put('credit',ex.Credit||'')
 };
 function option(id,k,title,sub){return '<button class="option" id="'+id+'">'+icon(k)+'<span>'+title+'<small>'+sub+'</small></span></button>'}
@@ -810,6 +825,7 @@ async function deliver(kind){
 }
 /*__REMOTE__*/
 /*__STUDIO__*/
+/*__VIDEO__*/
 resize();new ResizeObserver(resize).observe(canvas);
 try{
  const opening=minervaOpening(boot.exhibit,location.hash);

@@ -73,7 +73,7 @@ def package(d, folder, output):
     template = Path(__file__).with_name('viewer.html').read_text(encoding='utf-8')
     for marker, name in [('/*__CODECS__*/', 'codecs.js'), ('/*__IMPORTS__*/', 'imports.js'),
                          ('/*__STUDIO_CSS__*/', 'studio.css'), ('/*__REMOTE__*/', 'remote.js'),
-                         ('/*__STUDIO__*/', 'studio.js')]:
+                         ('/*__STUDIO__*/', 'studio.js'), ('/*__VIDEO__*/', 'video.js')]:
         code = Path(__file__).with_name(name).read_text(encoding='utf-8')
         check('</script' not in code.lower(), 'Unexpected closing script tag in ' + name)
         template = template.replace(marker, code)

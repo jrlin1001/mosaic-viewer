@@ -1,4 +1,4 @@
-# Mosaic 1.5.0
+# Mosaic 1.6.0
 
 Mosaic is an offline-capable viewer and story editor for multiplex tissue imaging. Explore an image, mix fluorescence channels, annotate regions and distribute a guided tour as one HTML file or a ZIP of image tiles. Recipients can open either format without a server or a Python installation.
 
@@ -9,6 +9,16 @@ Mosaic is an offline-capable viewer and story editor for multiplex tissue imagin
 **[Start the interactive XT344 tutorial](https://jrlin1001.github.io/mosaic-viewer/)** to explore a kidney xenograft, compare markers and save your own waypoint. The tutorial includes a 5 MB Mosaic preview with eight views. [Offline instructions](tutorial/).
 
 Read [How Mosaic Viewer works](docs/Mosaic-Viewer-1.4.1.md) for the rendering logic, offline storage and code map.
+
+## Record a story as video
+
+1. Open [XT344](https://jrlin1001.github.io/mosaic-viewer/XT344.html) or your own embedded story. Save waypoint edits and set the **Autoplay** interval. Allow extra reading time for long descriptions.
+2. Choose **Record video** → **Story video · 1080p** → **Start recording**. Keep Mosaic visible. It plays the saved views from the beginning, waits for tiles and stops after the final interval, even with Loop enabled. To explore freely, uncheck **Play all saved waypoints once** and use **Stop** when done.
+3. Choose **Save MP4** or **Save WebM**. Mosaic prefers H.264 MP4 and uses another supported format when needed. Save before leaving the page. Choose **Discard** to clear the in-memory clip before recording again.
+
+Story video runs locally without screen sharing or sound. It includes the visible image, annotations, scale, waypoint narrative and channel key. Very long text and legends may be shortened. For an extracted ZIP, use **Open** to select the image folder if the browser blocks canvas access. For a narrated tutorial with sound already playing in the tab, choose **Browser tab**, enable tab audio and share only the Mosaic tab. This mode includes visible controls and requires browser permission. It does not request microphone access.
+
+[Try the playback lesson](https://jrlin1001.github.io/mosaic-viewer/guide/#playback). Recording ends when the page is hidden, a dialog opens or the clip reaches about 500 MB. An interactive HTML or ZIP export retains editable waypoints and channel data.
 
 ## Draw a freehand region of interest (ROI)
 

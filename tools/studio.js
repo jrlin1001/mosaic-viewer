@@ -148,8 +148,9 @@ function exportUI(root){
  option('html','export','Single HTML','Include all layers and waypoints in one file. Up to 500 MB of tiles. Base64 adds about 33% to file size.')+
  option('zip','folder','ZIP package','Extract and open index.html. Up to 1 GB of images and fewer than 65,000 tiles.');
  root.innerHTML='<h3>Export story</h3><label>Story title<input type="text" id="exportName"></label><label><input type="checkbox" id="include" checked> Update this waypoint with the current view</label><label><input type="checkbox" id="openHere"> Open the exported story at this waypoint</label>'+
- '<div class="saveoptions">'+choices+option('json','book','Story settings only','Save exhibit.json without image data.')+'</div>'+
+ '<div class="saveoptions">'+choices+option('exportVideo','video','Record video','Record a tour or a manual walkthrough as MP4 or WebM.')+option('json','book','Story settings only','Save exhibit.json without image data.')+'</div>'+
  '<small>Review names, notes and hidden layers before sharing. HTML and ZIP include all channels.</small>';
+ $('exportVideo').onclick=()=>{$('dlg').close();videoOptions()};
  $('exportName').value=ex.Title;
  $('openHere').checked=openAtCurrent;
  if(remote)$('makeCopy').onclick=()=>offlinePanel(remote,manifest($('include').checked),true);
