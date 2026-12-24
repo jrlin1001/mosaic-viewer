@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Learn Mosaic Viewer with the XT344 kidney xenograft. Explore eight views, compare multiplex channels, create a waypoint and save an offline HTML story.">
+<title>Explore XT344 | Mosaic Viewer tutorial</title>
+<style>
+:root{color-scheme:dark;--base:#0d0e16;--muted:#b8bacd;--ink:#f6f6ff;--line:#323447;--violet:#c3afff;--mint:#70e1ca}
+*{box-sizing:border-box}
+html{scroll-padding:22px}
+body{margin:0;background:var(--base);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{width:min(1280px,92%);margin:auto}
+a{color:var(--violet);text-underline-offset:4px}
+a:hover{color:white}
+button,.btn{font:inherit;font-size:15px;font-weight:600;border:1px solid #51536d;border-radius:8px;cursor:pointer;color:var(--ink);padding:10px 16px;background:#1b1c2b;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:9px}
+button:hover,.btn:hover{background:#303246}
+:focus-visible{outline:3px solid var(--mint);outline-offset:4px}
+header{border-bottom:1px solid var(--line)}
+header .wrap,nav,.brand,.actions,.foot,.caption,.lesson{display:flex;align-items:center;gap:20px}
+header .wrap,.caption,.foot,.lesson{justify-content:space-between}
+header .wrap{min-height:68px}
+nav a,.brand{color:var(--ink);text-decoration:none}
+nav{font-size:15px;gap:26px}
+.brand{font-size:22px;font-weight:700;letter-spacing:-.6px;gap:11px}
+.brand span{border-left:1px solid #48495d;color:var(--muted);font-size:15px;font-weight:450;padding-left:14px;margin-left:4px;letter-spacing:0}
+.intro{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:40px 0 32px}
+.eyebrow{color:var(--mint);font-weight:650;text-transform:uppercase;font-size:13px;letter-spacing:1.8px}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{line-height:1.16;letter-spacing:-.035em}
+h1{font-size:clamp(32px,4vw,54px);margin:9px 0 12px}
+p{color:var(--muted)}
+.actions{gap:10px;flex-wrap:wrap}
+.primary{background:var(--violet);border-color:var(--violet);color:#19142d}
+.primary:hover{background:#d6caff;color:#19142d}
+.viewer{border:1px solid #46485d;border-radius:14px;overflow:hidden;background:#161721;box-shadow:0 15px 45px #0003}
+iframe{display:block;border:0;width:100%;height:clamp(580px,72vh,810px);background:#11121b}
+.caption{font-size:14px;color:var(--muted);padding:13px 1px 0;flex-wrap:wrap;gap:8px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line)}
+.steps button{background:transparent;font-size:16px;justify-content:flex-start;border:none;padding:17px 20px;gap:13px;font-weight:550;color:var(--muted);border-radius:0;box-shadow:inset 0 -3px transparent}
+.steps button[aria-pressed=true]{color:white;background:#28253c;box-shadow:inset 0 -3px var(--violet)}
+.steps button:hover{background:#252638;color:white}
+.steps button:focus-visible{outline-offset:-4px}
+.steps span{color:var(--violet);font-size:14px;font-variant-numeric:tabular-nums}
+.lesson{min-height:104px;padding:18px 22px;background:#1b1c29;border-bottom:1px solid var(--line)}
+.lesson p{max-width:940px;font-size:16px;color:#d5d6e7}
+.lessonActions{display:flex;gap:8px;flex-shrink:0}.lesson button{flex-shrink:0}#jump{color:var(--mint)}@media(min-width:761px) and (max-width:1100px){.lessonActions{flex-direction:column}}
+strong{color:var(--ink);font-weight:650}
+[hidden]{display:none!important}
+section.read{max-width:1000px;margin:76px auto 0}
+h2{font-size:clamp(29px,3.2vw,40px);margin-bottom:18px}
+h3{font-size:22px;margin-bottom:10px}
+.read p{max-width:78ch}
+.links{display:flex;gap:12px;flex-wrap:wrap;margin:22px 0}
+ol{list-style:none;counter-reset:n;padding:0;margin:25px 0 0}
+li{counter-increment:n;display:grid;grid-template-columns:62px 1fr;gap:8px;padding:23px 0;border-top:1px solid var(--line)}
+li:before{content:counter(n,decimal-leading-zero);font-size:22px;font-weight:600;color:var(--mint)}
+details{border-top:1px solid var(--line);padding:19px 0}
+summary{font-weight:600;cursor:pointer}
+details p{margin-top:12px}
+.foot{font-size:14px;color:var(--muted);padding:26px 0 40px;border-top:1px solid var(--line);margin-top:48px}
+#copymsg{display:block;color:var(--mint);overflow-wrap:anywhere}
+@media(max-width:1080px){.intro{align-items:flex-start;flex-direction:column}.steps button{padding:16px 12px;font-size:15px}.wrap{width:94%}}
+@media(max-width:760px){body{font-size:16px}.brand span,.wide{display:none}nav{gap:15px;font-size:14px}.brand{font-size:19px}.intro{padding:25px 4px 22px;gap:14px}.steps{grid-template-columns:repeat(2,1fr)}.steps button{font-size:14px;padding:12px 7px;gap:6px}.lesson{align-items:flex-start;flex-direction:column;gap:10px;padding:15px}.lesson p{font-size:15px}.btn,button{font-size:14px;padding:9px 11px}iframe{height:740px}.lessonActions{flex-wrap:wrap}.eyebrow{font-size:11px}.foot{align-items:flex-start;flex-direction:column}.actions{gap:8px}section.read{margin-top:52px;padding:0 6px}li{grid-template-columns:36px 1fr}}
+</style>
+</head>
+<body id="top">
+<header><div class="wrap">
+<a class="brand" href="#top"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path stroke="#bfa8ff" d="M2 10 16 3 30 10 16 17Z"/><path stroke="#ee93c9" d="m2 16 14 7 14-7"/><path stroke="#70e1ca" d="m2 22 14 7 14-7"/></svg>Mosaic<span>Viewer tutorial</span></a>
+<nav aria-label="Page sections"><a href="#practice">Practice</a><a href="#import">Import</a><a href="#help">Help</a><a class="wide" href="https://s3.us-east-1.amazonaws.com/www.cycif.org/karadagi-hirose-2026/214_Kidney_Xenotransplant_NHP/XT344/index.html#s=0#w=0#g=4#m=-1#a=-100_-100#v=0.7_0.4997_0.5#o=-100_-100_1_1#p=Q#r=100" target="_blank" rel="noopener noreferrer">Original story ↗︎</a></nav>
+</div></header>
+<main class="wrap">
+<div class="intro">
+<div><div class="eyebrow">XT344 &nbsp; / &nbsp; HTG-D &nbsp; / &nbsp; Day 167</div>
+<h1>Explore a kidney xenograft</h1>
+<p>Use the live Mosaic viewer to compare markers and save your own tissue view.</p></div>
+<div class="actions"><a class="btn" id="open" href="XT344.html" target="_blank" rel="noopener">Open viewer ↗︎</a><a class="btn primary" id="download" href="XT344.html" download="XT344-Mosaic.html">Download HTML ↓</a></div>
+</div>
+<div id="practice" class="viewer">
+<div role="group" aria-label="Tutorial steps" class="steps">
+<button aria-pressed="true"><span>01</span>Navigate</button>
+<button aria-pressed="false"><span>02</span>Compare markers</button>
+<button aria-pressed="false"><span>03</span>Add a waypoint</button>
+<button aria-pressed="false"><span>04</span>Save offline</button>
+</div>
+<div class="lesson">
+<div aria-live="polite">
+<p><strong>Start at Introduction.</strong> Select <strong>Next</strong> to see tissue architecture. Drag to pan and scroll to zoom. Use the target icon beside Next to restore the saved view.</p>
+<p hidden><strong>Select the fifth segment in Story for T Cell Composition.</strong> In Channels, toggle the eye beside <strong>CD8a</strong> to hide and show the cyan signal. Keep the field fixed and compare it with CD3e in white. <span id="hint"></span></p>
+<p hidden><strong>Choose a field and a channel mix.</strong> Draw a box or arrow with the image tools. Click <strong>+</strong> beside Story, give your view a name and description, then select <strong>Save waypoint</strong>.</p>
+<p hidden><strong>Keep your edits.</strong> Select <strong>Export story</strong> inside the viewer, check the opening waypoint and choose <strong>Single HTML</strong>. Open the saved file offline to verify the new view.</p>
+</div>
+<div class="lessonActions"><button id="jump" hidden>Show view 5</button><button id="advance">Next lesson →</button></div>
+</div>
+<iframe title="Interactive Mosaic story of the XT344 kidney xenograft" src="XT344.html" allowfullscreen></iframe>
+</div>
+<div class="caption"><span>Preview &nbsp; / &nbsp; 1,901 × 1,902 px &nbsp; / &nbsp; 8 views &nbsp; / &nbsp; 5 MB</span><span>Download HTML saves the original preview. Use <strong>Export story</strong> for edits.</span></div>
+<noscript>Enable JavaScript to use Mosaic. You can still read the instructions and follow the original story link.</noscript>
+<section class="read" id="import">
+<h2>Load the full-resolution story</h2>
+<p>The embedded preview includes all 15 image layers at reduced resolution. For finer detail, load XT344 from the <a href="https://s3.us-east-1.amazonaws.com/www.cycif.org/karadagi-hirose-2026/214_Kidney_Xenotransplant_NHP/XT344/index.html#s=0#w=0#g=4#m=-1#a=-100_-100#v=0.7_0.4997_0.5#o=-100_-100_1_1#p=Q#r=100" id="source" target="_blank" rel="noopener noreferrer">original CyCIF Minerva story ↗︎</a>. This step requires an internet connection.</p>
+<div class="links"><button id="copy" class="primary">Copy XT344 link</button><a class="btn" href="https://s3.us-east-1.amazonaws.com/www.cycif.org/karadagi-hirose-2026/214_Kidney_Xenotransplant_NHP/XT344/exhibit.json" target="_blank" rel="noopener noreferrer">View source exhibit ↗︎</a></div>
+<output id="copymsg" aria-live="polite"></output>
+<ol>
+<li><div><h3>Fetch the source</h3><p>Save any edits first. In Mosaic, choose <strong>From URL</strong>, paste the complete link and select <strong>Fetch story</strong>. The link opens the Introduction with the Overview group. Check for HTG-D, 15,202 × 15,211 pixels and eight views.</p></div></li>
+<li><div><h3>Choose how to explore</h3><p>Choose <strong>Stream story</strong> to fetch visible tiles as you move. For a complete local report, choose <strong>Make offline copy</strong>. Select 15,202 × 15,211 for all 4,650 tiles or 3,801 × 3,803 for a smaller copy. Click <strong>Download tiles</strong>.</p></div></li>
+<li><div><h3>Export before closing the tab</h3><p>The tab holds downloaded tiles temporarily. Choose <strong>Export story</strong> to save HTML or ZIP. The full XT344 HTML measured about 206 MB in testing. For ZIP, extract the entire folder before opening <strong>index.html</strong>.</p></div></li>
+</ol>
+</section>
+<section class="read" id="help">
+<h2>Viewer tips</h2>
+<details><summary>How do I play the story automatically?</summary><p>Select <strong>Autoplay</strong> below the navigation controls. Set 1–600 seconds per view and check Loop to repeat. The timer waits for the current view to load. Press Escape to pause.</p></details>
+<details><summary>Where are the story and channel controls?</summary><p>Click inside the viewer and press <strong>F</strong> to toggle the side panel. Scroll within the panel to reach Channels. On a narrow screen, look below the image or open the viewer in a new tab.</p></details>
+<details><summary>What if the download stops?</summary><p>Choose <strong>Retry download</strong> in the same dialog to reuse verified tiles. If the host blocks access, use the embedded preview or open the original story. Closing the dialog discards the partial transfer.</p></details>
+<details><summary>Can I use these pixels for quantification?</summary><p>Use the original acquisition data for intensity measurements. Mosaic displays contrast-adjusted images. Review all channels, including hidden ones, and check permissions before sharing an export.</p></details>
+<details><summary>Where does this example come from?</summary><p>The <a href="https://s3.us-east-1.amazonaws.com/www.cycif.org/karadagi-hirose-2026/214_Kidney_Xenotransplant_NHP/XT344/index.html#s=0#w=0#g=4#m=-1#a=-100_-100#v=0.7_0.4997_0.5#o=-100_-100_1_1#p=Q#r=100" target="_blank" rel="noopener noreferrer">CyCIF XT344 story</a> presents multiplex immunofluorescence of an HTG-D nonhuman primate kidney xenograft on day 167. It accompanies the study <cite>Multiple human transgenes prolong survival of triple-carbohydrate knockout porcine kidney xenografts in nonhuman primates</cite>. The authors provide the images, waypoints and scientific commentary.</p></details>
+</section>
+</main>
+<footer class="wrap foot"><span>Mosaic Viewer 1.4.1 &nbsp; / &nbsp; Images and narrative from <a href="https://s3.us-east-1.amazonaws.com/www.cycif.org/karadagi-hirose-2026/214_Kidney_Xenotransplant_NHP/XT344/index.html#s=0#w=0#g=4#m=-1#a=-100_-100#v=0.7_0.4997_0.5#o=-100_-100_1_1#p=Q#r=100" target="_blank" rel="noopener noreferrer">CyCIF XT344</a></span><a href="#top">Back to top ↑</a></footer>
+<script>
+const steps=[...document.querySelectorAll('.steps button')],notes=[...document.querySelectorAll('.lesson p')];
+const jump=document.getElementById('jump'),advance=document.getElementById('advance'),frame=document.querySelector('iframe');
+let current=0;
+function show(i){
+ current=i;document.getElementById('hint').textContent='';
+ steps.forEach((b,j)=>{b.setAttribute('aria-pressed',String(j===i));notes[j].hidden=j!==i});
+ jump.hidden=i!==1||!frame.contentDocument;advance.textContent=i===3?'Start again ↺':'Next lesson →';
+}
+steps.forEach((b,i)=>b.onclick=()=>show(i));
+advance.onclick=()=>{show((current+1)%4);steps[current].focus({preventScroll:true})};
+jump.onclick=()=>{
+ const doc=frame.contentDocument;
+ const button=doc?.querySelector('#rail button[title="T Cell Composition"]');
+ if(!button||doc.querySelector('dialog[open]')){document.getElementById('hint').textContent='Close any open dialog and select T Cell Composition in the Story list.';return}
+ document.getElementById('hint').textContent='';
+ if(doc.querySelector('aside').hidden)doc.getElementById('full').click();
+ button.click();doc.getElementById('groups').scrollIntoView({block:'nearest'});
+ doc.querySelector('#layers button[title$="CD8a"]')?.scrollIntoView({block:'nearest'});
+};
+document.getElementById('copy').onclick=async()=>{
+ const url=document.getElementById('source').href,out=document.getElementById('copymsg');
+ try{await navigator.clipboard.writeText(url);out.textContent='Link copied. Paste it into From URL in Mosaic.'}
+ catch{out.textContent=url;const range=document.createRange();range.selectNodeContents(out);const selection=getSelection();selection.removeAllRanges();selection.addRange(range)}
+};
+</script>
+</body>
+</html>

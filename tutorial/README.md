@@ -1,0 +1,27 @@
+# Explore XT344 in Mosaic Viewer
+
+Try the original eight views of the HTG-D kidney xenograft on day 167. The embedded Mosaic 1.4.1 preview contains 15 unique image layers at 1,901 × 1,902 pixels. It works offline.
+
+**[Download the repository ZIP](https://github.com/jrlin1001/mosaic-viewer/archive/refs/heads/main.zip)**, extract it, then open **`tutorial/index.html`** in your browser. Keep `XT344.html` in the same folder. Open [XT344.html](XT344.html) directly after downloading if you prefer just the viewer. GitHub's source view displays HTML as code.
+
+## 1. Navigate the specimen
+
+In the tutorial, select **Next** in the Story panel to move from Introduction to Tissue architecture. Drag the image to pan and scroll to zoom. The target icon restores the saved view. Try **Autoplay** at five seconds per view.
+
+## 2. Compare two markers
+
+Choose **Compare markers** and select the fifth Story segment, **T Cell Composition**. In the hosted tutorial, **Show view 5** jumps there directly. Toggle the eye next to CD8a to hide and show the cyan signal. Compare it with CD3e in white without moving the field. The target icon restores the original channel mix.
+
+## 3. Add a waypoint
+
+Zoom into a region, choose the marker combination and draw a box or arrow. Click **+** beside Story, enter your title and observation, then click **Save waypoint**. Your view follows the current waypoint.
+
+## 4. Save the edited story
+
+Choose **Export story** in the viewer and select **Single HTML**. Reopen the exported file offline and check your new waypoint. The tutorial's **Download HTML** button always saves the original preview without your changes.
+
+## Load full resolution
+
+Copy the [original CyCIF Minerva link](https://s3.us-east-1.amazonaws.com/www.cycif.org/karadagi-hirose-2026/214_Kidney_Xenotransplant_NHP/XT344/index.html#s=0#w=0#g=4#m=-1#a=-100_-100#v=0.7_0.4997_0.5#o=-100_-100_1_1#p=Q#r=100) into **From URL** and select **Fetch story**. Choose **Stream story** for online access or **Make offline copy** to download all layers. The full-resolution exhibit spans 15,202 × 15,211 pixels and 4,650 tiles. Use **Export story** before closing the tab.
+
+The [source exhibit](https://s3.us-east-1.amazonaws.com/www.cycif.org/karadagi-hirose-2026/214_Kidney_Xenotransplant_NHP/XT344/exhibit.json) supplies the images, narrative and annotations. See [XT344 provenance](../examples/XT344.md), [import help](../docs/Import.md) and the [technical guide](../docs/Mosaic-Viewer-1.4.1.md). Use the original acquisition data for quantitative measurements.
