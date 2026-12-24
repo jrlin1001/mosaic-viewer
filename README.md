@@ -1,0 +1,55 @@
+# Mosaic
+
+Mosaic is an offline viewer and story editor for multiplex tissue imaging. Explore an image, mix fluorescence channels, annotate regions and distribute a guided tour as one HTML file or a ZIP of image tiles. Recipients can open either format without a server or a Python installation.
+
+## Try the example
+
+1. Download the repository ZIP and extract it, or clone this repository.
+2. Open **index.html** in a desktop browser. Keep the **images** directory beside it.
+3. Step through the five waypoints with the arrow keys. Choose **H&E** in the Channels menu to compare histology with the current fluorescence view.
+4. Click **Open** to load a published Minerva directory or aligned grayscale images. Use **+** beside Channels to save a mix and **+** beside Story to save a waypoint.
+5. Use **Export story** before closing. To embed every tile, first open the data folder through the file picker. The browser can then read the local images for export.
+
+The demonstration includes Hoechst, Pan-CK, CD45, CD31, CD3e, CD20, Ki67 and alpha-SMA, with a registered H&E view. It uses a cropped display pyramid from the [Minerva Story colorectal example](https://github.com/labsyspharm/minerva-story/tree/d29eaaf708bed4ee7dbefd9b96546409583b8d9b/data/images/P37_S29-CRC01). Its scale is in pixels.
+
+## Build a story
+
+Run these commands from the repository root with Python 3.10 or newer. Packaging a published Minerva folder uses only the standard library.
+
+```sh
+python tools/mosaic.py . Mosaic.html
+python tools/mosaic.py path/to/published-story story.zip
+```
+
+To convert a grayscale CYX or YX OME-TIFF, install the optional dependencies first. Channel numbers start at 1.
+
+```sh
+python -m pip install -r tools/requirements.txt
+python tools/mosaic.py slide.ome.tif slide.zip --select 1,3,7,12 --names Hoechst,Pan-CK,CD45,CD31
+```
+
+Use a new output filename each time. For detailed instructions, see the [user guide](docs/User-Guide.txt).
+
+## Formats and limitations
+
+| Format | Intended use |
+| --- | --- |
+| Embedded HTML | Small stories with less than 100 MB of source tiles |
+| ZIP | Tiled images. Extract the archive before opening index.html. Use the Python packager for large stories. |
+| exhibit.json | Story settings for an existing tile directory |
+
+Mosaic supports single-image, unrotated Minerva exhibits. Segmentation masks, plots, lenses and multi-image grids are outside this version. The TIFF converter creates contrast-adjusted 8-bit display tiles. Use original image data for quantitative analysis. Whole-slide performance has not been benchmarked.
+
+**Before sharing**, review the full tile set, channel labels, notes and metadata. Hidden channels remain in exports. Keep confidential images and unreviewed exports out of version control.
+
+## Development
+
+The [developer notes](docs/Development.md) describe the source files, release checks and offline test procedure. Run the unit tests from the repository root.
+
+```sh
+python -m unittest discover -s tools -v
+```
+
+## Credits
+
+Mosaic is an independent implementation inspired by [Minerva Author](https://github.com/labsyspharm/minerva-author), [Minerva Story](https://github.com/labsyspharm/minerva-story) and [Minerva Browser](https://github.com/labsyspharm/minerva-browser). See [Hoffer et al., JOSS 2020](https://doi.org/10.21105/joss.02579) and the [upstream notice for the example imagery](NOTICE.txt).
