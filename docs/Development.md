@@ -54,6 +54,7 @@ python tools/browser_smoke.py
 python tools/studio_smoke.py
 python tools/links_smoke.py
 python tools/playback_smoke.py
+python tools/polygon_smoke.py
 ```
 
 Set the CHROMIUM environment variable to an existing browser executable to skip the browser download. The local import tests disable network access, synthesize multi-channel OME images and a Minerva Author project, then check crop dimensions, calibration, markers, annotations and both export paths.
@@ -66,6 +67,12 @@ For an optional boundary test, run `python tools/large_html_smoke.py` on a machi
 
 The playback suite checks timing, pause, navigation, looping and saved HTML and ZIP settings. For a separate ZIP boundary test, run `python tools/large_zip_smoke.py` with several GB of free disk and memory. It imports exactly 1 GB of padded JPEG tiles, checks rejection at one byte over, verifies the exported ZIP checksums, then opens the export in a fresh offline browser.
 
+## Freehand ROI annotations
+
+Each waypoint can store `MosaicPolygons`, an array of outlines. Each outline contains at least three `[x, y]` pairs measured from the top left of the unrotated image. Divide **both** pixel coordinates by image height, as with waypoint overlays. The final edge back to the first point is implicit. The viewer applies the same pan, zoom and rotation as the image. The optional `MosaicMarkOrder` array lists mark types in drawing order so Undo works across boxes, arrows and polygons after reopening.
+
+These fields extend Mosaic stories. Other Minerva readers may ignore them. The camera renders visible outlines into the PNG. HTML, ZIP and story settings preserve the coordinates.
+
 ## Updating the offline decoders
 
 Only maintainers rebuilding the decoder bundle need Node.js and npm. Run `npm ci` followed by `npm run codecs` and rebuild the example with the Python packager. The build bundles the GeoTIFF.js Blob reader and fflate ZIP reader. It excludes remote adapters and unsupported compression modules. License notices are embedded in the generated script and copied into every HTML export.
@@ -75,7 +82,7 @@ Only maintainers rebuilding the decoder bundle need Node.js and npm. Run `npm ci
 1. Disable the network. Open the generated HTML, then the extracted ZIP in a second tab.
 2. Check all five waypoints, including H&E. Verify there are no missing-tile messages.
 3. Click Open and choose the extracted directory. Set one channel to 65% and hide another. Save a custom group.
-4. Draw an arrow and a rectangle. Add a waypoint with a short title and description.
+4. Draw an arrow, a rectangle and a freehand polygon. Add a waypoint with a short title and description.
 5. Export HTML and ZIP. Reopen both and check the new waypoint, colors, visibility, gain, shapes and image position.
 6. Import two aligned grayscale images, set a known pixel size and check the scale bar.
 7. Validate a representative TIFF subset before converting a full dataset. Check the selected plane order and calibration against the acquisition metadata.

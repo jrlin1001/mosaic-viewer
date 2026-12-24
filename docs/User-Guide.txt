@@ -1,4 +1,4 @@
-MOSAIC 1.4.1  |  Offline multiplex image stories
+MOSAIC 1.5.0  |  Offline multiplex image stories
 ==============================================
 
 START HERE
@@ -102,7 +102,11 @@ MAKE A STORY WITHOUT INSTALLING SOFTWARE
    planes and at most 16,000 px per side, subject to system memory.
 3. Set the colors, brightness and visibility. Click + beside Channels to
    name a group. Position the image and drag an optional rectangle (R) or
-   arrow (A) from tail to tip. The undo button removes the last annotation.
+   arrow (A) from tail to tip. For a freehand region of interest (ROI),
+   select the polygon icon or press P. Drag around the region, starting
+   inside the image. The dashed line previews the closing edge. Release
+   to close, or press Esc while drawing to cancel. Select P again to
+   draw another ROI. Undo removes the last mark. The eye toggles all marks.
 4. Click the pencil beside Story to edit the current waypoint or + to insert
    another after it. Save the waypoint before navigating away. A waypoint
    stores the field, magnification, channel settings, text and annotations.
@@ -198,7 +202,7 @@ framing or arrow styling are possible across viewers and aspect ratios.
 Stories are flattened into a single waypoint sequence. Narrative is displayed
 as plain text. This version omits masks, custom plots, lenses, audio, multi-
 image layouts and arbitrary scripts. Mosaic-specific JSON
-fields store editable brightness, colors, arrow tails, fit and opening view. Round
+fields store editable brightness, colors, arrow tails, polygons, fit and opening view. Round
 tripping those fields through upstream Minerva software is not guaranteed.
 Keep the original export. The viewer reports missing visible tiles in the
 footer. Check every waypoint before sharing a package.

@@ -1,4 +1,4 @@
-# Mosaic 1.4.1
+# Mosaic 1.5.0
 
 Mosaic is an offline-capable viewer and story editor for multiplex tissue imaging. Explore an image, mix fluorescence channels, annotate regions and distribute a guided tour as one HTML file or a ZIP of image tiles. Recipients can open either format without a server or a Python installation.
 
@@ -9,6 +9,14 @@ Mosaic is an offline-capable viewer and story editor for multiplex tissue imagin
 **[Start the interactive XT344 tutorial](https://jrlin1001.github.io/mosaic-viewer/)** to explore a kidney xenograft, compare markers and save your own waypoint. The tutorial includes a 5 MB Mosaic preview with eight views. [Offline instructions](tutorial/).
 
 Read [How Mosaic Viewer works](docs/Mosaic-Viewer-1.4.1.md) for the rendering logic, offline storage and code map.
+
+## Draw a freehand region of interest (ROI)
+
+1. Zoom in and select the polygon icon or press **P**. Drag around a structure with a mouse, pen or finger. The dashed line previews the closing edge.
+2. Release to close the outline. Press **Esc** while tracing to cancel. Select **P** again for another ROI. **Undo** removes the last mark and the eye toggles all annotations.
+3. Before changing waypoints, use the pencil to update the current waypoint or **+** beside Story to add one. Select **Save waypoint**, then **Export story** to keep the editable annotations in HTML or ZIP. The camera saves a PNG of the visible view.
+
+[Try the annotation lesson](https://jrlin1001.github.io/mosaic-viewer/guide/#annotate). Polygons are visual annotations stored in Mosaic waypoint data. They are not segmentation masks. Previously exported standalone HTML files keep their original viewer.
 
 ## Try the bundled colorectal example
 

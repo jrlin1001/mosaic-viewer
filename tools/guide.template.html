@@ -119,10 +119,12 @@ dl{display:block}dd{margin:4px 0 15px}.reference h2{font-size:28px}
 </article>
 <article hidden id="annotate" data-label="Annotate">
 <h2>Mark a region</h2>
-<ol><li>Choose <strong>Rectangle</strong> and drag across an area of interest.</li>
+<ol><li>Choose <strong>Freehand ROI</strong> or press <kbd>P</kbd> in the viewer. Drag around a gland. The dashed line shows where the region will close.</li>
+<li>Release to close the polygon or press <kbd>Esc</kbd> while drawing to cancel. Select the tool again for another region.</li>
+<li>Try <strong>Rectangle</strong> to frame a larger area.</li>
 <li>Choose <strong>Arrow</strong>. Drag from the tail toward the structure you want to point out.</li>
 <li>Use Undo for the last mark. Use the eye in the image toolbar to hide or reveal all marks.</li></ol>
-<div class="tools"><button data-tool="box">Rectangle</button><button data-tool="arrow">Arrow</button><button data-tool="undo">Undo</button></div>
+<div class="tools"><button data-tool="polygon">Freehand ROI</button><button data-tool="box">Rectangle</button><button data-tool="arrow">Arrow</button><button data-tool="undo">Undo</button></div>
 <p class="hint">Save your marks in a waypoint before navigating to another field. Continue to the Story lesson to keep this one.</p>
 </article>
 <article hidden id="story" data-label="Story">
@@ -170,7 +172,7 @@ dl{display:block}dd{margin:4px 0 15px}.reference h2{font-size:28px}
 <dl>
 <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Move between waypoints. At the end, the right arrow restarts the tour.</dd>
 <dt><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></dt><dd>Zoom in, zoom out or fit the whole image. Click the percentage button for a 1:1 view in CSS pixels.</dd>
-<dt><kbd>V</kbd> <kbd>R</kbd> <kbd>A</kbd></dt><dd>Choose the pan, rectangle or arrow tool. Drawing returns to pan mode after each mark.</dd>
+<dt><kbd>V</kbd> <kbd>R</kbd> <kbd>A</kbd> <kbd>P</kbd></dt><dd>Choose pan, rectangle, arrow or freehand polygon ROI. Drawing returns to pan mode after each mark.</dd>
 <dt><kbd>F</kbd></dt><dd>Hide or show the Story and Channels panel. On a phone, scroll below the image to find the panel.</dd>
 <dt><kbd>Space</kbd> <kbd>Esc</kbd></dt><dd>Start or pause playback with Space. Escape pauses playback and returns to pan mode. Click the image first.</dd>
 </dl></details>
@@ -205,7 +207,7 @@ dl{display:block}dd{margin:4px 0 15px}.reference h2{font-size:28px}
 </details>
 </section>
 </main>
-<footer class="wrap"><span>Mosaic Viewer 1.4.1 &nbsp; / &nbsp; <a href="https://github.com/jrlin1001/mosaic-viewer/blob/main/docs/Mosaic-Viewer-1.4.1.md">Technical documentation</a></span><a href="#top">Back to top ↑</a></footer>
+<footer class="wrap"><span>Mosaic Viewer 1.5.0 &nbsp; / &nbsp; <a href="https://github.com/jrlin1001/mosaic-viewer/blob/main/docs/Mosaic-Viewer-1.4.1.md">Technical documentation</a></span><a href="#top">Back to top ↑</a></footer>
 <script>
 const demoHTML=__DEMO__;
 const el=id=>document.getElementById(id),frame=el('demo'),pages=Array.from(document.querySelectorAll('article'));
