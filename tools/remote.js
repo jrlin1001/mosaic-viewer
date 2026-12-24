@@ -96,6 +96,7 @@ function minervaOpening(d,hash){
    const group=[d.FirstGroup,d.DefaultGroup].find(n=>n&&d.Groups.some(c=>c.Name===n))||d.Groups[0]?.Name;
    const intro={Name:'Introduction',Description:d.Header,Group:group,Arrows:d.FirstArrows,
     Zoom:d.FirstViewport?.Zoom,Pan:d.FirstViewport?.Pan};
+   d.Title=d.Title||d.Name||stories[0].Name||d.Images[0].Description||'Minerva story';
    d.Stories=[{Name:'Introduction',Waypoints:[intro]},...d.Stories];
   }
  }else if(stories[s-1]?.Waypoints[w]){
@@ -314,7 +315,7 @@ function wireURL(){
    review.innerHTML='<div class="review"><div class="eyebrow" id="sourceKind"></div><h3 id="remoteTitle"></h3><p id="remoteStats"></p><p id="openingView"></p><p id="host" class="muted"></p><div id="remoteWarnings"></div><div class="row actions"><button class="primary" id="streamStory">'+icon('eye')+'Stream story</button><button id="offlineStory">'+icon('export')+'Make offline copy</button></div></div>';
    put('sourceKind',useSource?'CyCIF source · GitHub':kind);
    put('remoteTitle',String(d.Title||d.Name||d.Stories?.[0]?.Name||p.image.Description||'Minerva story'));
-   put('remoteStats',p.w.toLocaleString()+' × '+p.h.toLocaleString()+' px · '+p.cc.length+' layers · '+p.wps.length+' waypoints');
+   put('remoteStats',p.w.toLocaleString()+' × '+p.h.toLocaleString()+' px'+(p.d.Rotation?' · '+p.d.Rotation+'°':'')+' · '+p.cc.length+' layers · '+p.wps.length+' waypoints');
    put('openingView',openingSummary(opening,p));
    put('host','Tiles from '+src.base.origin+' · '+tileCount(p).toLocaleString()+' files at full resolution');
    const warnings=[];

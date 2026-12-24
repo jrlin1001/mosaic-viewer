@@ -1,4 +1,4 @@
-MOSAIC 1.3  |  Offline multiplex image stories
+MOSAIC 1.3.1  |  Offline multiplex image stories
 ==============================================
 
 START HERE
@@ -174,7 +174,8 @@ this version. Use Minerva Author to publish other compatible inputs first.
 COMPATIBILITY AND VALIDATION
 
 Mosaic is an independent implementation inspired by Minerva Author and
-Minerva Story. It reads local or hosted single-image, zero-rotation exhibits. Paths
+Minerva Story. It reads local or hosted single-image exhibits and applies the
+saved rotation. Pixel coordinates refer to the original image. Paths
 follow Images[0].Path / Channels[i].Path / level_x_y.jpg, with level zero
 at highest resolution. Local PNG and WebP tiles are also supported.
 Rendered RGB channels and older Groups[].Path composites are shown as

@@ -31,7 +31,7 @@ def normalized(s):
 def collect(d, folder):
     check(len(d.get('Images', [])) == 1 and d.get('Groups'),
           'Expected exhibit.json with one image and at least one group.')
-    check(not float(d.get('Rotation', 0)), 'Re-export at zero rotation.')
+    check(math.isfinite(float(d.get('Rotation', 0))), 'Invalid image rotation.')
     image = d['Images'][0]
     folder = folder.resolve()
     root = normalized(image.get('Path', ''))

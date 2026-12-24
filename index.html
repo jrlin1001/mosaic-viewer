@@ -503,7 +503,9 @@ const canvas=$('view'),ctx=canvas.getContext('2d',{alpha:false}),scratch=documen
 function parse(exhibit){
  const d=clone(exhibit), image=d.Images?.[0];
  requireThat(d.Images?.length===1,'Choose a single-image Minerva exhibit. Multi-image layouts are unsupported.');
- requireThat(Number(d.Rotation||0)===0,'Rotated exhibits require re-export at 0° in Minerva Author.');
+ const degrees=d.Rotation??0;
+ requireThat((typeof degrees==='number'||typeof degrees==='string'&&degrees.trim())&&Number.isFinite(+degrees),'Invalid image rotation.');
+ d.Rotation=Number(degrees);
  const {Width:w,Height:h,MaxLevel:m=0,TileSize:t=[1024,1024]}=image;
  const [u,v]=Array.isArray(t)?t:[t,t];
  requireThat([w,h,u,v].every(a=>Number.isSafeInteger(a)&&a>0)&&Number.isInteger(m)&&m>=0&&m<32,'Invalid image dimensions or pyramid levels.');
@@ -560,6 +562,7 @@ function start(d,assets,relative=false,stream=null,keepEdits=false,opening=null)
  put('status',remote?'Streaming':'Offline');$('status').classList.toggle('live',!!remote);
  $('status').title=remote?'Tiles from '+remote.base.origin:'Local images';
  ({d:ex,image:im,w:width,h:height,u:tw,v:th,m:maxLevel,cc:channels,sets:groups,wps:steps}=p);
+ angle=(ex.Rotation%360)*Math.PI/180;
  ex.Title=String(ex.Title||ex.Name||ex.Stories?.[0]?.Name||im.Description||'Untitled story');
  canvas.width=canvas.width;scratch.width=1;
  files=map;linked=relative;seq++;cache.clear();changed=false;
@@ -595,16 +598,45 @@ function tile(key){
  render(url);return rec
 }
 const sx=x=>(x-cx)*scale+W/2,sy=y=>(y-cy)*scale+H/2;
+// Keep pixel coordinates and waypoints in the original image. Minerva rotates
+// the viewport clockwise around its center, including at non-right angles.
+let angle=0;
+const plane=document.createElement('canvas');
+function unrotate(x,y){
+ const c=Math.cos(angle),s=Math.sin(angle);
+ return [c*x+s*y,c*y-s*x];
+}
+function rotatedBounds(w,h){
+ const c=Math.abs(Math.cos(angle)),s=Math.abs(Math.sin(angle));
+ return [w*c+h*s,w*s+h*c];
+}
+function rotateView(ratio){
+ const x=W*ratio/2,y=H*ratio/2;
+ ctx.translate(x,y);ctx.rotate(angle);ctx.translate(-x,-y);
+}
 function paint(){
  dirty=false;drawID++;waiting=0;missing=0;
  const ratio=canvas.width/W;
  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#07080c';ctx.fillRect(0,0,canvas.width,canvas.height);
  const z=clamp(Math.floor(Math.log2(1/(scale*ratio))+.36),0,maxLevel),unit=2**z,dx=tw*unit,dy=th*unit;
- const x0=Math.max(0,Math.floor((cx-W/2/scale)/dx)),x1=Math.ceil(Math.min(width,cx+W/2/scale)/dx);
- const y0=Math.max(0,Math.floor((cy-H/2/scale)/dy)),y1=Math.ceil(Math.min(height,cy+H/2/scale)/dy);
+ const [spanX,spanY]=rotatedBounds(W,H);
+ const x0=Math.max(0,Math.floor((cx-spanX/2/scale)/dx)),x1=Math.ceil(Math.min(width,cx+spanX/2/scale)/dx);
+ const y0=Math.max(0,Math.floor((cy-spanY/2/scale)/dy)),y1=Math.ceil(Math.min(height,cy+spanY/2/scale)/dy);
  const X=x=>Math.round(sx(x)*ratio),Y=y=>Math.round(sy(y)*ratio);
- ctx.fillStyle='#000';ctx.fillRect(X(0),Y(0),X(width)-X(0),Y(height)-Y(0));
- ctx.globalCompositeOperation='lighter';
+ // Composite visible tiles before rotating once to avoid seams along tile edges.
+ let dest=ctx,left=0,top=0;
+ if(angle){
+  left=Math.max(X(0),Math.floor((W-spanX)*ratio/2)-1);
+  top=Math.max(Y(0),Math.floor((H-spanY)*ratio/2)-1);
+  const pw=Math.max(1,Math.min(X(width),Math.ceil((W+spanX)*ratio/2)+1)-left);
+  const ph=Math.max(1,Math.min(Y(height),Math.ceil((H+spanY)*ratio/2)+1)-top);
+  if(plane.width!==pw)plane.width=pw;
+  if(plane.height!==ph)plane.height=ph;
+  dest=plane.getContext('2d',{alpha:false});
+  dest.setTransform(1,0,0,1,-left,-top);
+ }else if(plane.width>1)plane.width=1;
+ dest.fillStyle='#000';dest.fillRect(X(0),Y(0),X(width)-X(0),Y(height)-Y(0));
+ dest.globalCompositeOperation='lighter';
  layers.forEach((l,i)=>{
   if(!l.on||!l.gain)return;
   const c=channels[i];
@@ -621,7 +653,7 @@ function paint(){
     buf.globalCompositeOperation='copy';buf.drawImage(im,0,0);
     buf.globalCompositeOperation='multiply';buf.fillStyle=l.color;buf.fillRect(0,0,pw,ph);source=scratch;
    }
-   for(let alpha=l.gain/100;alpha>0;alpha-=1){ctx.globalAlpha=Math.min(1,alpha);ctx.drawImage(source,0,0,pw,ph,a,b,w,h)}
+   for(let alpha=l.gain/100;alpha>0;alpha-=1){dest.globalAlpha=Math.min(1,alpha);dest.drawImage(source,0,0,pw,ph,a,b,w,h)}
   }
  });
  let size=0;
@@ -629,7 +661,10 @@ function paint(){
   size+=r.img.naturalWidth*r.img.naturalHeight*4;
   if((size>155e6||cache.size>450)&&r.frame!==drawID)cache.delete(k)
  }
- ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;ctx.setTransform(ratio,0,0,ratio,0,0);
+ dest.globalCompositeOperation='source-over';dest.globalAlpha=1;
+ if(angle){rotateView(ratio);ctx.drawImage(plane,left,top)}
+ ctx.setTransform(ratio,0,0,ratio,0,0);
+ if(angle)rotateView(1);
  if(showMarks){for(let m of marks)drawMark(m);if(draft)drawMark(draft)}
  put('percent',+(scale*100).toFixed(scale<.1?2:0)+'%');
  $('retry').hidden=!missing;
@@ -647,15 +682,16 @@ function drawMark(m){
   const a=Math.atan2(v-y,u-x);
   if(!m.hide){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.stroke();ctx.beginPath();ctx.moveTo(u,v);
   ctx.lineTo(u-16*Math.cos(a-.36),v-16*Math.sin(a-.36));ctx.lineTo(u-16*Math.cos(a+.36),v-16*Math.sin(a+.36));ctx.fill()}
-  if(m.text){ctx.font='600 14px Arial';ctx.fillText(m.text,x,y-5)}
+  if(m.text){ctx.translate(x,y);ctx.rotate(-angle);ctx.font='600 14px Arial';ctx.fillText(m.text,0,-5)}
  }
  ctx.restore()
 }
-const home=()=>Math.min(W/width,H/height);
+function home(){const [w,h]=rotatedBounds(width,height);return Math.min(W/w,H/h)}
 function constrain(){scale=clamp(scale,home()*.55,Math.max(24,home()*6));cx=clamp(cx,0,width);cy=clamp(cy,0,height);redraw()}
 function fit(){fitMode=true;cx=width/2;cy=height/2;scale=home();redraw()}
 function zoom(k,x=W/2,y=H/2){
- fitMode=false;let old=scale;scale*=k;constrain();cx+=(x-W/2)*(1/old-1/scale);cy+=(y-H/2)*(1/old-1/scale);constrain()
+ const [dx,dy]=unrotate(x-W/2,y-H/2),old=scale;
+ fitMode=false;scale*=k;constrain();cx+=dx*(1/old-1/scale);cy+=dy*(1/old-1/scale);constrain()
 }
 function resize(){
  const old=W;W=Math.max(1,canvas.clientWidth);H=Math.max(1,canvas.clientHeight);
@@ -722,7 +758,7 @@ function visit(i,overrides){
  else{fitMode=false;cx=w.Pan[0]*height;cy=w.Pan[1]*height;scale=W*w.Zoom/height;constrain()}
  marks=(w.Overlays||[]).map(o=>({type:'box',x:o.x,y:o.y,u:o.x+o.width,v:o.y+o.height}));
  for(let a of w.Arrows||[]){
-  const [u,v]=a.Point,b=(+a.Angle||0)*Math.PI/180,len=66/scale/height;
+  const [u,v]=a.Point,b=(+a.Angle||0)*Math.PI/180-angle,len=66/scale/height;
   marks.push({type:'arrow',u,v,x:a.MosaicTail?.[0]??u-len*Math.cos(b),y:a.MosaicTail?.[1]??v-len*Math.sin(b),text:a.Text,hide:a.HideArrow})
  }
  setTool('pan');toggleMarks(true);storyUI();redraw()
@@ -730,7 +766,7 @@ function visit(i,overrides){
 function capture(){
  return {Group:groups[group].name,Zoom:scale*height/W,Pan:[cx/height,cy/height],MosaicFit:fitMode,MosaicLayers:clone(layers),
  Overlays:marks.filter(m=>m.type==='box').map(m=>({x:Math.min(m.x,m.u),y:Math.min(m.y,m.v),width:Math.abs(m.x-m.u),height:Math.abs(m.y-m.v)})),
- Arrows:marks.filter(m=>m.type==='arrow').map(m=>({Point:[m.u,m.v],Angle:Math.atan2(m.v-m.y,m.u-m.x)*180/Math.PI,Text:m.text||'',HideArrow:!!m.hide,MosaicTail:[m.x,m.y]}))}
+ Arrows:marks.filter(m=>m.type==='arrow').map(m=>({Point:[m.u,m.v],Angle:(Math.atan2(m.v-m.y,m.u-m.x)+angle)*180/Math.PI,Text:m.text||'',HideArrow:!!m.hide,MosaicTail:[m.x,m.y]}))}
 }
 let draft=null,drag=null;
 function setTool(t){tool=t;draft=drag=null;for(let id of ['pan','arrow','box'])$(id).classList.toggle('on',id===t);canvas.style.cursor=t==='pan'?'grab':'crosshair';if(t!=='pan')toggleMarks(true);redraw()}
@@ -742,7 +778,10 @@ $('fit').onclick=fit;$('in').onclick=()=>zoom(1.4);$('out').onclick=()=>zoom(1/1
 $('full').onclick=()=>{const a=document.querySelector('aside');a.hidden=!a.hidden;$('full').classList.toggle('on',a.hidden)};
 $('restore').onclick=()=>visit(index);$('prev').onclick=()=>visit(Math.max(0,index-1));$('next').onclick=()=>visit((index+1)%steps.length);
 $('groups').onchange=e=>useGroup(+e.target.value);$('reset').onclick=()=>useGroup(group);
-const point=e=>[cx+(e.offsetX-W/2)/scale,cy+(e.offsetY-H/2)/scale];
+function point(e){
+ const [x,y]=unrotate(e.offsetX-W/2,e.offsetY-H/2);
+ return [cx+x/scale,cy+y/scale];
+}
 canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(-clamp(e.deltaY*(e.deltaMode?16:1),-220,220)*.002),e.offsetX,e.offsetY)};
 canvas.ondblclick=e=>zoom(2,e.offsetX,e.offsetY);
 canvas.onpointerdown=e=>{
@@ -755,7 +794,10 @@ canvas.onpointermove=e=>{
  let [x,y]=point(e);
  put('coords',x>=0&&x<width&&y>=0&&y<height?'X '+Math.floor(x)+'   Y '+Math.floor(y):'');
  if(drag?.id!==e.pointerId)return;
- if(tool==='pan'){fitMode=false;cx=drag.cx-(e.offsetX-drag.x)/scale;cy=drag.cy-(e.offsetY-drag.y)/scale;constrain()}
+ if(tool==='pan'){
+  const [dx,dy]=unrotate(e.offsetX-drag.x,e.offsetY-drag.y);
+  fitMode=false;cx=drag.cx-dx/scale;cy=drag.cy-dy/scale;constrain()
+ }
  else if(draft){draft.u=x/height;draft.v=y/height;redraw()}
 };
 canvas.onpointerup=e=>{
@@ -783,7 +825,7 @@ function edit(add){
 }
 $('add').onclick=()=>edit(true);$('edit').onclick=()=>edit(false);
 $('help').onclick=()=>{
- modal('About this image','<div id="helptext"><p id="about"></p><p class="muted" id="credit"></p><h3>Explore</h3><p>Drag to pan, scroll to zoom, or press 0 to fit. Use ← and → for waypoints. Change a channel color by clicking its swatch. The slider changes brightness.</p><h3>Author</h3><p>Drag a box (R) or an arrow (A) from tail to tip. Use Studio to organize waypoints, rename groups and edit project settings. Choose From URL for a public Minerva story. Use the pencil to update a waypoint or + to add one. The + beside Channels saves a new group from visible channels. Export before closing. Changes are held in memory.</p><p class="muted">Mosaic 1.3 • Independent viewer for display images. Single-image stories only. Masks, linked plots, lenses, audio and rich formatting are omitted. Brightness is for visualization only.</p></div>');
+ modal('About this image','<div id="helptext"><p id="about"></p><p class="muted" id="credit"></p><h3>Explore</h3><p>Drag to pan, scroll to zoom, or press 0 to fit. Use ← and → for waypoints. Change a channel color by clicking its swatch. The slider changes brightness.</p><h3>Author</h3><p>Drag a box (R) or an arrow (A) from tail to tip. Use Studio to organize waypoints, rename groups and edit project settings. Choose From URL for a public Minerva story. Use the pencil to update a waypoint or + to add one. The + beside Channels saves a new group from visible channels. Export before closing. Changes are held in memory.</p><p class="muted">Mosaic 1.3.1 • Independent viewer for display images. Single-image stories only. Masks, linked plots, lenses, audio and rich formatting are omitted. Brightness is for visualization only.</p></div>');
  put('about',plain(ex.Header)||im.Description||ex.Title);put('credit',ex.Credit||'')
 };
 function option(id,k,title,sub){return '<button class="option" id="'+id+'">'+icon(k)+'<span>'+title+'<small>'+sub+'</small></span></button>'}
@@ -857,7 +899,8 @@ async function readOME(file){
 function authorPlan(project,source){
  const sample=project.sample_info||project.image||{}, groups=[],jobs=[],byKey=new Map(),labels=new Set(),titles=new Set();
  check(Array.isArray(project.groups)&&project.groups.length,'Select a Minerva Author .story.json project with groups.');
- check(Number(sample.rotation||project.rotation||0)===0,'Rotated projects require a zero-rotation export.');
+ const rotation=Number(sample.rotation??project.rotation??0);
+ check(Number.isFinite(rotation),'Invalid image rotation.');
  for(const g of project.groups){
   const title=String(g.label||'').trim();
   check(title&&!titles.has(title)&&g.channels?.length,'Each group must have a unique name and at least one channel.');
@@ -890,7 +933,7 @@ function authorPlan(project,source){
  const ppm=Number(sample.pixels_per_micron);
  const stored=String(project.in_file||'').split(/[\\/]/).pop().replace(/(\.ome)?\.tiff?$/i,'');
  const mismatch=stored&&stored.toLowerCase()!==source.name.toLowerCase();
- return {jobs,groups,waypoints,mismatch,title:sample.name||sample.description||project.out_name||source.name,
+ return {jobs,groups,waypoints,mismatch,rotation,title:sample.name||sample.description||project.out_name||source.name,
   header:sample.text||project.header||'',first,viewport:project.first_viewport,mpp:ppm>0?1/ppm:source.mpp};
 }
 
@@ -963,7 +1006,7 @@ async function buildOME(source,plan,region,limits,title,mpp,progress){
   cs.push({Name:job.label,Path:dest,Rendered:false,DisplayWindow:win,SourceChannel:job.id+1});
  }
  progress(plan.jobs.length,'Done');
- const d={Title:title,Header:plan.header||'',PixelsPerMicron:mpp>0?1/mpp:0,Images:[{Name:'i0',Path:'images',
+ const d={Title:title,Rotation:plan.rotation??0,Header:plan.header||'',PixelsPerMicron:mpp>0?1/mpp:0,Images:[{Name:'i0',Path:'images',
   Width:w,Height:h,MaxLevel:levels,TileSize:[512,512]}],Channels:cs,Groups:plan.groups,
   FirstGroup:plan.first,FirstViewport:plan.viewport,Stories:[{Name:title,Waypoints:plan.waypoints||[]}],MosaicRegion:{x,y,w,h}};
  if(!start(d,map)){$('dlg').close();return}
@@ -1306,6 +1349,7 @@ function minervaOpening(d,hash){
    const group=[d.FirstGroup,d.DefaultGroup].find(n=>n&&d.Groups.some(c=>c.Name===n))||d.Groups[0]?.Name;
    const intro={Name:'Introduction',Description:d.Header,Group:group,Arrows:d.FirstArrows,
     Zoom:d.FirstViewport?.Zoom,Pan:d.FirstViewport?.Pan};
+   d.Title=d.Title||d.Name||stories[0].Name||d.Images[0].Description||'Minerva story';
    d.Stories=[{Name:'Introduction',Waypoints:[intro]},...d.Stories];
   }
  }else if(stories[s-1]?.Waypoints[w]){
@@ -1524,7 +1568,7 @@ function wireURL(){
    review.innerHTML='<div class="review"><div class="eyebrow" id="sourceKind"></div><h3 id="remoteTitle"></h3><p id="remoteStats"></p><p id="openingView"></p><p id="host" class="muted"></p><div id="remoteWarnings"></div><div class="row actions"><button class="primary" id="streamStory">'+icon('eye')+'Stream story</button><button id="offlineStory">'+icon('export')+'Make offline copy</button></div></div>';
    put('sourceKind',useSource?'CyCIF source · GitHub':kind);
    put('remoteTitle',String(d.Title||d.Name||d.Stories?.[0]?.Name||p.image.Description||'Minerva story'));
-   put('remoteStats',p.w.toLocaleString()+' × '+p.h.toLocaleString()+' px · '+p.cc.length+' layers · '+p.wps.length+' waypoints');
+   put('remoteStats',p.w.toLocaleString()+' × '+p.h.toLocaleString()+' px'+(p.d.Rotation?' · '+p.d.Rotation+'°':'')+' · '+p.cc.length+' layers · '+p.wps.length+' waypoints');
    put('openingView',openingSummary(opening,p));
    put('host','Tiles from '+src.base.origin+' · '+tileCount(p).toLocaleString()+' files at full resolution');
    const warnings=[];

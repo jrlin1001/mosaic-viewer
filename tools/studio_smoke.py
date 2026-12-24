@@ -31,6 +31,8 @@ class Handler(BaseHTTPRequestHandler):
         REQUESTS.append((self.path,self.headers.get('Cookie'),self.headers.get('Referer')))
         _,mode,path=self.path.split('/',2)
         data=FILES.get(path)
+        if mode=='rotated' and path=='exhibit.json':
+            data=json.dumps(dict(STORY,Rotation=79)).encode()
         if mode=='broken' and path.endswith('2_0_0.jpg'):
             data=None
         self.send_response(200 if data else 404)
@@ -122,6 +124,40 @@ def run(pw,base,tmp):
     assert all(not cookie and not referrer for _,cookie,referrer in REQUESTS)
     assert not errors,errors
     print('ZIP URL, full pyramid, missing tile and blocked CORS passed',flush=True)
+    p.click('#close')
+    inspect(base+'/rotated/index.html#s=0#w=0#g=0#v=0.7_0.6667_0.5#r=100')
+    assert '79°' in p.inner_text('#remoteStats')
+    p.click('#streamStory');ready()
+    assert p.evaluate('[ex.Title,index,steps[0].Name,ex.Rotation]')==[STORY['Title'],0,'Introduction',79]
+    assert p.evaluate("""()=>{
+        // Check the plot transform and the inverse used for pointer events.
+        const theta=79*Math.PI/180,c=Math.cos(theta),s=Math.sin(theta);
+        const pt=point({offsetX:W/2+100*c,offsetY:H/2+100*s});
+        const near=(a,b)=>Math.abs(a-b)<1e-6;
+        if(!near(pt[0],cx+100/scale)||!near(pt[1],cy))return false;
+        const pos={offsetX:W/2+42,offsetY:H/2-66},before=point(pos);
+        zoom(2,pos.offsetX,pos.offsetY);
+        const after=point(pos);
+        if(!near(before[0],after[0])||!near(before[1],after[1]))return false;
+        fit();
+        return near(scale,Math.min(W/(width*c+height*s),H/(width*s+height*c)));
+    }""")
+    ready()
+    assert p.evaluate("Math.abs(ctx.getTransform().b-Math.sin(79*Math.PI/180))<1e-6")
+    bounds=p.locator('#view').bounding_box()
+    x=bounds['x']+bounds['width']/2
+    y=bounds['y']+bounds['height']/2
+    p.mouse.move(x,y);p.mouse.down();p.mouse.move(x+40,y);p.mouse.up();ready()
+    assert p.evaluate('cx<width/2 && cy>height/2')
+    p.click('#arrow')
+    p.mouse.move(x-40,y-10);p.mouse.down();p.mouse.move(x,y);p.mouse.up();ready()
+    assert p.evaluate("""()=>{
+        const a=capture().Arrows.at(-1);
+        return Math.abs(a.Point[0]*height-cx)<2 && Math.abs(a.Point[1]*height-cy)<2 &&
+          Math.abs(a.Angle-Math.atan2(10,40)*180/Math.PI)<0.01;
+    }""")
+    assert not errors,errors
+    print('Rotated manifest, opening view, fit, cursor zoom, drag and arrow passed',flush=True)
     browser.close()
 
 

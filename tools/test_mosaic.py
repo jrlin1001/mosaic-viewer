@@ -39,6 +39,16 @@ class PackageTests(TestCase):
         self.assertNotIn('private metadata', text)
         self.assertNotIn('<script>alert', text)
 
+    def test_viewport_rotation(self):
+        self.data['Rotation'] = -12.5
+        target = self.root/'rotated.zip'
+        package(self.data, self.root, target)
+        with ZipFile(target) as f:
+            self.assertEqual(json.loads(f.read('exhibit.json'))['Rotation'], -12.5)
+        self.data['Rotation'] = 'Infinity'
+        with self.assertRaisesRegex(ValueError, 'rotation'):
+            package(self.data, self.root, self.root/'invalid.zip')
+
     def test_outside_root(self):
         self.data['Images'][0]['Path'] = '../other'
         with self.assertRaises(ValueError):

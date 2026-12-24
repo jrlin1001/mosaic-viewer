@@ -28,7 +28,7 @@ The packager inlines the codecs, import logic, Studio interface, styles and netw
 
 Level zero contains the highest resolution. Tile paths follow `Images[0].Path/Channels[i].Path/level_x_y.jpg`. Coarser levels halve the image dimensions. The viewer composites the visible tiles of each enabled plane in a canvas. RGB layers retain their source colors. The rendered output is for visual review.
 
-Waypoints use Minerva Pan, Zoom, Group, Overlays and Arrows. Coordinates use image height as one unit. MosaicLayers records channel visibility, gain and color. MosaicGains stores group brightness. MosaicTail preserves arrow geometry. MosaicFit requests a fit-to-window view. MosaicStart is an optional zero-based opening waypoint index in the exported sequence. An explicit Minerva hash at startup takes precedence. Other viewers may ignore these extra fields.
+Waypoints use Minerva Pan, Zoom, Group, Overlays and Arrows. Coordinates use image height as one unit. Rotation is a clockwise viewport angle in degrees. The viewer maps screen input back to the original axes, requests tiles within the inverse-rotated viewport bounds, and rotates the composited image in one pass. MosaicLayers records channel visibility, gain and color. MosaicGains stores group brightness. MosaicTail preserves arrow geometry. MosaicFit requests a fit-to-window view. MosaicStart is an optional zero-based opening waypoint index in the exported sequence. An explicit Minerva hash at startup takes precedence. Other viewers may ignore these extra fields.
 
 ## Rebuild and verify
 
@@ -57,7 +57,7 @@ python tools/links_smoke.py
 
 Set the CHROMIUM environment variable to an existing browser executable to skip the browser download. The local import tests disable network access, synthesize multi-channel OME images and a Minerva Author project, then check crop dimensions, calibration, markers, annotations and both export paths.
 
-The Studio suite starts a loopback server with CORS-enabled and blocked routes. It checks that loading a local file makes no remote requests, only selected layers stream, offline exports preserve calibration, and a failed transfer leaves the current project intact. Set VIEWER to the path of an embedded HTML file to verify a release directly.
+The Studio suite checks 79° rotation with a shared introduction, cursor-anchored zoom, fit, pan and arrow placement. It starts a loopback server with CORS-enabled and blocked routes. It checks that loading a local file makes no remote requests, only selected layers stream, offline exports preserve calibration, and a failed transfer leaves the current project intact. Set VIEWER to the path of an embedded HTML file to verify a release directly.
 
 The link suite intercepts all HTTPS requests and supplies a local HTML page, JSON and example tiles. Set `PG_JSON` to a local copy of [CyCIF PG.json](https://github.com/labsyspharm/cycif.org/blob/master/_data/config-liu-lin-2019/PG.json) to repeat with the published metadata. The tiles are still test fixtures. Verify live hosting separately by opening the README example and checking the selected group and field of view. A successful fixture run does not establish remote CORS availability.
 

@@ -1,4 +1,4 @@
-# Mosaic 1.3
+# Mosaic 1.3.1
 
 Mosaic is an offline-capable viewer and story editor for multiplex tissue imaging. Explore an image, mix fluorescence channels, annotate regions and distribute a guided tour as one HTML file or a ZIP of image tiles. Recipients can open either format without a server or a Python installation.
 
@@ -65,7 +65,7 @@ Use a new output filename each time. For detailed instructions, see the [user gu
 | ZIP | Tiled images. Extract the archive before opening index.html. Use the Python packager for large stories. |
 | exhibit.json | Story settings for an existing tile directory |
 
-Mosaic supports single-image, unrotated Minerva exhibits. Segmentation masks, plots, lenses and multi-image grids are outside this version. The TIFF converter creates contrast-adjusted 8-bit display tiles. Use original image data for quantitative analysis. Whole-slide performance has not been benchmarked.
+Mosaic supports single-image Minerva exhibits, including slides with a saved rotation. Segmentation masks, plots, lenses and multi-image grids are outside this version. The TIFF converter creates contrast-adjusted 8-bit display tiles. Use original image data for quantitative analysis. Whole-slide performance has not been benchmarked.
 
 **Before sharing**, review the full tile set, channel labels, notes and metadata. Hidden channels remain in exports. Keep confidential images and unreviewed exports out of version control.
 

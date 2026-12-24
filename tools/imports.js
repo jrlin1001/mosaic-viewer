@@ -68,7 +68,8 @@ async function readOME(file){
 function authorPlan(project,source){
  const sample=project.sample_info||project.image||{}, groups=[],jobs=[],byKey=new Map(),labels=new Set(),titles=new Set();
  check(Array.isArray(project.groups)&&project.groups.length,'Select a Minerva Author .story.json project with groups.');
- check(Number(sample.rotation||project.rotation||0)===0,'Rotated projects require a zero-rotation export.');
+ const rotation=Number(sample.rotation??project.rotation??0);
+ check(Number.isFinite(rotation),'Invalid image rotation.');
  for(const g of project.groups){
   const title=String(g.label||'').trim();
   check(title&&!titles.has(title)&&g.channels?.length,'Each group must have a unique name and at least one channel.');
@@ -101,7 +102,7 @@ function authorPlan(project,source){
  const ppm=Number(sample.pixels_per_micron);
  const stored=String(project.in_file||'').split(/[\\/]/).pop().replace(/(\.ome)?\.tiff?$/i,'');
  const mismatch=stored&&stored.toLowerCase()!==source.name.toLowerCase();
- return {jobs,groups,waypoints,mismatch,title:sample.name||sample.description||project.out_name||source.name,
+ return {jobs,groups,waypoints,mismatch,rotation,title:sample.name||sample.description||project.out_name||source.name,
   header:sample.text||project.header||'',first,viewport:project.first_viewport,mpp:ppm>0?1/ppm:source.mpp};
 }
 
@@ -174,7 +175,7 @@ async function buildOME(source,plan,region,limits,title,mpp,progress){
   cs.push({Name:job.label,Path:dest,Rendered:false,DisplayWindow:win,SourceChannel:job.id+1});
  }
  progress(plan.jobs.length,'Done');
- const d={Title:title,Header:plan.header||'',PixelsPerMicron:mpp>0?1/mpp:0,Images:[{Name:'i0',Path:'images',
+ const d={Title:title,Rotation:plan.rotation??0,Header:plan.header||'',PixelsPerMicron:mpp>0?1/mpp:0,Images:[{Name:'i0',Path:'images',
   Width:w,Height:h,MaxLevel:levels,TileSize:[512,512]}],Channels:cs,Groups:plan.groups,
   FirstGroup:plan.first,FirstViewport:plan.viewport,Stories:[{Name:title,Waypoints:plan.waypoints||[]}],MosaicRegion:{x,y,w,h}};
  if(!start(d,map)){$('dlg').close();return}

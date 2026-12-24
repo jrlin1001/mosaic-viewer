@@ -11,7 +11,7 @@ from mosaic import convert, package
 
 def fixture():
     return {
-        'sample_info': {'name': 'Paired example', 'text': 'Introduction', 'pixels_per_micron': 2},
+        'sample_info': {'name': 'Paired example', 'rotation': 79, 'text': 'Introduction', 'pixels_per_micron': 2},
         'in_file': 'private-local-path.ome.tiff',
         'groups': [
             {'label': 'Context', 'channels': [
@@ -97,6 +97,7 @@ class ImportTests(TestCase):
         d=convert(args,self.root)
         self.assertEqual(d['Channels'][1]['SourceChannel'],3)
         self.assertEqual(d['PixelsPerMicron'],2)
+        self.assertEqual(d['Rotation'],79)
         package(d,self.root,self.root/'test.zip')
         with ZipFile(self.root/'test.zip') as z:
             self.assertIsNone(z.testzip())

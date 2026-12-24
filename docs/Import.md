@@ -57,7 +57,7 @@ Browser conversion allows up to 32 million pixels per plane, 128 million across 
 
 Choose **Minerva Author project** and select both files. The saved project references the original image by channel index. Confirm the correct slide, channel order, dimensions and orientation yourself. A filename comparison cannot establish identity.
 
-Mosaic converts saved group colors, intensity ranges, waypoint descriptions, pan, zoom, arrows and rectangles. The project calibration takes precedence over TIFF metadata when available. A marker used at two different display ranges is exported as two separately labeled layers, preserving each group's rendering. In the browser this counts toward the pixel limit. A project uses full-image coordinates, so cropping is unavailable in this workflow. The project name and narrative are retained. The converter omits the saved local input path and autosave data.
+Mosaic converts saved group colors, intensity ranges, waypoint descriptions, pan, zoom, rotation, arrows and rectangles. The project calibration takes precedence over TIFF metadata when available. A marker used at two different display ranges is exported as two separately labeled layers, preserving each group's rendering. In the browser this counts toward the pixel limit. A project uses full-image coordinates, so cropping is unavailable in this workflow. The project name and narrative are retained. The converter omits the saved local input path and autosave data.
 
 For a large project, run this from the repository root after installing the TIFF requirements.
 
@@ -73,4 +73,4 @@ Direct browser ZIP input is limited to 256 MB compressed, 300 MB of selected dec
 
 ## Fidelity and privacy
 
-The supported layout has one image at zero rotation. Multiple stories play as a single sequence. Display text is plain. Masks, plots, lens effects, audio, externally linked plots and custom scripts are outside this conversion. Keep the original files. Review all text, names, metadata and hidden channels before distribution. Exporting an existing published exhibit can retain additional manifest fields.
+Mosaic supports one image with any finite rotation in degrees. The viewer rotates the image clockwise about the center of the view. Pan, arrows and rectangles stay anchored to source image coordinates. Fit uses the rotated outline. Export preserves the rotation without resampling the source tiles. Multiple stories play as a single sequence. Display text is plain. Masks, plots, lens effects, audio, externally linked plots and custom scripts are outside this conversion. Keep the original files. Review all text, names, metadata and hidden channels before distribution. Exporting an existing published exhibit can retain additional manifest fields.

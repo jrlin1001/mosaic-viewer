@@ -80,7 +80,7 @@ def run(tmp,pw):
     page.click('#open');upload('#archive',tmp/'converted.zip');active('#importNow')
     page.click('#importNow');ready()
     page.click('#next');ready()
-    assert page.evaluate('marks.length')==2
+    assert page.evaluate('[marks.length,ex.Rotation]')==[2,79]
     print('Author and Mosaic ZIP round trip passed',flush=True)
     with ZipFile(tmp/'published.zip','w',compression=ZIP_DEFLATED) as z:
         z.write(ROOT/'exhibit.json','outer/story/exhibit.json')

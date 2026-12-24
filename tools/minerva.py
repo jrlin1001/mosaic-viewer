@@ -20,8 +20,8 @@ def read_project(path, count, dtype_max, image=None):
         if stored.casefold() != image.name.casefold():
             print('Warning: TIFF filename differs from the saved project. Verify that this is the correct slide.')
     sample = data.get('sample_info') or data.get('image') or {}
-    require(float(sample.get('rotation') or data.get('rotation') or 0) == 0,
-            'Rotated projects require a zero-rotation export.')
+    rotation = float(sample.get('rotation', data.get('rotation')) or 0)
+    require(math.isfinite(rotation), 'Invalid image rotation.')
     jobs, groups, labels, unique, titles = [], [], set(), {}, set()
     for g in data.get('groups', []):
         name = str(g['label']).strip()
@@ -65,7 +65,7 @@ def read_project(path, count, dtype_max, image=None):
         waypoints.append(dict(Name=w.get('name') or '', Description=w.get('text') or '', Group=group,
                               Pan=w.get('pan'), Zoom=w.get('zoom'), Arrows=arrows, Overlays=boxes))
     title = sample.get('name') or sample.get('description') or data.get('out_name') or 'Imported story'
-    extra = dict(Title=title, Header=sample.get('text') or data.get('header') or '', Groups=groups,
+    extra = dict(Title=title, Rotation=rotation, Header=sample.get('text') or data.get('header') or '', Groups=groups,
                  Stories=[dict(Name=title, Waypoints=waypoints)], FirstGroup=first)
     if data.get('first_viewport'):
         extra['FirstViewport'] = data['first_viewport']
