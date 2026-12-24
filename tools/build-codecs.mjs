@@ -6,7 +6,7 @@ import { join, dirname, resolve } from 'node:path';
 const here = dirname(fileURLToPath(import.meta.url));
 const result = await build({
   stdin: {
-    contents: "export {fromBlob} from 'geotiff';export {unzipSync} from 'fflate';",
+    contents: "export {fromBlob} from 'geotiff';export {Unzip,UnzipInflate} from 'fflate';",
     resolveDir: here,
   },
   plugins: [{

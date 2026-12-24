@@ -37,7 +37,7 @@ Use the final public URL. Sign-in, redirects and private cookies are unsupported
 
 The client accepts an image directory relative to the manifest or an absolute HTTPS directory, relative layer folders, and level_x_y tile names. JPEG is the default. PNG or WebP need the corresponding Format in the layer or image. Directory query parameters are unsupported. For local testing only, HTTP on localhost or 127.0.0.1 is also accepted. If access is blocked, use an authorized local folder or ZIP. Do not paste passwords or access tokens.
 
-Offline downloads are limited to fewer than 65,000 tiles and less than 700 MB. HTML export accepts up to 500 MB (500,000,000 bytes) of source tiles. Base64 adds about 33% to the file size. Large files need extra memory to open. Use a lower resolution if a transfer exceeds the limit. ZIP URL import uses the archive limits below.
+Offline downloads and browser ZIP exports support up to 1 GB (1,000,000,000 bytes) of image tiles and fewer than 65,000 tiles. HTML export accepts up to 500 MB (500,000,000 bytes) of source tiles. Base64 adds about 33% to the file size. Large files need extra memory to open. Use a lower resolution if a transfer exceeds the limit. ZIP URL import uses the archive limits below.
 
 ## OME-TIFF
 
@@ -69,7 +69,7 @@ python tools/mosaic.py slide.ome.tiff story.zip --story slide.story.json
 
 Choose **Minerva folder** or **Minerva or Mosaic ZIP**. Select a local export containing one `exhibit.json` and the referenced JPEG, PNG or WebP tiles. A wrapper directory is fine. Review the layer count, group names, waypoints and any warnings. Set a title and click **Open in Mosaic**. Test all waypoints before re-exporting. Mosaic reads local metadata and raster files and does not run the original HTML.
 
-Direct browser ZIP input is limited to 256 MB compressed, 300 MB of selected decompressed entries, fewer than 65,000 selected entries and 32 MB per raster tile. Extract larger packages and choose the folder, or run `python tools/mosaic.py published.zip converted.zip`. The command-line route uses temporary disk space for the unpacked tiles. A published image that already combines markers into one RGB layer cannot be separated into individual channels.
+Local and URL ZIP imports allow up to 1 GB of expanded image tiles, fewer than 65,000 tiles, 32 MB per tile and one `exhibit.json` up to 16 MB. The archive itself may use up to 1.04 GB to accommodate the viewer, metadata and ZIP directory. Extract larger packages and choose the folder, or run `python tools/mosaic.py published.zip converted.zip`. The command-line route uses temporary disk space for the unpacked tiles. A published image that already combines markers into one RGB layer cannot be separated into individual channels.
 
 ## Fidelity and privacy
 

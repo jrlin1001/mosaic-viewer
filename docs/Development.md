@@ -24,11 +24,11 @@
 
 ## Data model
 
-The packager inlines the codecs, import logic, Studio interface, styles and network client into viewer.html before filling the `__PAYLOAD__` placeholder inside a JSON script element. The payload includes exhibit metadata and either a tile index or a flag for relative image paths. Embedded HTML stores each tile in one or more inert Base64 script blocks with up to 3 MiB of input per block. At startup, Mosaic detaches the blocks before copying the viewer shell. It decodes each tile when needed for display or export. Both exporters count source bytes before encoding and accept up to 500,000,000 bytes. A linked HTML file still contains its own copy of the exhibit. Rebuild after editing the template or JSON.
+The packager inlines the codecs, import logic, Studio interface, styles and network client into viewer.html before filling the `__PAYLOAD__` placeholder inside a JSON script element. The payload includes exhibit metadata and either a tile index or a flag for relative image paths. Embedded HTML stores each tile in one or more inert Base64 script blocks with up to 3 MiB of input per block. At startup, Mosaic detaches the blocks before copying the viewer shell. It decodes each tile when needed for display or export. Both HTML exporters count source bytes before encoding and accept up to 500,000,000 bytes. A linked HTML file still contains its own copy of the exhibit. Rebuild after editing the template or JSON.
 
 Level zero contains the highest resolution. Tile paths follow `Images[0].Path/Channels[i].Path/level_x_y.jpg`. Coarser levels halve the image dimensions. The viewer composites the visible tiles of each enabled plane in a canvas. RGB layers retain their source colors. The rendered output is for visual review.
 
-Waypoints use Minerva Pan, Zoom, Group, Overlays and Arrows. Coordinates use image height as one unit. Rotation is a clockwise viewport angle in degrees. The viewer maps screen input back to the original axes, requests tiles within the inverse-rotated viewport bounds, and rotates the composited image in one pass. MosaicLayers records channel visibility, gain and color. MosaicGains stores group brightness. MosaicTail preserves arrow geometry. MosaicFit requests a fit-to-window view. MosaicStart is an optional zero-based opening waypoint index in the exported sequence. An explicit Minerva hash at startup takes precedence. Other viewers may ignore these extra fields.
+Waypoints use Minerva Pan, Zoom, Group, Overlays and Arrows. Coordinates use image height as one unit. Rotation is a clockwise viewport angle in degrees. The viewer maps screen input back to the original axes, requests tiles within the inverse-rotated viewport bounds, and rotates the composited image in one pass. MosaicLayers records channel visibility, gain and color. MosaicGains stores group brightness. MosaicTail preserves arrow geometry. MosaicFit requests a fit-to-window view. MosaicStart is an optional zero-based opening waypoint index in the exported sequence. An explicit Minerva hash at startup takes precedence. MosaicPlayback stores the interval in whole seconds (`seconds`, 1–600, default 5) and whether the tour repeats (`loop`, default false). Playback starts only on user input. Other viewers may ignore these extra fields.
 
 ## Rebuild and verify
 
@@ -53,6 +53,7 @@ python -m playwright install chromium
 python tools/browser_smoke.py
 python tools/studio_smoke.py
 python tools/links_smoke.py
+python tools/playback_smoke.py
 ```
 
 Set the CHROMIUM environment variable to an existing browser executable to skip the browser download. The local import tests disable network access, synthesize multi-channel OME images and a Minerva Author project, then check crop dimensions, calibration, markers, annotations and both export paths.
@@ -62,6 +63,8 @@ The Studio suite checks 79° rotation with a shared introduction, cursor-anchore
 The link suite intercepts all HTTPS requests and supplies a local HTML page, JSON and example tiles. Set `PG_JSON` to a local copy of [CyCIF PG.json](https://github.com/labsyspharm/cycif.org/blob/master/_data/config-liu-lin-2019/PG.json) to repeat with the published metadata. The tiles are still test fixtures. Verify live hosting separately by opening the README example and checking the selected group and field of view. A successful fixture run does not establish remote CORS availability.
 
 For an optional boundary test, run `python tools/large_html_smoke.py` on a machine with several GB of free RAM and disk. This uses 100 padded JPEG tiles totaling exactly 500 MB, opens the Python-generated HTML in offline Chromium, checks the browser limit, exports it again and reopens the browser-generated file. Large files can take time to parse and require substantially more memory than their disk size.
+
+The playback suite checks timing, pause, navigation, looping and saved HTML and ZIP settings. For a separate ZIP boundary test, run `python tools/large_zip_smoke.py` with several GB of free disk and memory. It imports exactly 1 GB of padded JPEG tiles, checks rejection at one byte over, verifies the exported ZIP checksums, then opens the export in a fresh offline browser.
 
 ## Updating the offline decoders
 

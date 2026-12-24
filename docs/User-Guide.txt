@@ -1,4 +1,4 @@
-MOSAIC 1.3.2  |  Offline multiplex image stories
+MOSAIC 1.4.0  |  Offline multiplex image stories
 ==============================================
 
 START HERE
@@ -22,6 +22,12 @@ EXPLORE
   the side panel. The percent control returns to one image pixel per CSS pixel.
 * Step through the story with the arrow keys. Click a progress segment or
   use the list icon to jump. The target icon restores the current waypoint.
+* Choose Autoplay below Back and Next to play from the current waypoint.
+  Set 1 to 600 seconds per view (default 5). Timing starts once the tiles
+  load. Check Loop to repeat. Starting at the last view restarts the tour.
+  Click Pause or press Escape to stop. Navigating manually, opening a
+  dialog or switching tabs also pauses playback. Exports remember the
+  interval and Loop setting. Each story opens paused.
 * Switch from Tissue overview to H&E in the Channels menu to compare the
   same field. Click a color dot to recolor a grayscale plane. Use the eye
   to toggle it and the slider to scale the display intensity from 0 to 200%.
@@ -64,7 +70,7 @@ MAKE A STORY WITHOUT INSTALLING SOFTWARE
    Minerva folder or Minerva or Mosaic ZIP
    Select a published folder containing exhibit.json and local image tiles,
    or a ZIP of that folder. Check the import summary, then click Open in
-   Mosaic. Extract ZIPs larger than 256 MB first.
+   Mosaic. Extract packages over the browser limits first.
 
    Fetch from URL
    Paste the full Minerva link, including the part after #, to open the
@@ -109,7 +115,8 @@ DISTRIBUTE
   HTML accepts up to 500 MB of source tiles. Base64 adds about 33%.
   Use ZIP for larger fields or if an email system blocks HTML.
 * ZIP contains index.html, exhibit.json and image tiles. Send the whole
-  ZIP. Browser export allows under 700 MB and fewer than 65,000 tiles.
+  ZIP. Browser imports and exports support up to 1 GB of image tiles and
+  fewer than 65,000 tiles. The viewer and metadata add to the file size.
   These are guardrails. Available memory can limit exports further.
 * When viewing index.html directly, the browser loads tiles on demand.
   Save linked HTML produces a new viewer referencing the same images.

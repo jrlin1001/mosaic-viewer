@@ -170,21 +170,25 @@ async function getBytes(url,signal,limit,description){
  const abort=()=>ctl.abort();
  if(signal.aborted)abort();
  signal.addEventListener('abort',abort,{once:true});
- const timer=setTimeout(abort,limit>32e6?120000:30000);
+ let timer=setTimeout(abort,limit>32e6?120000:30000);
  try{
   const response=await fetch(url,{signal:ctl.signal,mode:'cors',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
   check(response.ok,description+' returned HTTP '+response.status+'. '+(response.status===404?'Check the file location.':'Use a public, directly readable URL.'));
   check(+(response.headers.get('Content-Length')||0)<=limit,description+' exceeds the '+limit/1e6+' MB limit. Open a local folder instead.');
   const reader=response.body.getReader(),parts=[];
-  let size=0;
+  let size=0,batch=0;const blobs=[];
   while(true){
    const {done,value}=await reader.read();
    if(done)break;
    size+=value.byteLength;
    if(size>limit){ctl.abort();throw Error(description+' is too large. Use a local copy.')}
-   parts.push(value);
+   parts.push(value);batch+=value.byteLength;
+   if(batch>=4*1024*1024){
+    blobs.push(new Blob(parts));parts.length=0;batch=0;
+    if(limit>32e6){clearTimeout(timer);timer=setTimeout(abort,120000)}
+   }
   }
-  return new Blob(parts);
+  return new Blob([...blobs,...parts]);
  }catch(e){
   if(signal.aborted)throw new DOMException('Canceled','AbortError');
   if(e.name==='AbortError')throw Error(description+' timed out. Try a smaller download or use a local copy.');
@@ -303,8 +307,8 @@ function wireURL(){
    review.innerHTML='<div class="row pending"><progress class="grow"></progress><button id="stopFetch">Cancel</button></div>';
    $('stopFetch').onclick=()=>{stopJob();review.replaceChildren();btn.disabled=false};
    if(!file&&/\.zip$/i.test(url.pathname)){
-    const blob=await getBytes(url,job.signal,256e6,'ZIP archive');
-    if(!job.signal.aborted)await readZip(blob,job.signal,hash);
+    const blob=await getBytes(url,job.signal,ZIP_CONTAINER_LIMIT,'ZIP archive');
+    if(!job.signal.aborted)await readZip(blob,job.signal,hash,review.querySelector("progress"));
     return;
    }
    const {d,kind}=await fetchExhibit(useSource?fallback:url,job.signal,file);
@@ -349,7 +353,7 @@ function offlinePanel(source,manifestData,exportAfter,opening=null){
  }
  picker.selectedIndex=[...picker.options].findIndex(o=>!o.disabled);
  btn.disabled=picker.selectedIndex<0;
- put('downloadFrom','Tile host • '+source.base.origin+'\nChoose a smaller resolution if you exceed 500 MB for HTML or 700 MB for ZIP. Missing or blocked tiles stop the transfer.');
+ put('downloadFrom','Tile host • '+source.base.origin+'\nChoose a smaller resolution if you exceed 500 MB for HTML or 1 GB for ZIP. Missing or blocked tiles stop the transfer.');
  $('cancelCopy').onclick=()=>$('dlg').close();
  btn.onclick=async()=>{
   const job=newJob(),from=Number(picker.value),count=tileCount(p,from);
@@ -380,7 +384,7 @@ function offlinePanel(source,manifestData,exportAfter,opening=null){
      check(valid,'A tile is larger than the dimensions specified by the exhibit.');
      if(job.signal.aborted)return;
      total+=value.size;
-     check(total<700e6,'Download exceeded 700 MB. Select a lower resolution.');
+     check(total<=ZIP_LIMIT,'Download exceeded 1 GB. Select a lower resolution.');
      entries.set(dest,value);bar.value=++done;
      put('transferText',done.toLocaleString()+' of '+count.toLocaleString()+' tiles · '+(total/1e6).toFixed(1)+' MB');
     }

@@ -37,6 +37,16 @@ p{font-size:14px;line-height:1.56;color:#c2c2d0;white-space:pre-line;overflow-wr
 #rail button.past{background-image:linear-gradient(#7969ae,#7969ae)}#rail button.here,#rail button:hover{background-image:linear-gradient(var(--accent),var(--accent))}
 #counter{font-size:12px;letter-spacing:.5px;font-weight:600;color:#c3b5ff;font-variant-numeric:tabular-nums}
 .nav{margin-top:18px;gap:8px}.nav button{height:36px}.nav #next{flex:1;background:#322b49;color:#d5c9ff;border-color:#4c406b}.nav #next:hover{background:#42365e}
+.playback{margin-top:10px;gap:10px;color:#c2c2d0;font-size:13px}
+.playback label{display:flex;align-items:center;gap:5px;white-space:nowrap}
+#autoplay{flex:1;position:relative;overflow:hidden;padding:7px 9px;gap:6px;color:#d8cdff}
+#autoplay svg{width:15px;height:15px;fill:currentColor}
+#autoplay[aria-pressed=true]{color:#83efdb;background:#193432;border-color:#31544f}
+#autoplay.counting:after{content:"";position:absolute;bottom:0;left:0;width:100%;height:2px;background:currentColor;transform-origin:left;animation:advance var(--duration) linear}
+@keyframes advance{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media(prefers-reduced-motion:reduce){#autoplay.counting:after{animation:none}}
+#interval{width:61px;padding:6px 4px 6px 8px;font-variant-numeric:tabular-nums}
+#loop{margin:0}
 select{width:100%;margin:13px 0 12px;cursor:pointer;padding:9px}
 .channel{display:grid;align-items:center;gap:9px;grid-template-columns:17px minmax(74px,1fr) minmax(65px,1.1fr) 33px 30px;min-height:45px}
 .channel .icon{width:30px}.channel output{font-size:11px;color:#b3b4c3;text-align:right;font-variant-numeric:tabular-nums}
@@ -121,6 +131,11 @@ dialog label{display:block;color:#dcdcea;margin:14px 0;font-size:13px}.option{wi
 <button id="next" title="Next waypoint (→)">Next <span data-i="right" class="row"></span></button>
 <button id="restore" data-i="return" title="Return to saved waypoint"></button>
 </div>
+<div class="row playback" role="group" aria-label="Waypoint playback">
+<button id="autoplay" aria-pressed="false">Autoplay</button>
+<label title="Time per waypoint"><input id="interval" type="number" min="1" max="600" step="1" value="5" aria-label="Seconds per waypoint">sec</label>
+<label><input id="loop" type="checkbox">Loop</label>
+</div>
 </section>
 <section>
 <div class="row spread"><h2 class="row" data-i="layers">Channels</h2><div class="row" style="gap:3px"><button class="icon" id="reset" data-i="reset" title="Reset channel group"></button><button class="icon" id="newGroup" data-i="plus" title="Save visible channels as a new group"></button></div></div>
@@ -157,6 +172,7 @@ if(boot.tiles){
 }
 const shell='<!doctype html>\n'+document.documentElement.outerHTML;
 const icons={
+ play:'M6 4v16l13-8Z',pause:'M5 4h4v16H5ZM15 4h4v16h-4Z',
  studio:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
  sliders:'M4 6h4m4 0h8M4 12h10m4 0h2M4 18h2m4 0h10M8 4h4v4H8zM14 10h4v4h-4zM6 16h4v4H6z',
  link:'M10 13a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l2-2',
@@ -186,7 +202,7 @@ const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 $$('[data-i]').forEach(e=>{e.insertAdjacentHTML('afterbegin',icon(e.dataset.i));if(e.title)e.setAttribute('aria-label',e.title)});
 const put=(id,v)=>$(id).textContent=v, clone=structuredClone, clamp=(n,a,b)=>Math.min(b,Math.max(a,n)), pad=n=>String(n).padStart(2,'0');
 function requireThat(ok,msg){if(!ok)throw Error(msg)}
-function modal(title,html){stopJob();$('dlg').classList.remove('studio');put('dlgTitle',title);put('error','');$('content').innerHTML=html;$('dlg').showModal()}
+function modal(title,html){pausePlayback();stopJob();$('dlg').classList.remove('studio');put('dlgTitle',title);put('error','');$('content').innerHTML=html;$('dlg').showModal()}
 
 let timer;
 function say(msg){clearTimeout(timer);put('notice',msg);$('notice').hidden=false;timer=setTimeout(()=>$('notice').hidden=true,3100)}
@@ -256,11 +272,14 @@ function start(d,assets,relative=false,stream=null,keepEdits=false,opening=null)
   for(const c of p.cc)requireThat(map.has(path(c.p,p.m+'_0_0'))||map.has(path(c.p,'0_0_0'))||[...map.keys()].some(k=>k.startsWith(c.p+'/')),'Cannot find tiles for '+c.name+'. Select the published folder containing exhibit.json and images.');
  }
  if(changed&&!keepEdits&&!confirm('Open this story and discard unexported edits?'))return false;
- retireStream();
+ setPlaying(false);retireStream();
  remote=stream?{...stream,controller:new AbortController(),queue:[],active:0}:null;
  put('status',remote?'Streaming':'Offline');$('status').classList.toggle('live',!!remote);
  $('status').title=remote?'Tiles from '+remote.base.origin:'Local images';
  ({d:ex,image:im,w:width,h:height,u:tw,v:th,m:maxLevel,cc:channels,sets:groups,wps:steps}=p);
+ const seconds=ex.MosaicPlayback?.seconds;
+ interval.value=Number.isInteger(seconds)&&seconds>=1&&seconds<=600?seconds:5;
+ loop.checked=ex.MosaicPlayback?.loop===true;
  angle=(ex.Rotation%360)*Math.PI/180;
  ex.Title=String(ex.Title||ex.Name||ex.Stories?.[0]?.Name||im.Description||'Untitled story');
  canvas.width=canvas.width;scratch.width=1;
@@ -368,6 +387,7 @@ function paint(){
  ctx.setTransform(ratio,0,0,ratio,0,0);
  if(angle)rotateView(1);
  if(showMarks){for(let m of marks)drawMark(m);if(draft)drawMark(draft)}
+ scheduleAdvance();
  put('percent',+(scale*100).toFixed(scale<.1?2:0)+'%');
  $('retry').hidden=!missing;
  $('loading').title=missing&&remote?remote.error||'Check the tile host and CORS permissions.':'';
@@ -444,7 +464,60 @@ function channelUI(){
   (ids.includes(i)?main:extra).append(row)
  }
 }
+// A single timer runs only while a fully rendered waypoint is visible.
+let playing=false,advanceTimer=null;
+const playButton=$('autoplay'),interval=$('interval'),loop=$('loop');
+function cancelAdvance(){
+ clearTimeout(advanceTimer);advanceTimer=null;
+ playButton.classList.remove('counting');
+}
+function setPlaying(active){
+ cancelAdvance();
+ playing=active;
+ playButton.innerHTML=icon(active?'pause':'play')+(active?'Pause':'Autoplay');
+ playButton.setAttribute('aria-pressed',String(active));
+ playButton.title=active?'Pause waypoint playback':'Play waypoints automatically';
+ if(active)scheduleAdvance();
+}
+function pausePlayback(){if(playing)setPlaying(false)}
+function playbackSettings(){
+ const seconds=interval.valueAsNumber;
+ return {seconds:Number.isFinite(seconds)?clamp(Math.round(seconds),1,600):5,loop:loop.checked};
+}
+function scheduleAdvance(){
+ if(!playing)return;
+ if(document.hidden||$('dlg').open){pausePlayback();return}
+ if(dirty||waiting){cancelAdvance();return}
+ if(missing){pausePlayback();say('Autoplay paused. Retry the missing tiles.');return}
+ if(index===steps.length-1&&!loop.checked){pausePlayback();return}
+ if(advanceTimer!==null)return;
+ const delay=playbackSettings().seconds*1000;
+ playButton.style.setProperty('--duration',delay+'ms');
+ playButton.classList.add('counting');
+ advanceTimer=setTimeout(()=>{
+  cancelAdvance();
+  if(!playing||document.hidden)return pausePlayback();
+  if(dirty||waiting||missing)return scheduleAdvance();
+  visit((index+1)%steps.length,undefined,true);
+ },delay);
+}
+playButton.onclick=()=>{
+ if(playing)return pausePlayback();
+ if(steps.length<2)return;
+ if(index===steps.length-1)visit(0);
+ setPlaying(true);
+};
+interval.onchange=loop.onchange=()=>{
+ const settings=playbackSettings();
+ interval.value=settings.seconds;
+ ex.MosaicPlayback=settings;changed=true;
+ cancelAdvance();scheduleAdvance();
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pausePlayback()});
+window.addEventListener('pagehide',pausePlayback);
 function storyUI(){
+ playButton.disabled=steps.length<2;
+ $('desc').scrollTop=0;
  const step=steps[index];put('counter',pad(index+1)+' / '+pad(steps.length));put('storyTitle',step.Name||'Waypoint '+(index+1));put('desc',plain(step.Description));
  $('rail').replaceChildren();steps.forEach((s,i)=>{
   const b=document.createElement('button');b.title=s.Name||'Waypoint '+(i+1);b.className=i===index?'here':i<index?'past':'';
@@ -454,7 +527,8 @@ function storyUI(){
  $('undo').disabled=!marks.length;
 }
 let openAtCurrent=false;
-function visit(i,overrides){
+function visit(i,overrides,automatic=false){
+ if(!automatic)pausePlayback();
  index=i;const w=overrides?{...steps[i],...overrides}:steps[i];useGroup(groups.findIndex(g=>g.name===w.Group),w.MosaicLayers);
  if(w.MosaicFit||!w.Pan||!(+w.Zoom>0))fit();
  else{fitMode=false;cx=w.Pan[0]*height;cy=w.Pan[1]*height;scale=W*w.Zoom/height;constrain()}
@@ -473,7 +547,11 @@ function capture(){
 let draft=null,drag=null;
 function setTool(t){tool=t;draft=drag=null;for(let id of ['pan','arrow','box'])$(id).classList.toggle('on',id===t);canvas.style.cursor=t==='pan'?'grab':'crosshair';if(t!=='pan')toggleMarks(true);redraw()}
 function toggleMarks(v){showMarks=v;$('marks').innerHTML=icon(showMarks?'eye':'hide');redraw()}
-for(let id of ['pan','box','arrow'])$(id).onclick=()=>setTool(id);
+for(let id of ['pan','box','arrow'])$(id).onclick=()=>{pausePlayback();setTool(id)};
+for(const id of ['zoom','layers','extra','groups','reset','undo','marks']){
+ $(id).addEventListener('pointerdown',pausePlayback);
+ $(id).addEventListener('input',pausePlayback);
+}
 $('undo').onclick=()=>{marks.pop();storyUI();redraw()};
 $('marks').onclick=()=>toggleMarks(!showMarks);
 $('fit').onclick=fit;$('in').onclick=()=>zoom(1.4);$('out').onclick=()=>zoom(1/1.4);$('percent').onclick=()=>zoom(1/scale);
@@ -484,10 +562,10 @@ function point(e){
  const [x,y]=unrotate(e.offsetX-W/2,e.offsetY-H/2);
  return [cx+x/scale,cy+y/scale];
 }
-canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(-clamp(e.deltaY*(e.deltaMode?16:1),-220,220)*.002),e.offsetX,e.offsetY)};
+canvas.onwheel=e=>{pausePlayback();e.preventDefault();zoom(Math.exp(-clamp(e.deltaY*(e.deltaMode?16:1),-220,220)*.002),e.offsetX,e.offsetY)};
 canvas.ondblclick=e=>zoom(2,e.offsetX,e.offsetY);
 canvas.onpointerdown=e=>{
- if(e.button||drag)return;canvas.setPointerCapture(e.pointerId);
+ if(e.button||drag)return;pausePlayback();canvas.setPointerCapture(e.pointerId);
  drag={id:e.pointerId,x:e.offsetX,y:e.offsetY,cx,cy};
  if(tool==='pan')canvas.style.cursor='grabbing';
  else{let [x,y]=point(e).map(v=>v/height);draft={type:tool,x,y,u:x,v:y}}
@@ -510,6 +588,10 @@ canvas.onpointerup=e=>{
 canvas.onpointercancel=()=>setTool('pan');
 document.onkeydown=e=>{
  if($('dlg').open||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.key===' '&&e.target.tagName!=='BUTTON'){
+  e.preventDefault();if(!e.repeat)playButton.click();return
+ }
+ if(e.key==='Escape')pausePlayback();
  const key={ArrowRight:'next',ArrowLeft:'prev','+':'in','=':'in','-':'out','0':'fit',f:'full',v:'pan',r:'box',a:'arrow',Escape:'pan'}[e.key];
  if(key){e.preventDefault();$(key).click()}
 };
@@ -527,7 +609,7 @@ function edit(add){
 }
 $('add').onclick=()=>edit(true);$('edit').onclick=()=>edit(false);
 $('help').onclick=()=>{
- modal('About this image','<div id="helptext"><p id="about"></p><p class="muted" id="credit"></p><h3>Explore</h3><p>Drag to pan, scroll to zoom, or press 0 to fit. Use ← and → for waypoints. Change a channel color by clicking its swatch. The slider changes brightness.</p><h3>Author</h3><p>Drag a box (R) or an arrow (A) from tail to tip. Use Studio to organize waypoints, rename groups and edit project settings. Choose From URL for a public Minerva story. Use the pencil to update a waypoint or + to add one. The + beside Channels saves a new group from visible channels. Export before closing. Changes are held in memory.</p><p class="muted">Mosaic 1.3.2 • Independent viewer for display images. Single-image stories only. Masks, linked plots, lenses, audio and rich formatting are omitted. Brightness is for visualization only.</p></div>');
+ modal('About this image','<div id="helptext"><p id="about"></p><p class="muted" id="credit"></p><h3>Explore</h3><p>Drag to pan, scroll to zoom, or press 0 to fit. Use ← and → for waypoints. Autoplay shows each loaded view for 1–600 seconds. Select Loop to repeat. Press Escape to pause. Change a channel color by clicking its swatch. The slider changes brightness.</p><h3>Author</h3><p>Drag a box (R) or an arrow (A) from tail to tip. Use Studio to organize waypoints, rename groups and edit project settings. Choose From URL for a public Minerva story. Use the pencil to update a waypoint or + to add one. The + beside Channels saves a new group from visible channels. Export before closing. Changes are held in memory.</p><p class="muted">Mosaic 1.4.0 • Independent viewer for display images. Single-image stories only. Masks, linked plots, lenses, audio and rich formatting are omitted. Brightness is for visualization only.</p></div>');
  put('about',plain(ex.Header)||im.Description||ex.Title);put('credit',ex.Credit||'')
 };
 function option(id,k,title,sub){return '<button class="option" id="'+id+'">'+icon(k)+'<span>'+title+'<small>'+sub+'</small></span></button>'}
@@ -563,7 +645,7 @@ const dataURL=file=>new Promise((resolve,reject)=>{const r=new FileReader();r.on
 function build(data){return shell.replace('__'+'PAYLOAD__',()=>JSON.stringify(data).replaceAll('<','\\u003c'))}
 function manifest(current){
  const all=clone(steps);if(current)Object.assign(all[index],capture());
- const title=$('exportName').value.trim()||ex.Title;return {...ex,MosaicStart:$('openHere').checked?index:undefined,Title:title,Stories:[{Name:title,Waypoints:all}]}
+ const title=$('exportName').value.trim()||ex.Title;return {...ex,MosaicPlayback:playbackSettings(),MosaicStart:$('openHere').checked?index:undefined,Title:title,Stories:[{Name:title,Waypoints:all}]}
 }
 function relevant(){
  const paths=new Set(channels.map(c=>c.p));
@@ -620,15 +702,21 @@ function fields(...parts){
 }
 async function zip(entries){
  const body=[],central=[];let offset=0,cs=0;
- for(const [key,blob] of entries){
+ for(const [key,value] of entries){
+  const blob=asBlob(value);
   const name=new TextEncoder().encode(key);let crc=-1;
-  for(const b of new Uint8Array(await blob.arrayBuffer()))crc=crcTable[(crc^b)&255]^(crc>>>8);
+  const bytes=new Uint8Array(await blob.arrayBuffer());
+  for(let i=0;i<bytes.length;i++)crc=crcTable[(crc^bytes[i])&255]^(crc>>>8);
+  requireThat(name.length<=65535,'ZIP path is too long.');
+  put('error','Preparing ZIP… '+(central.length/2+1)+' of '+entries.length+' files');
   const common=[[2,20],[2,2048],[2,0],[2,0],[2,33],[4,~crc],[4,blob.size],[4,blob.size],[2,name.length],[2,0]];
   const a=fields([4,0x04034b50],...common),c=fields([4,0x02014b50],[2,20],...common,[2,0],[2,0],[2,0],[4,0],[4,offset]);
   body.push(a,name,blob);central.push(c,name);offset+=a.length+name.length+blob.size;cs+=c.length+name.length
  }
  const end=fields([4,0x06054b50],[2,0],[2,0],[2,entries.length],[2,entries.length],[4,cs],[4,offset],[2,0]);
- return new Blob([...body,...central,end],{type:'application/zip'})
+ const result=new Blob([...body,...central,end],{type:'application/zip'});
+ requireThat(result.size<=ZIP_CONTAINER_LIMIT,'Archive metadata is too large. Package the folder with mosaic.py.');
+ return result
 }
 async function deliver(kind){
  const d=manifest($('include').checked),name=d.Title.replace(/[^a-z0-9_-]+/gi,'-').slice(0,75)||'Mosaic';
@@ -638,13 +726,13 @@ async function deliver(kind){
   }
   const rows=relevant(),bytes=rows.reduce((s,[,f])=>s+tileBytes(f.value),0);
   if(kind==='html')requireThat(bytes<=HTML_LIMIT,'HTML supports up to 500 MB of source tiles. Choose ZIP or a smaller resolution.');
-  else requireThat(bytes<700e6&&rows.length<65000,'This exceeds the ZIP limit. Save exhibit.json and package the folder with mosaic.py.');
+  else requireThat(bytes<=ZIP_LIMIT&&rows.length<65000,'ZIP supports up to 1 GB of images and fewer than 65,000 tiles. Save exhibit.json and package the folder with mosaic.py.');
   $('html').disabled=$('zip').disabled=true;put('error','Preparing files…');
   if(kind==='html'){
    saveFile(await embeddedHTML(d,rows,bytes),name+'.html')
   }else{
    const entries=[];d.MosaicExtensions={};
-   for(const [k,f] of rows){const ext=f.key.split('.').pop();if(ext!=='jpg')d.MosaicExtensions[k]=ext;entries.push([f.key,asBlob(f.value)])}
+   for(const [k,f] of rows){const ext=f.key.split('.').pop();if(ext!=='jpg')d.MosaicExtensions[k]=ext;entries.push([f.key,f.value])}
    entries.push(['exhibit.json',new Blob([JSON.stringify(d,null,2)])],['index.html',new Blob([build({exhibit:d,linked:true})])]);
    saveFile(await zip(entries),name+'.zip')
   }

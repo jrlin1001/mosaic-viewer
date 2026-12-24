@@ -62,7 +62,7 @@ function sourcesUI(root){
   option('pickURL','link','Fetch from URL','Stream a Minerva story or make an offline copy.')+
   option('pickAuthor','book','Minerva Author project','Pair a .story.json file with its original OME-TIFF.')+
   option('pick','folder','Minerva folder','Select an exhibit and its tile folders.')+
-  option('pickZip','export','Minerva or Mosaic ZIP','Read an archive with exhibit.json and tiles.')+
+  option('pickZip','export','Minerva or Mosaic ZIP','Open an archive with exhibit.json and up to 1 GB of tiles.')+
   option('pickImages','image','Aligned image channels','Combine PNG, JPEG or WebP images.')+
   '</div><div class="tip">'+icon('info')+'Local files are processed in this browser. Only URL import uses the network.</div>';
  $('pickURL').onclick=()=>studio('url');
@@ -146,7 +146,7 @@ function exportUI(root){
  const choices=remote?option('makeCopy','export','Download for offline use','Choose resolution and fetch all tiles before saving HTML or ZIP.'):
  linked?option('html','export','Save linked HTML','Keep this file beside index.html. To embed the tiles, first reopen the extracted folder using Open.'):
  option('html','export','Single HTML','Include all layers and waypoints in one file. Up to 500 MB of tiles. Base64 adds about 33% to file size.')+
- option('zip','folder','ZIP package','Extract and open index.html. Under 700 MB and 65,000 tiles.');
+ option('zip','folder','ZIP package','Extract and open index.html. Up to 1 GB of images and fewer than 65,000 tiles.');
  root.innerHTML='<h3>Export story</h3><label>Story title<input type="text" id="exportName"></label><label><input type="checkbox" id="include" checked> Update this waypoint with the current view</label><label><input type="checkbox" id="openHere"> Open the exported story at this waypoint</label>'+
  '<div class="saveoptions">'+choices+option('json','book','Story settings only','Save exhibit.json without image data.')+'</div>'+
  '<small>Review names, notes and hidden layers before sharing. HTML and ZIP include all channels.</small>';

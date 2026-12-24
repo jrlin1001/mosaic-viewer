@@ -1,4 +1,4 @@
-# Mosaic 1.3.2
+# Mosaic 1.4.0
 
 Mosaic is an offline-capable viewer and story editor for multiplex tissue imaging. Explore an image, mix fluorescence channels, annotate regions and distribute a guided tour as one HTML file or a ZIP of image tiles. Recipients can open either format without a server or a Python installation.
 
@@ -6,7 +6,7 @@ Mosaic is an offline-capable viewer and story editor for multiplex tissue imagin
 
 1. Download the repository ZIP and extract it, or clone this repository.
 2. Open **index.html** in a desktop browser. Keep the **images** directory beside it.
-3. Step through the five waypoints with the arrow keys. Choose **H&E** in the Channels menu to compare histology with the current fluorescence view.
+3. Step through the five waypoints with the arrow keys or choose **Autoplay**. Set the interval from 1 to 600 seconds (default 5) and select **Loop** to repeat the tour. Choose **H&E** in the Channels menu to compare histology with the current fluorescence view.
 4. Click **Open** to build from an OME-TIFF, convert a Minerva project, import a published folder or ZIP, or combine aligned grayscale images. Use **+** beside Channels to save a mix and **+** beside Story to save a waypoint.
 5. Use **Export story** before closing. To embed every tile, first open the data folder through the file picker. The browser can then read the local images for export.
 
@@ -62,7 +62,7 @@ Use a new output filename each time. For detailed instructions, see the [user gu
 | Format | Intended use |
 | --- | --- |
 | Embedded HTML | Up to 500 MB of source tiles, about 667 MB after Base64 encoding |
-| ZIP | Tiled images. Extract the archive before opening index.html. Use the Python packager for large stories. |
+| ZIP | Up to 1 GB of image tiles and fewer than 65,000 tiles in the browser. Extract before opening index.html. Use the Python packager for larger stories. |
 | exhibit.json | Story settings for an existing tile directory |
 
 Mosaic supports single-image Minerva exhibits, including slides with a saved rotation. Segmentation masks, plots, lenses and multi-image grids are outside this version. The TIFF converter creates contrast-adjusted 8-bit display tiles. Use original image data for quantitative analysis. Whole-slide performance has not been benchmarked.

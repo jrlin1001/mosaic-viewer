@@ -1,7 +1,7 @@
 {
   "name": "mosaic-viewer",
   "private": true,
-  "version": "1.3.2",
+  "version": "1.4.0",
   "scripts": { "codecs": "node tools/build-codecs.mjs" },
   "devDependencies": {
     "esbuild": "0.28.2",

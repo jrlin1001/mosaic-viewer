@@ -295,24 +295,49 @@ async function openPublished(entries,signal,hash){
  const d=JSON.parse((await f.text()).replace(/^\uFEFF/,''));
  if(!signal?.aborted)published(d,map,hash);
 }
-async function readZip(file,signal,hash){
- check(file.size<=256e6,'For ZIPs above 256 MB, extract the folder first and choose Minerva folder.');
- const bytes=new Uint8Array(await file.arrayBuffer());
- if(signal?.aborted)return;
- let count=0,expanded=0;
- const accepted=new Set();
- const data=MosaicCodecs.unzipSync(bytes,{filter:entry=>{
+// The 1 GB budget counts image data. Leave space for the viewer, manifest
+// and directory so a package right at the limit can be opened again.
+const ZIP_LIMIT=1_000_000_000,ZIP_CONTAINER_LIMIT=ZIP_LIMIT+40_000_000;
+async function readZip(file,signal,hash,progress){
+ check(file.size<=ZIP_CONTAINER_LIMIT,'Large archive. Extract the ZIP and choose Minerva folder.');
+ const entries=new Map(),accepted=new Set();
+ let expanded=0,tiles=0,manifests=0;
+ const archive=new MosaicCodecs.Unzip(entry=>{
   const name=entry.name.replace(/^(\.\/)+/,'');
-  if(name.startsWith('__MACOSX/')||(!jsonPath.test(name)&&!tileName.test(name)))return false;
+  const json=jsonPath.test(name);
+  if(name.startsWith('__MACOSX/')||(!json&&!tileName.test(name)))return;
   check(!name.startsWith('/')&&clean(name)===name&&!accepted.has(name),'Invalid or duplicate ZIP path.');
-  check(entry.originalSize<=(jsonPath.test(name)?16e6:32e6)&&++count<65000&&(expanded+=entry.originalSize)<=300e6,'Extract this archive first and use Minerva folder.');
-  accepted.add(name);return true;
- }});
- const entries=new Map();
- for(const [name,b] of Object.entries(data)){
-  const suffix=name.split('.').pop().toLowerCase();
-  entries.set(clean(name),new Blob([b],{type:jsonPath.test(name)?'application/json':'image/'+(suffix==='jpg'?'jpeg':suffix)}));
+  check(json?++manifests===1:++tiles<65000,'Choose one exhibit with fewer than 65,000 tiles.');
+  const max=json?16e6:32e6;
+  check(entry.originalSize==null||entry.originalSize<=max,'Archive entry is too large. Extract the ZIP and choose Minerva folder.');
+  accepted.add(name);
+  const parts=[];
+  let size=0;
+  entry.ondata=(error,data,final)=>{
+   if(error)throw error;
+   size+=data.length;
+   check(size<=max,'Archive entry is too large. Extract the ZIP and choose Minerva folder.');
+   if(!json)check((expanded+=data.length)<=ZIP_LIMIT,'ZIP exceeds 1 GB of tiles. Extract it and choose Minerva folder.');
+   parts.push(data);
+   if(final){
+    check(entry.originalSize==null||size===entry.originalSize,'Incomplete archive entry.');
+    const ext=name.split('.').pop().toLowerCase().replace(/^jpg$/,'jpeg');
+    entries.set(name,new Blob(parts,{type:json?'application/json':'image/'+ext}));
+   }
+  };
+  entry.start();
+ });
+ archive.register(MosaicCodecs.UnzipInflate);
+ // Bound input buffers and check actual decompressed lengths as data arrives.
+ const batch=4*1024*1024,chunk=32768;
+ for(let start=0;start<file.size;start+=batch){
+  const bytes=new Uint8Array(await file.slice(start,start+batch).arrayBuffer());
+  if(signal?.aborted)return;
+  for(let i=0;i<bytes.length;i+=chunk)
+   archive.push(bytes.subarray(i,i+chunk),start+i+chunk>=file.size);
+  if(progress)progress.value=(start+bytes.length)/file.size;
  }
+ check(entries.size===accepted.size,'Incomplete ZIP archive.');
  await openPublished(entries,signal,hash);
 }
 function bindSources(){
@@ -332,7 +357,11 @@ function bindSources(){
 $('tiff').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)loadSource(f)};
 $('archive').onchange=async e=>{
  const f=e.target.files[0];e.target.value='';if(!f)return;
- try{await readZip(f)}catch(e){problem(e)}
+ modal('Reading ZIP','<progress id="zipProgress" max="1" value="0"></progress><p>Checking the story and image tiles…</p>');
+ const job=newJob();
+ try{await readZip(f,job.signal,'',$('zipProgress'))}
+ catch(e){if(!job.signal.aborted)problem(e)}
+ finally{if(requestJob===job)requestJob=null}
 };
 $('folder').onchange=async e=>{
  const fs=[...e.target.files];e.target.value='';
