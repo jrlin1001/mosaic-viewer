@@ -1,4 +1,4 @@
-# Mosaic 1.3.1
+# Mosaic 1.3.2
 
 Mosaic is an offline-capable viewer and story editor for multiplex tissue imaging. Explore an image, mix fluorescence channels, annotate regions and distribute a guided tour as one HTML file or a ZIP of image tiles. Recipients can open either format without a server or a Python installation.
 
@@ -61,7 +61,7 @@ Use a new output filename each time. For detailed instructions, see the [user gu
 
 | Format | Intended use |
 | --- | --- |
-| Embedded HTML | Small stories with less than 100 MB of source tiles |
+| Embedded HTML | Up to 500 MB of source tiles, about 667 MB after Base64 encoding |
 | ZIP | Tiled images. Extract the archive before opening index.html. Use the Python packager for large stories. |
 | exhibit.json | Story settings for an existing tile directory |
 

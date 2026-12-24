@@ -349,7 +349,7 @@ function offlinePanel(source,manifestData,exportAfter,opening=null){
  }
  picker.selectedIndex=[...picker.options].findIndex(o=>!o.disabled);
  btn.disabled=picker.selectedIndex<0;
- put('downloadFrom','Tile host • '+source.base.origin+'\nChoose a smaller resolution if you exceed 100 MB for HTML or 700 MB for ZIP. Missing or blocked tiles stop the transfer.');
+ put('downloadFrom','Tile host • '+source.base.origin+'\nChoose a smaller resolution if you exceed 500 MB for HTML or 700 MB for ZIP. Missing or blocked tiles stop the transfer.');
  $('cancelCopy').onclick=()=>$('dlg').close();
  btn.onclick=async()=>{
   const job=newJob(),from=Number(picker.value),count=tileCount(p,from);

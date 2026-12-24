@@ -145,7 +145,7 @@ function mixUI(root){
 function exportUI(root){
  const choices=remote?option('makeCopy','export','Download for offline use','Choose resolution and fetch all tiles before saving HTML or ZIP.'):
  linked?option('html','export','Save linked HTML','Keep this file beside index.html. To embed the tiles, first reopen the extracted folder using Open.'):
- option('html','export','Single HTML','Include all layers and waypoints in one file. Under 100 MB of tiles.')+
+ option('html','export','Single HTML','Include all layers and waypoints in one file. Up to 500 MB of tiles. Base64 adds about 33% to file size.')+
  option('zip','folder','ZIP package','Extract and open index.html. Under 700 MB and 65,000 tiles.');
  root.innerHTML='<h3>Export story</h3><label>Story title<input type="text" id="exportName"></label><label><input type="checkbox" id="include" checked> Update this waypoint with the current view</label><label><input type="checkbox" id="openHere"> Open the exported story at this waypoint</label>'+
  '<div class="saveoptions">'+choices+option('json','book','Story settings only','Save exhibit.json without image data.')+'</div>'+

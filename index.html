@@ -456,6 +456,20 @@ var MosaicCodecs=(()=>{var eo=Object.create;var Ut=Object.defineProperty;var to=
 const $=s=>document.getElementById(s), $$=s=>[...document.querySelectorAll(s)];
 const boot=JSON.parse($('payload').textContent);
 $('payload').textContent='__'+'PAYLOAD__';
+// Detach data blocks before serializing the reusable viewer shell. Only
+// decode a tile when it is displayed or included in another export.
+if(boot.tiles){
+ const blocks=$$('script.mosaic-block');
+ for(const block of blocks)block.remove();
+ boot.assets=new Map();
+ let offset=0;
+ for(const [key,size] of boot.tiles){
+  const end=offset+Math.ceil(size/boot.blockSize);
+  boot.assets.set(key,{size,blocks:blocks.slice(offset,end)});
+  offset=end;
+ }
+ delete boot.tiles;
+}
 const shell='<!doctype html>\n'+document.documentElement.outerHTML;
 const icons={
  studio:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
@@ -588,7 +602,10 @@ function tile(key){
  else if(typeof f.value==='string'){
   if(!/^data:image\/(jpeg|png|webp);base64,/i.test(f.value)){rec.state=-1;return rec}
   url=f.value
- }else url=URL.createObjectURL(f.value);
+ }else{
+  try{url=URL.createObjectURL(asBlob(f.value))}
+  catch{rec.state=-1;return rec}
+ }
  function done(ok){
   if(url.startsWith('blob:'))URL.revokeObjectURL(url);
   rec.state=ok?1:-1;
@@ -825,7 +842,7 @@ function edit(add){
 }
 $('add').onclick=()=>edit(true);$('edit').onclick=()=>edit(false);
 $('help').onclick=()=>{
- modal('About this image','<div id="helptext"><p id="about"></p><p class="muted" id="credit"></p><h3>Explore</h3><p>Drag to pan, scroll to zoom, or press 0 to fit. Use ← and → for waypoints. Change a channel color by clicking its swatch. The slider changes brightness.</p><h3>Author</h3><p>Drag a box (R) or an arrow (A) from tail to tip. Use Studio to organize waypoints, rename groups and edit project settings. Choose From URL for a public Minerva story. Use the pencil to update a waypoint or + to add one. The + beside Channels saves a new group from visible channels. Export before closing. Changes are held in memory.</p><p class="muted">Mosaic 1.3.1 • Independent viewer for display images. Single-image stories only. Masks, linked plots, lenses, audio and rich formatting are omitted. Brightness is for visualization only.</p></div>');
+ modal('About this image','<div id="helptext"><p id="about"></p><p class="muted" id="credit"></p><h3>Explore</h3><p>Drag to pan, scroll to zoom, or press 0 to fit. Use ← and → for waypoints. Change a channel color by clicking its swatch. The slider changes brightness.</p><h3>Author</h3><p>Drag a box (R) or an arrow (A) from tail to tip. Use Studio to organize waypoints, rename groups and edit project settings. Choose From URL for a public Minerva story. Use the pencil to update a waypoint or + to add one. The + beside Channels saves a new group from visible channels. Export before closing. Changes are held in memory.</p><p class="muted">Mosaic 1.3.2 • Independent viewer for display images. Single-image stories only. Masks, linked plots, lenses, audio and rich formatting are omitted. Brightness is for visualization only.</p></div>');
  put('about',plain(ex.Header)||im.Description||ex.Title);put('credit',ex.Credit||'')
 };
 function option(id,k,title,sub){return '<button class="option" id="'+id+'">'+icon(k)+'<span>'+title+'<small>'+sub+'</small></span></button>'}
@@ -1207,9 +1224,48 @@ function relevant(){
  const paths=new Set(channels.map(c=>c.p));
  return [...files].filter(([key])=>paths.has(key.slice(0,key.lastIndexOf('/')))&&/(^|\/)\d+_\d+_\d+$/.test(key))
 }
-function asBlob(v){
- if(typeof v!=='string')return v;
- const [header,b64]=v.split(',');return new Blob([Uint8Array.from(atob(b64),c=>c.charCodeAt(0))],{type:header.slice(5,-7)})
+// Keep individual image blocks bounded, even when Base64 expands the file
+// beyond the browser's single-string limit. See package() in mosaic.py.
+const HTML_LIMIT=500_000_000, BLOCK_SIZE=3*1024*1024;
+function tileBytes(value){
+ if(typeof value!=='string')return value.size;
+ const n=value.length-value.indexOf(',')-1;
+ return n/4*3-(value.endsWith('==')?2:value.endsWith('=')?1:0);
+}
+function asBlob(value){
+ if(value instanceof Blob)return value;
+ const blocks=typeof value==='string'?[value]:value.blocks;
+ let type;
+ const parts=blocks.map(block=>{
+  const url=typeof block==='string'?block:block.textContent;
+  const header=/^data:(image\/(?:jpeg|png|webp));base64,/i.exec(url);
+  requireThat(header,'Invalid embedded tile.');
+  type=header[1];
+  const raw=atob(url.slice(header[0].length)),bytes=new Uint8Array(raw.length);
+  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+  return bytes;
+ });
+ const blob=new Blob(parts,{type});
+ requireThat(blob.size===tileBytes(value),'Incomplete embedded tile.');
+ return blob;
+}
+async function embeddedHTML(exhibit,rows,total){
+ const [before,after]=shell.split('__'+'PAYLOAD__');
+ const tiles=rows.map(([,f])=>[f.key,tileBytes(f.value)]);
+ const parts=[before,JSON.stringify({exhibit,tiles,blockSize:BLOCK_SIZE}).replaceAll('<','\\u003c')];
+ const separator='</scr'+'ipt><script type="application/octet-stream" class="mosaic-block">';
+ let done=0;
+ for(const [,f] of rows){
+  const file=asBlob(f.value);
+  const type='image/'+f.key.split('.').pop().toLowerCase().replace(/^jpg$/,'jpeg');
+  for(let pos=0;pos<file.size;pos+=BLOCK_SIZE){
+   const block=file.slice(pos,pos+BLOCK_SIZE,type);
+   parts.push(new Blob([separator,await dataURL(block)]));
+   done+=block.size;
+   put('error','Preparing HTML… '+(done/1e6).toFixed(1)+' / '+(total/1e6).toFixed(1)+' MB');
+  }
+ }
+ return new Blob([...parts,after],{type:'text/html'});
 }
 // Stored ZIP entries keep already-compressed images intact. Large ZIP64 packages use the CLI.
 const crcTable=Array.from({length:256},(_,a)=>{for(let i=0;i<8;i++)a=a&1?0xedb88320^(a>>>1):a>>>1;return a});
@@ -1235,13 +1291,12 @@ async function deliver(kind){
   if(linked){
    saveFile(new Blob([build({exhibit:d,linked:true})],{type:'text/html'}),name+'.html');changed=false;$('dlg').close();return
   }
-  const rows=relevant(),bytes=rows.reduce((s,[k,f])=>s+(typeof f.value==='string'?f.value.length*.75:f.value.size),0);
-  requireThat(kind==='zip'?bytes<700e6&&rows.length<65000:bytes<100e6,'This data exceeds the browser export limit. Use the ZIP option or save exhibit.json and package the folder with mosaic.py.');
+  const rows=relevant(),bytes=rows.reduce((s,[,f])=>s+tileBytes(f.value),0);
+  if(kind==='html')requireThat(bytes<=HTML_LIMIT,'HTML supports up to 500 MB of source tiles. Choose ZIP or a smaller resolution.');
+  else requireThat(bytes<700e6&&rows.length<65000,'This exceeds the ZIP limit. Save exhibit.json and package the folder with mosaic.py.');
   $('html').disabled=$('zip').disabled=true;put('error','Preparing files…');
   if(kind==='html'){
-   const assets=Object.create(null);
-   for(const [k,f] of rows)assets[f.key]=typeof f.value==='string'?f.value:await dataURL(f.value);
-   saveFile(new Blob([build({exhibit:d,assets})],{type:'text/html'}),name+'.html')
+   saveFile(await embeddedHTML(d,rows,bytes),name+'.html')
   }else{
    const entries=[];d.MosaicExtensions={};
    for(const [k,f] of rows){const ext=f.key.split('.').pop();if(ext!=='jpg')d.MosaicExtensions[k]=ext;entries.push([f.key,asBlob(f.value)])}
@@ -1602,7 +1657,7 @@ function offlinePanel(source,manifestData,exportAfter,opening=null){
  }
  picker.selectedIndex=[...picker.options].findIndex(o=>!o.disabled);
  btn.disabled=picker.selectedIndex<0;
- put('downloadFrom','Tile host • '+source.base.origin+'\nChoose a smaller resolution if you exceed 100 MB for HTML or 700 MB for ZIP. Missing or blocked tiles stop the transfer.');
+ put('downloadFrom','Tile host • '+source.base.origin+'\nChoose a smaller resolution if you exceed 500 MB for HTML or 700 MB for ZIP. Missing or blocked tiles stop the transfer.');
  $('cancelCopy').onclick=()=>$('dlg').close();
  btn.onclick=async()=>{
   const job=newJob(),from=Number(picker.value),count=tileCount(p,from);
@@ -1803,7 +1858,7 @@ function mixUI(root){
 function exportUI(root){
  const choices=remote?option('makeCopy','export','Download for offline use','Choose resolution and fetch all tiles before saving HTML or ZIP.'):
  linked?option('html','export','Save linked HTML','Keep this file beside index.html. To embed the tiles, first reopen the extracted folder using Open.'):
- option('html','export','Single HTML','Include all layers and waypoints in one file. Under 100 MB of tiles.')+
+ option('html','export','Single HTML','Include all layers and waypoints in one file. Up to 500 MB of tiles. Base64 adds about 33% to file size.')+
  option('zip','folder','ZIP package','Extract and open index.html. Under 700 MB and 65,000 tiles.');
  root.innerHTML='<h3>Export story</h3><label>Story title<input type="text" id="exportName"></label><label><input type="checkbox" id="include" checked> Update this waypoint with the current view</label><label><input type="checkbox" id="openHere"> Open the exported story at this waypoint</label>'+
  '<div class="saveoptions">'+choices+option('json','book','Story settings only','Save exhibit.json without image data.')+'</div>'+

@@ -37,7 +37,7 @@ Use the final public URL. Sign-in, redirects and private cookies are unsupported
 
 The client accepts an image directory relative to the manifest or an absolute HTTPS directory, relative layer folders, and level_x_y tile names. JPEG is the default. PNG or WebP need the corresponding Format in the layer or image. Directory query parameters are unsupported. For local testing only, HTTP on localhost or 127.0.0.1 is also accepted. If access is blocked, use an authorized local folder or ZIP. Do not paste passwords or access tokens.
 
-Offline downloads are limited to fewer than 65,000 tiles and less than 700 MB. HTML export requires less than 100 MB of tiles. Use a lower resolution if a transfer exceeds the limit. ZIP URL import uses the archive limits below.
+Offline downloads are limited to fewer than 65,000 tiles and less than 700 MB. HTML export accepts up to 500 MB (500,000,000 bytes) of source tiles. Base64 adds about 33% to the file size. Large files need extra memory to open. Use a lower resolution if a transfer exceeds the limit. ZIP URL import uses the archive limits below.
 
 ## OME-TIFF
 

@@ -13,6 +13,8 @@ import zipfile
 from minerva import read_project, unpack_published
 
 TILE = 512
+HTML_LIMIT = 500_000_000
+BLOCK_SIZE = 3 * 1024 * 1024
 PALETTE = ['8285ff', '16efc5', 'ff4285', 'ffd045', '52dafa', 'ffa52d', 'ff5248', 'c668ff']
 
 
@@ -81,15 +83,19 @@ def package(d, folder, output):
     total = sum(f.stat().st_size for _, f in files.values())
     print(f'{len(files):,} tiles, {total / 1e6:.1f} MB')
     if ext == '.html':
-        check(total < 100_000_000, 'Choose a .zip output for 100 MB or more.')
+        check(total <= HTML_LIMIT, 'HTML supports up to 500 MB of source tiles. Choose ZIP for larger stories.')
         before, after = template.split('__PAYLOAD__')
+        tiles = [(key, f.stat().st_size) for key, f in files.values()]
+        # Separate inert blocks keep both packaging and browser decoding bounded.
         with output.open('x', encoding='utf-8') as out:
-            out.write(before + '{"exhibit":' + encode(d) + ',"assets":{')
-            for i, (key, f) in enumerate(files.values()):
+            out.write(before + encode(dict(exhibit=d, tiles=tiles, blockSize=BLOCK_SIZE)))
+            for _, f in files.values():
                 fmt = f.suffix.lower()[1:].replace('jpg', 'jpeg')
-                url = 'data:image/' + fmt + ';base64,' + base64.b64encode(f.read_bytes()).decode()
-                out.write((',' if i else '') + encode(key) + ':' + encode(url))
-            out.write('}}' + after)
+                with f.open('rb') as source:
+                    while block := source.read(BLOCK_SIZE):
+                        out.write('</script><script type="application/octet-stream" class="mosaic-block">')
+                        out.write('data:image/' + fmt + ';base64,' + base64.b64encode(block).decode('ascii'))
+            out.write(after)
     else:
         html = template.replace('__PAYLOAD__', encode({'exhibit': d, 'linked': True}))
         with zipfile.ZipFile(output, 'x', allowZip64=True) as out:

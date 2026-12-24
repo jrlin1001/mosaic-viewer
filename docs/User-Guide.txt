@@ -1,4 +1,4 @@
-MOSAIC 1.3.1  |  Offline multiplex image stories
+MOSAIC 1.3.2  |  Offline multiplex image stories
 ==============================================
 
 START HERE
@@ -106,7 +106,7 @@ MAKE A STORY WITHOUT INSTALLING SOFTWARE
 DISTRIBUTE
 
 * Single HTML embeds the viewer and all image tiles. Send that one file.
-  Browser limit is under 100 MB of source tiles. Base64 adds about 33%.
+  HTML accepts up to 500 MB of source tiles. Base64 adds about 33%.
   Use ZIP for larger fields or if an email system blocks HTML.
 * ZIP contains index.html, exhibit.json and image tiles. Send the whole
   ZIP. Browser export allows under 700 MB and fewer than 65,000 tiles.

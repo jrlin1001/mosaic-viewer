@@ -39,6 +39,15 @@ class PackageTests(TestCase):
         self.assertNotIn('private metadata', text)
         self.assertNotIn('<script>alert', text)
 
+    def test_html_limit(self):
+        # Sparse file. Reject before encoding or creating a partial output.
+        with (self.group/'0_0_0.jpg').open('wb') as tile:
+            tile.truncate(500_000_001)
+        target = self.root/'too-large.html'
+        with self.assertRaisesRegex(ValueError, '500 MB'):
+            package(self.data, self.root, target)
+        self.assertFalse(target.exists())
+
     def test_viewport_rotation(self):
         self.data['Rotation'] = -12.5
         target = self.root/'rotated.zip'

@@ -24,7 +24,7 @@
 
 ## Data model
 
-The packager inlines the codecs, import logic, Studio interface, styles and network client into viewer.html before filling the `__PAYLOAD__` placeholder inside a JSON script element. The packager fills it with exhibit metadata and either inline image data or a flag for relative image paths. A linked HTML file still contains its own copy of the exhibit. Rebuild after editing the template or JSON.
+The packager inlines the codecs, import logic, Studio interface, styles and network client into viewer.html before filling the `__PAYLOAD__` placeholder inside a JSON script element. The payload includes exhibit metadata and either a tile index or a flag for relative image paths. Embedded HTML stores each tile in one or more inert Base64 script blocks with up to 3 MiB of input per block. At startup, Mosaic detaches the blocks before copying the viewer shell. It decodes each tile when needed for display or export. Both exporters count source bytes before encoding and accept up to 500,000,000 bytes. A linked HTML file still contains its own copy of the exhibit. Rebuild after editing the template or JSON.
 
 Level zero contains the highest resolution. Tile paths follow `Images[0].Path/Channels[i].Path/level_x_y.jpg`. Coarser levels halve the image dimensions. The viewer composites the visible tiles of each enabled plane in a canvas. RGB layers retain their source colors. The rendered output is for visual review.
 
@@ -60,6 +60,8 @@ Set the CHROMIUM environment variable to an existing browser executable to skip 
 The Studio suite checks 79° rotation with a shared introduction, cursor-anchored zoom, fit, pan and arrow placement. It starts a loopback server with CORS-enabled and blocked routes. It checks that loading a local file makes no remote requests, only selected layers stream, offline exports preserve calibration, and a failed transfer leaves the current project intact. Set VIEWER to the path of an embedded HTML file to verify a release directly.
 
 The link suite intercepts all HTTPS requests and supplies a local HTML page, JSON and example tiles. Set `PG_JSON` to a local copy of [CyCIF PG.json](https://github.com/labsyspharm/cycif.org/blob/master/_data/config-liu-lin-2019/PG.json) to repeat with the published metadata. The tiles are still test fixtures. Verify live hosting separately by opening the README example and checking the selected group and field of view. A successful fixture run does not establish remote CORS availability.
+
+For an optional boundary test, run `python tools/large_html_smoke.py` on a machine with several GB of free RAM and disk. This uses 100 padded JPEG tiles totaling exactly 500 MB, opens the Python-generated HTML in offline Chromium, checks the browser limit, exports it again and reopens the browser-generated file. Large files can take time to parse and require substantially more memory than their disk size.
 
 ## Updating the offline decoders
 
