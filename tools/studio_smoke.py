@@ -1,0 +1,135 @@
+"""Exercise the standalone Studio from file:// against a loopback CORS server."""
+import io
+import json
+import os
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Thread
+from zipfile import ZipFile
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+REQUESTS = []
+STORY = json.loads((ROOT/'exhibit.json').read_text())
+STORY['PixelsPerMicron'] = 2
+FILES = {'exhibit.json':json.dumps(STORY).encode()}
+for f in (ROOT/'images').rglob('*.jpg'):
+    FILES[f.relative_to(ROOT).as_posix()] = f.read_bytes()
+archive = io.BytesIO()
+with ZipFile(archive,'w') as z:
+    for key,data in FILES.items():
+        z.writestr('nested/'+key,data)
+FILES['sample.zip'] = archive.getvalue()
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self,*args):
+        pass
+
+    def do_GET(self):
+        REQUESTS.append((self.path,self.headers.get('Cookie'),self.headers.get('Referer')))
+        _,mode,path=self.path.split('/',2)
+        data=FILES.get(path)
+        if mode=='broken' and path.endswith('2_0_0.jpg'):
+            data=None
+        self.send_response(200 if data else 404)
+        if mode!='blocked':
+            self.send_header('Access-Control-Allow-Origin','*')
+            self.send_header('Access-Control-Allow-Private-Network','true')
+        self.send_header('Content-Length',str(len(data or b'')))
+        self.end_headers()
+        if data:self.wfile.write(data)
+
+
+def run(pw,base,tmp):
+    browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM') or None)
+    p=browser.new_page(viewport={'width':1280,'height':840})
+    p.set_default_timeout(12000)
+    errors=[]
+    p.on('pageerror',lambda e:errors.append(str(e)))
+    p.on('dialog',lambda d:d.accept())
+
+    def ready():
+        for _ in range(160):
+            assert not errors,errors
+            if p.evaluate("!!im&&!dirty&&!waiting&&!document.getElementById('dlg').open"):
+                assert not p.evaluate('missing'),p.inner_text('#loading')
+                return
+            p.wait_for_timeout(80)
+        raise AssertionError((p.inner_text('#dlg'),p.inner_text('#loading'),errors))
+
+    def inspect(url,target='#streamStory'):
+        p.click('#fromURL')
+        p.fill('#storyURL',url)
+        p.click('#inspectURL')
+        try:p.wait_for_selector(target)
+        except Exception:raise AssertionError((p.inner_text('#dlg'),errors,REQUESTS[-3:]))
+
+    p.goto(Path(os.environ.get('VIEWER',ROOT/'index.html')).resolve().as_uri())
+    ready()
+    assert not REQUESTS
+    p.click('#studio');p.fill('#projectTitle','Review set');p.fill('#calibration','0.8')
+    p.click('#saveProject');ready()
+    assert p.inner_text('#title')=='Review set' and p.evaluate('ex.PixelsPerMicron')==1.25
+    p.click('#list');p.click('#duplicate')
+    p.locator('.entry.chosen button[title^="Move up"]').click()
+    assert p.evaluate('index===0 && steps.length===6')
+    p.click('#tab-mixes')
+    p.locator('button[title^="Rename"]').first.click()
+    p.fill('#rename','New context');p.click('#applyName')
+    assert p.evaluate("steps[0].Group==='New context' && steps[1].Group==='New context'")
+    p.click('#close')
+    print('Project settings, duplicate, reorder and group references passed',flush=True)
+    inspect(base+'/open/index.html#s=1&w=2')
+    assert len(REQUESTS)==1 and REQUESTS[0][0]=='/open/exhibit.json'
+    p.click('#streamStory');ready()
+    assert p.inner_text('#status')=='Streaming'
+    assert all('/c4/' not in url for url,*_ in REQUESTS)
+    p.click('#next');ready()
+    assert any('/c4/' in url for url,*_ in REQUESTS)
+    assert p.evaluate("ctx.getImageData(450,300,1,1).data[2]")>0
+    p.click('#export');p.fill('#exportName','Offline review');p.click('#makeCopy')
+    p.select_option('#resolution','1');p.click('#downloadTiles');p.wait_for_selector('#html')
+    with p.expect_download() as download:
+        p.click('#html')
+    html=tmp/'offline.html'
+    download.value.save_as(html)
+    assert base not in html.read_text()
+    before=len(REQUESTS)
+    p.context.set_offline(True)
+    p.goto(html.as_uri());ready()
+    assert p.evaluate('[width,height,ex.PixelsPerMicron,steps.length]')==[960,720,1,5]
+    assert p.inner_text('#title')=='Offline review'
+    p.click('#next');ready()
+    assert len(REQUESTS)==before
+    print('CORS streaming, embedded offline copy and scale passed',flush=True)
+    p.context.set_offline(False)
+    inspect(base+'/open/sample.zip','#importNow')
+    p.click('#importNow');ready()
+    assert p.evaluate('files.size')==153
+    inspect(base+'/open/exhibit.json')
+    p.click('#offlineStory');p.click('#downloadTiles');ready()
+    assert p.evaluate('files.size')==153 and p.inner_text('#status')=='Offline'
+    inspect(base+'/broken/')
+    p.click('#offlineStory');p.click('#downloadTiles')
+    p.wait_for_selector('#error:visible')
+    assert '404' in p.inner_text('#error')
+    assert p.evaluate('files.size')==153
+    p.click('#close')
+    inspect(base+'/blocked/','#error:visible')
+    assert 'CORS' in p.inner_text('#error')
+    assert all(not cookie and not referrer for _,cookie,referrer in REQUESTS)
+    assert not errors,errors
+    print('ZIP URL, full pyramid, missing tile and blocked CORS passed',flush=True)
+    browser.close()
+
+
+if __name__=='__main__':
+    with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server:
+        Thread(target=server.serve_forever,daemon=True).start()
+        try:
+            with TemporaryDirectory() as tmp,sync_playwright() as pw:
+                run(pw,'http://127.0.0.1:'+str(server.server_port),Path(tmp))
+        finally:
+            server.shutdown()

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob: 'self' file:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https: http://localhost:* http://127.0.0.1:*; img-src data: blob: 'self' file:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>Mosaic • Multiplex imaging</title>
 <style>
 *{box-sizing:border-box} :root{color-scheme:dark;--ink:#f5f5fa;--muted:#a6a6b7;--line:#30313d;--panel:#181920;--accent:#b6a2ff;--base:#101116;font:14px/1.45 'Segoe UI',Arial,sans-serif}
@@ -71,6 +71,95 @@ dialog label{display:block;color:#dcdcea;margin:14px 0;font-size:13px}.option{wi
 #warnings{font-size:13px;color:#ffda8d}
 #sizeSummary{text-align:right}
 #content .row label{margin:0}
+#status.live:before{background:#f5b457}
+#studio{background:#2b263c;color:#cdc0ff;border-color:#51456c}
+#studio:hover{background:#41355b}
+#loading[title]:not([title=""]){color:#ffbd9b}
+#dlg.studio{padding:0;max-width:min(875px,96vw);border-radius:18px;background:#191a23}
+#dlg.studio>div:first-child{padding:17px 22px;border-bottom:1px solid var(--line)}
+#dlg.studio #dlgTitle{display:flex;align-items:center;gap:11px;font-size:18px}
+#dlg.studio #dlgTitle svg{color:#b9a4ff;width:22px;height:22px}
+#dlg.studio #error:empty{display:none}
+#dlg.studio #error{margin:0;padding:14px 24px;background:#39212d}
+.studio-layout{display:grid;grid-template-columns:202px minmax(0,1fr);min-height:min(506px,70dvh)}
+.studio-layout nav{display:flex;flex-direction:column;gap:4px;padding:23px 12px;background:#14151d;border-right:1px solid var(--line)}
+.studio-layout nav button{border:0;background:transparent;color:#c3c4d3;justify-content:start;gap:11px;font-size:14px;padding:11px 13px}
+.studio-layout nav button[aria-current=true]{background:#362d4b;color:#d4c6ff;font-weight:600}
+.studio-layout nav hr{border:0;border-top:1px solid var(--line);width:90%;margin:13px auto}
+#studioPage{padding:26px 28px;min-width:0;max-height:calc(88dvh - 76px);overflow:auto;scrollbar-width:thin}
+#studioPage h3{margin:0 0 9px;font-size:23px}
+#studioPage p{margin:6px 0 18px}
+#studioPage .option{margin:0;gap:12px;padding:15px 13px;align-items:start}
+#studioPage .option small{margin-top:5px;line-height:1.5}
+#studioPage .option span{font-weight:600}
+#studioPage .option small{font-weight:400}
+#studioPage .option svg{width:21px;height:21px}
+.studio-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.studio-grid #pickURL{background:#2c263f;border-color:#554778}
+.studio-grid #pickURL:hover{background:#41365d}
+#studioPage .muted{color:#afafbf;font-size:13px;line-height:1.5}
+#studioPage label{margin:12px 0;color:#d5d5e2}
+#studioPage input,#studioPage textarea{margin-bottom:0;background:#12131a;border-color:#393a4a;padding:9px 11px;border-radius:7px;min-width:0}
+#studioPage textarea{min-height:62px}
+#studioPage input[type=checkbox]{width:auto}
+#studioPage .row label{margin:0}
+#studioPage .actions{flex-wrap:wrap;margin-top:18px}
+#studioPage .eyebrow{font-size:11px;font-weight:600;letter-spacing:1.6px;text-transform:uppercase;color:var(--accent);margin-bottom:8px}
+#studioPage .summary{background:#21222d;border:1px solid #32333f;border-radius:10px;overflow:hidden;margin:16px 0;display:grid;grid-template-columns:112px minmax(0,1fr);gap:16px;align-items:center}
+#studioPage .summary canvas{display:block;width:112px;height:86px;background:#07080d;object-fit:cover}
+#studioPage .summary strong{display:block;margin:0 12px 5px 0}
+#studioPage .summary small{display:block;margin-right:8px}
+#studioPage .catalog{display:grid;gap:6px;margin:14px 0}
+#studioPage .entry{display:flex;align-items:center;gap:5px;border:1px solid #343542;border-radius:9px;background:#20212b;padding:6px 8px}
+#studioPage .entry.chosen{background:#2a253d;border-color:#716096}
+#studioPage .entry .jump{padding:6px 4px;display:flex;flex:1;min-width:0;flex-direction:column;align-items:start;gap:3px;border:0;background:none;overflow:hidden;text-align:left}
+#studioPage .entry .jump:hover{color:#d7c7ff}
+#studioPage .entry .jump>*{max-width:100%}
+#studioPage .entry .icon{width:28px;height:28px}
+#studioPage .entry .icon svg{width:16px;height:16px}
+#studioPage .number{color:var(--accent);font-size:12px;font-weight:600;margin:0 6px}
+#studioPage .swatches{display:flex;gap:4px;margin:3px 0;flex-wrap:wrap}
+#studioPage .swatches span{width:11px;height:11px;border-radius:50%}
+#studioPage .review{border-top:1px solid var(--line);padding-top:18px;margin-top:18px}
+#studioPage .review h3{overflow-wrap:anywhere;font-size:19px}
+#studioPage .review #remoteStats{margin-bottom:6px}
+#remoteWarnings{color:#f2c889}
+#fetchForm .row{align-items:stretch;margin-bottom:13px}
+#fetchForm input{border:1px solid #494957;margin:0;color:var(--ink)}
+#studioPage .pending progress{margin:0}
+#studioPage .pending{margin-top:32px}
+#studioPage .tip{margin:19px 0 0;display:flex;gap:9px;align-items:center;font-size:12px;color:#adaec1}
+#studioPage .tip svg{width:16px;color:var(--accent)}
+#studioPage .saveoptions{display:grid;gap:10px;margin:13px 0}
+#studioPage #exportName{margin:4px 0 10px}
+@media(max-width:760px){
+ #dlg.studio>div:first-child{padding:10px 15px}
+ .studio-layout{display:block;min-height:auto}
+ .studio-layout nav{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;border-right:0;border-bottom:1px solid var(--line);padding:7px}
+ .studio-layout nav button{font-size:12px;gap:4px;padding:7px 3px;justify-content:center}
+ .studio-layout nav svg{width:14px;height:14px}
+ .studio-layout nav hr{display:none}
+ #studioPage{padding:16px;max-height:calc(88dvh - 150px)}
+ #studioPage h3{font-size:20px}
+ #studioPage .entry{gap:2px;padding:5px 3px}
+ #studioPage .entry .icon{width:26px}
+ #studioPage .number{margin:0 3px}
+ #studioPage .summary{grid-template-columns:78px minmax(0,1fr);gap:9px}
+ #studioPage .summary canvas{width:78px;height:80px}
+ #studioPage .summary small{font-size:12px}
+ #fetchForm .row{flex-direction:column}
+ #studioPage .actions button{flex:1}
+ #dlg.studio #error{font-size:12px;padding:9px}
+}
+@media(max-width:560px){
+ .studio-grid{grid-template-columns:1fr;gap:6px}
+ #studioPage .option{padding:11px}
+ #studioPage .option small{margin-top:2px;font-size:12px}
+ #studioPage .catalog .entry small{font-size:11px}
+ #studioPage .catalog .entry strong{font-size:12px}
+ #studioPage .catalog .entry{gap:1px}
+}
+
 </style></head>
 <body>
 <header>
@@ -78,6 +167,8 @@ dialog label{display:block;color:#dcdcea;margin:14px 0;font-size:13px}.option{wi
 <div class="pipe"></div><div class="clip" id="title"></div><div class="grow"></div>
 <div id="status" class="row">Offline</div>
 <button id="help" class="icon" data-i="info" title="About this image and controls"></button>
+<button id="studio" data-i="studio" title="Mosaic Studio"><span>Studio</span></button>
+<button id="fromURL" data-i="link" title="Fetch a Minerva story from a URL"><span>From URL</span></button>
 <button id="open" data-i="folder" title="Build from OME-TIFF or import a Minerva story"><span>Open</span></button>
 <button id="export" data-i="export" class="primary" title="Export story"><span>Export story</span></button>
 </header>
@@ -103,7 +194,7 @@ dialog label{display:block;color:#dcdcea;margin:14px 0;font-size:13px}.option{wi
 </div>
 <div id="notice" role="status" hidden></div><div id="scale"></div>
 </div>
-<footer><span class="clip" id="sample"></span><span id="dims"></span><div class="grow"></div><span id="coords"></span><span id="loading" role="status"></span></footer>
+<footer><span class="clip" id="sample"></span><span id="dims"></span><div class="grow"></div><span id="coords"></span><span id="loading" role="status"></span><button class="icon" id="retry" title="Retry missing tiles" data-i="reset" hidden></button></footer>
 </div>
 <aside>
 <section>
@@ -363,6 +454,12 @@ const boot=JSON.parse($('payload').textContent);
 $('payload').textContent='__'+'PAYLOAD__';
 const shell='<!doctype html>\n'+document.documentElement.outerHTML;
 const icons={
+ studio:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+ sliders:'M4 6h4m4 0h8M4 12h10m4 0h2M4 18h2m4 0h10M8 4h4v4H8zM14 10h4v4h-4zM6 16h4v4H6z',
+ link:'M10 13a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l2-2',
+ up:'m6 15 6-6 6 6',down:'m6 9 6 6 6-6',
+ trash:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',
+ copy:'M8 8h12v13H8zM4 16V3h12',
  info:'M12 11v6m0-10v.3M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0',
  folder:'M2 19V5h7l2 3h10v3M2 19l3-8h18l-3 8H2Z',
  export:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
@@ -386,8 +483,8 @@ const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 $$('[data-i]').forEach(e=>{e.insertAdjacentHTML('afterbegin',icon(e.dataset.i));if(e.title)e.setAttribute('aria-label',e.title)});
 const put=(id,v)=>$(id).textContent=v, clone=structuredClone, clamp=(n,a,b)=>Math.min(b,Math.max(a,n)), pad=n=>String(n).padStart(2,'0');
 function requireThat(ok,msg){if(!ok)throw Error(msg)}
-function modal(title,html){put('dlgTitle',title);put('error','');$('content').innerHTML=html;$('dlg').showModal()}
-$('close').onclick=()=>$('dlg').close();
+function modal(title,html){stopJob();$('dlg').classList.remove('studio');put('dlgTitle',title);put('error','');$('content').innerHTML=html;$('dlg').showModal()}
+
 let timer;
 function say(msg){clearTimeout(timer);put('notice',msg);$('notice').hidden=false;timer=setTimeout(()=>$('notice').hidden=true,3100)}
 function problem(e){if($('dlg').open)put('error',e.message);else{modal('Could not complete action','');put('error',e.message)}}
@@ -438,16 +535,21 @@ function parse(exhibit){
 }
 const cache=new Map();
 let dirty=false,waiting=0,missing=0,drawID=0;
-function start(d,assets,relative=false){
+function start(d,assets,relative=false,stream=null,keepEdits=false){
  const p=parse(d);
  const map=new Map();
  for(let [key,value] of (assets instanceof Map?assets:Object.entries(assets||{}))){
   const match=key.match(/^(.+?)\.(jpe?g|png|webp)$/i);
   if(match)map.set(match[1],{key,value})
  }
- if(!relative){
+ if(!relative&&!stream){
   for(const c of p.cc)requireThat(map.has(path(c.p,p.m+'_0_0'))||map.has(path(c.p,'0_0_0'))||[...map.keys()].some(k=>k.startsWith(c.p+'/')),'Cannot find tiles for '+c.name+'. Select the published folder containing exhibit.json and images.');
  }
+ if(changed&&!keepEdits&&!confirm('Open this story and discard unexported edits?'))return false;
+ retireStream();
+ remote=stream?{...stream,controller:new AbortController(),queue:[],active:0}:null;
+ put('status',remote?'Streaming':'Offline');$('status').classList.toggle('live',!!remote);
+ $('status').title=remote?'Tiles from '+remote.base.origin:'Local images';
  ({d:ex,image:im,w:width,h:height,u:tw,v:th,m:maxLevel,cc:channels,sets:groups,wps:steps}=p);
  ex.Title=String(ex.Title||ex.Stories?.[0]?.Name||im.Description||'Untitled story');
  canvas.width=canvas.width;scratch.width=1;
@@ -456,15 +558,17 @@ function start(d,assets,relative=false){
  $('groups').replaceChildren(...groups.map((g,i)=>new Option(g.name,i)));
  $('dlg').close();setTool('pan');visit(0);
  if(ex.Masks?.length||steps.some(w=>w.Lensing||Object.keys(w).some(k=>k.startsWith('Vis'))))say('Masks, lenses and linked plots are omitted. See image information.');
+ return true;
 }
 function redraw(){if(!dirty){dirty=true;requestAnimationFrame(paint)}}
 function tile(key){
  let rec=cache.get(key);
  if(rec){cache.delete(key);cache.set(key,rec);rec.frame=drawID;return rec}
+ let url;
  const f=files.get(key), img=new Image(),id=seq;
  rec={frame:drawID,img,state:0};cache.set(key,rec);
+ if(remote){streamTile(key,rec,render);return rec}
  if(!f&&!linked){rec.state=-1;return rec}
- let url;
  if(linked)url=key.split('/').map(encodeURIComponent).join('/')+'.'+(ex.MosaicExtensions?.[key]||'jpg');
  else if(typeof f.value==='string'){
   if(!/^data:image\/(jpeg|png|webp);base64,/i.test(f.value)){rec.state=-1;return rec}
@@ -475,7 +579,8 @@ function tile(key){
   rec.state=ok?1:-1;
   if(id===seq)redraw()
  }
- img.onload=()=>done(true);img.onerror=()=>done(false);img.src=url;return rec
+ function render(src){url=src;img.onload=()=>done(true);img.onerror=()=>done(false);img.src=url}
+ render(url);return rec
 }
 const sx=x=>(x-cx)*scale+W/2,sy=y=>(y-cy)*scale+H/2;
 function paint(){
@@ -515,7 +620,9 @@ function paint(){
  ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;ctx.setTransform(ratio,0,0,ratio,0,0);
  if(showMarks){for(let m of marks)drawMark(m);if(draft)drawMark(draft)}
  put('percent',+(scale*100).toFixed(scale<.1?2:0)+'%');
- put('loading',missing?missing+' missing tiles':waiting?'Loading…':layers.some(l=>l.on&&l.gain)?'':'Channels off');
+ $('retry').hidden=!missing;
+ $('loading').title=missing&&remote?remote.error||'Check the tile host and CORS permissions.':'';
+ put('loading',missing?missing+(remote?' unavailable · Check URL or CORS':' missing tiles'):waiting?'Loading…':layers.some(l=>l.on&&l.gain)?'':'Channels off');
  const ppm=Number(ex.PixelsPerMicron)>0?Number(ex.PixelsPerMicron):0;
  const target=95/(scale*(ppm||1)),power=10**Math.floor(Math.log10(target)),d=power*(target/power>=5?5:target/power>=2?2:1);
  $('scale').innerHTML=Number(d.toPrecision(3))+(ppm?' µm':' px')+'<div style="width:'+d*scale*(ppm||1)+'px"></div>';
@@ -662,14 +769,8 @@ function edit(add){
  }
 }
 $('add').onclick=()=>edit(true);$('edit').onclick=()=>edit(false);
-$('list').onclick=()=>{
- modal('Waypoints','<div id="entries"></div>');
- steps.forEach((s,i)=>{
-  const b=document.createElement('button');b.className='option'+(index===i?' on':'');b.textContent=pad(i+1)+'   '+(s.Name||'Untitled');b.onclick=()=>{$('dlg').close();visit(i)};$('entries').append(b)
- })
-};
 $('help').onclick=()=>{
- modal('About this image','<div id="helptext"><p id="about"></p><p class="muted" id="credit"></p><h3>Explore</h3><p>Drag to pan, scroll to zoom, or press 0 to fit. Use ← and → for waypoints. Change a channel color by clicking its swatch. The slider changes brightness.</p><h3>Author</h3><p>Drag a box (R) or an arrow (A) from tail to tip. Use Open to build from OME-TIFF or convert a Minerva story. Use the pencil to update a waypoint or + to add one. The + beside Channels saves a new group from visible channels. Export before closing. Changes are held in memory.</p><p class="muted">Mosaic 1.1 • Independent offline viewer for display images. Single-image stories only. Masks, linked plots, lenses, audio and rich formatting are omitted. Brightness is for visualization only.</p></div>');
+ modal('About this image','<div id="helptext"><p id="about"></p><p class="muted" id="credit"></p><h3>Explore</h3><p>Drag to pan, scroll to zoom, or press 0 to fit. Use ← and → for waypoints. Change a channel color by clicking its swatch. The slider changes brightness.</p><h3>Author</h3><p>Drag a box (R) or an arrow (A) from tail to tip. Use Studio to organize waypoints, rename groups and edit project settings. Choose From URL for a public Minerva story. Use the pencil to update a waypoint or + to add one. The + beside Channels saves a new group from visible channels. Export before closing. Changes are held in memory.</p><p class="muted">Mosaic 1.2 • Independent viewer for display images. Single-image stories only. Masks, linked plots, lenses, audio and rich formatting are omitted. Brightness is for visualization only.</p></div>');
  put('about',plain(ex.Header)||im.Description||ex.Title);put('credit',ex.Credit||'')
 };
 function option(id,k,title,sub){return '<button class="option" id="'+id+'">'+icon(k)+'<span>'+title+'<small>'+sub+'</small></span></button>'}
@@ -852,7 +953,8 @@ async function buildOME(source,plan,region,limits,title,mpp,progress){
  const d={Title:title,Header:plan.header||'',PixelsPerMicron:mpp>0?1/mpp:0,Images:[{Name:'i0',Path:'images',
   Width:w,Height:h,MaxLevel:levels,TileSize:[512,512]}],Channels:cs,Groups:plan.groups,
   FirstGroup:plan.first,FirstViewport:plan.viewport,Stories:[{Name:title,Waypoints:plan.waypoints||[]}],MosaicRegion:{x,y,w,h}};
- start(d,map);changed=true;say('Story ready. Save waypoints, then export HTML or ZIP.');
+ if(!start(d,map)){$('dlg').close();return}
+ changed=true;say('Story ready. Save waypoints, then export HTML or ZIP.');
 }
 
 function showSetup(source,project){
@@ -956,7 +1058,7 @@ function published(d,assets){
  $('importNow').onclick=()=>{try{d.Title=$('importTitle').value.trim()||'Imported story';start(d,map)}catch(e){problem(e)}};
 }
 const jsonPath=/(^|\/)exhibit\.json$/i;
-async function openPublished(entries){
+async function openPublished(entries,signal){
  const exhibits=[...entries.keys()].filter(k=>jsonPath.test(k)&&!k.startsWith('__MACOSX/'));
  check(exhibits.length===1,'Choose one published folder or ZIP with exactly one exhibit.json and its image tiles.');
  const f=entries.get(exhibits[0]),prefix=exhibits[0].slice(0,-12);
@@ -964,11 +1066,12 @@ async function openPublished(entries){
  const map=new Map();
  for(const [name,v] of entries)if(name.startsWith(prefix)&&tileName.test(name))map.set(name.slice(prefix.length),v);
  const d=JSON.parse((await f.text()).replace(/^\uFEFF/,''));
- published(d,map);
+ if(!signal?.aborted)published(d,map);
 }
-async function readZip(file){
+async function readZip(file,signal){
  check(file.size<=256e6,'For ZIPs above 256 MB, extract the folder first and choose Minerva folder.');
  const bytes=new Uint8Array(await file.arrayBuffer());
+ if(signal?.aborted)return;
  let count=0,expanded=0;
  const accepted=new Set();
  const data=MosaicCodecs.unzipSync(bytes,{filter:entry=>{
@@ -983,17 +1086,9 @@ async function readZip(file){
   const suffix=name.split('.').pop().toLowerCase();
   entries.set(clean(name),new Blob([b],{type:jsonPath.test(name)?'application/json':'image/'+(suffix==='jpg'?'jpeg':suffix)}));
  }
- await openPublished(entries);
+ await openPublished(entries,signal);
 }
-$('open').onclick=()=>{
- if(changed&&!confirm('Open a new story and discard unexported edits?'))return;
- modal('Open or create a story',
-  option('pickOME','layers','Build from OME-TIFF','Choose markers, colors, pixel size and an optional region.')+
-  option('pickAuthor','book','Minerva Author project','Pair a .story.json file with its original OME-TIFF.')+
-  option('pick','folder','Minerva folder','Open a published exhibit or an extracted Mosaic package.')+
-  option('pickZip','export','Minerva or Mosaic ZIP','Convert an archive containing exhibit.json and tiles.')+
-  option('pickImages','image','Aligned image channels','Choose grayscale PNG, JPEG or WebP planes, or one RGB image.')+
-  '<small>Processing stays on this computer. No upload is required.</small>');
+function bindSources(){
  $('pick').onclick=()=>$('folder').click();
  $('pickImages').onclick=()=>$('images').click();
  $('pickOME').onclick=()=>$('tiff').click();
@@ -1080,7 +1175,7 @@ async function deliver(kind){
  const d=manifest($('include').checked),name=d.Title.replace(/[^a-z0-9_-]+/gi,'-').slice(0,75)||'Mosaic';
  try{
   if(linked){
-   saveFile(new Blob([build({exhibit:d,linked:true})],{type:'text/html'}),name+'.html');$('dlg').close();return
+   saveFile(new Blob([build({exhibit:d,linked:true})],{type:'text/html'}),name+'.html');changed=false;$('dlg').close();return
   }
   const rows=relevant(),bytes=rows.reduce((s,[k,f])=>s+(typeof f.value==='string'?f.value.length*.75:f.value.size),0);
   requireThat(kind==='zip'?bytes<700e6&&rows.length<65000:bytes<100e6,'This data exceeds the browser export limit. Use the ZIP option or save exhibit.json and package the folder with mosaic.py.');
@@ -1096,16 +1191,426 @@ async function deliver(kind){
    saveFile(await zip(entries),name+'.zip')
   }
   changed=false;$('dlg').close()
- }catch(e){problem(e);$('html').disabled=$('zip').disabled=false}
+ }catch(e){problem(e);for(const id of ['html','zip'])if($(id))$(id).disabled=false}
 }
-$('export').onclick=()=>{
- modal('Export story','<label>Story title<input type="text" id="exportName"></label><label><input type="checkbox" id="include" checked> Update this waypoint with the current view</label>'+
- (linked?option('html','export','Save linked HTML','Keep this new HTML beside index.html in the same package. For a self-contained file, first reopen the folder via Open.') :
- option('html','export','Single HTML','All channels and waypoints embedded. For less than 100 MB of tiles.')+option('zip','folder','ZIP package','Extract and open index.html. For up to 700 MB and fewer than 65,000 tiles.'))+
- option('json','book','Story settings only','Save exhibit.json for use with the same tile folders.')+'<small>Review all channels, titles and notes before sharing. Hidden channels are included.</small>');
- $('exportName').value=ex.Title;$('html').onclick=()=>deliver('html');if($('zip'))$('zip').onclick=()=>deliver('zip');
- $('json').onclick=()=>saveFile(new Blob([JSON.stringify(manifest($('include').checked),null,2)],{type:'application/json'}),'exhibit.json')
+// Remote mode is opt-in. No URLs from project metadata are fetched on startup.
+let remote=null,requestJob=null;
+const networkHint='Check the URL and network. The server must allow cross-origin browser reads (CORS). If it does not, open a local Minerva folder or ZIP.';
+function stopJob(){
+ if(requestJob)requestJob.abort();
+ requestJob=null;
+}
+function newJob(){
+ stopJob();
+ requestJob=new AbortController();
+ return requestJob;
+}
+function publicURL(value){
+ let u;
+ try{u=new URL(value)}catch{throw Error('Enter a complete HTTPS address.')}
+ const dev=u.protocol==='http:'&&['localhost','127.0.0.1'].includes(u.hostname);
+ check((u.protocol==='https:'||dev)&&!u.username&&!u.password,'Use a public HTTPS URL without a username or password.');
+ u.hash='';
+ return u;
+}
+function storyURL(value){
+ let u=publicURL(value.trim());
+ const explicit=u.searchParams.get('exhibit');
+ if(explicit){
+  const resolved=publicURL(new URL(explicit,u).href);
+  check(resolved.origin===u.origin,'Paste the full exhibit.json address from the other host directly.');
+  return resolved;
+ }
+ if(!/\.(?:json|zip)$/i.test(u.pathname)){
+  if(/\.html?$/i.test(u.pathname))u.pathname=u.pathname.slice(0,u.pathname.lastIndexOf('/')+1);
+  if(!u.pathname.endsWith('/'))u.pathname+='/';
+  u=new URL('exhibit.json',u);
+ }
+ return u;
+}
+async function getBytes(url,signal,limit,description){
+ const ctl=new AbortController();
+ const abort=()=>ctl.abort();
+ if(signal.aborted)abort();
+ signal.addEventListener('abort',abort,{once:true});
+ const timer=setTimeout(abort,limit>32e6?120000:30000);
+ try{
+  const response=await fetch(url,{signal:ctl.signal,mode:'cors',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
+  check(response.ok,description+' returned HTTP '+response.status+'. '+(response.status===404?'Check the file location.':'Use a public, directly readable URL.'));
+  check(+(response.headers.get('Content-Length')||0)<=limit,description+' exceeds the '+limit/1e6+' MB limit. Open a local folder instead.');
+  const reader=response.body.getReader(),parts=[];
+  let size=0;
+  while(true){
+   const {done,value}=await reader.read();
+   if(done)break;
+   size+=value.byteLength;
+   if(size>limit){ctl.abort();throw Error(description+' is too large. Use a local copy.')}
+   parts.push(value);
+  }
+  return new Blob(parts);
+ }catch(e){
+  if(signal.aborted)throw new DOMException('Canceled','AbortError');
+  if(e.name==='AbortError')throw Error(description+' timed out. Try a smaller download or use a local copy.');
+  if(e instanceof TypeError)throw Error('Could not read '+description+'. '+networkHint+' Use the final URL without redirects.');
+  throw e;
+ }finally{
+  clearTimeout(timer);signal.removeEventListener('abort',abort);
+ }
+}
+function remoteManifest(d,url){
+ check(d?.Images?.length===1,'Expected a published single-image Minerva exhibit. Use a .story.json file with its TIFF under Open.');
+ const image=d.Images[0],base=new URL(image.Path||'.',url);
+ publicURL(base.href);
+ check(url.protocol!=='https:'||base.protocol==='https:', 'HTTPS stories need an HTTPS tile host.');
+ check(!base.search&&!base.hash,'Use a direct, public tile directory without a query or fragment.');
+ if(!base.pathname.endsWith('/'))base.pathname+='/';
+ // Keep the hosting address out of the embedded image path and offline packages.
+ image.Path='images';
+ const formats=new Map();
+ for(const layer of [...(d.Channels||[]),...(d.Groups||[])]){
+  if(!layer.Path)continue;
+  const folder=String(layer.Path).replace(/^\.\//,'').replace(/\/$/,'');
+  check(folder&&!folder.startsWith('/')&&clean(folder)===folder,'Use an exhibit with relative layer directories.');
+  const format=String(layer.Format||image.Format||'jpg').toLowerCase().replace(/^\./,'');
+  check(['jpg','jpeg','png','webp'].includes(format),'Unsupported image format '+format);
+  formats.set('images/'+folder,format);
+ }
+ const p=parse(d);
+ check(p.u<=8192&&p.v<=8192&&p.w<=1e8&&p.h<=1e8&&p.cc.length<=1024,'Unsupported image or channel dimensions.');
+ check(p.cc.every(c=>formats.has(c.p)),'Each remote layer needs a tile directory.');
+ const overview=tileCount(p,0,p.m);
+ check(overview<=4096&&overview*p.u*p.v<=1e9,'The image pyramid is missing overview levels. Open this story as a local folder.');
+ return {p,base,formats};
+}
+function tileCount(p,from=0,only=null){
+ let n=0;
+ for(let z=only??from;z<=(only??p.m);z++)
+  n+=Math.ceil(p.w/(p.u*2**z))*Math.ceil(p.h/(p.v*2**z));
+ return n*p.cc.length;
+}
+function tileAddress(source,key){
+ const folder=key.slice(0,key.lastIndexOf('/'));
+ const ext=source.formats.get(folder);
+ check(ext&&key.startsWith('images/'),'Unknown tile path.');
+ const rel=key.slice(7).split('/').map(encodeURIComponent).join('/')+'.'+ext;
+ return new URL(rel,source.base);
+}
+async function getRaster(source,key,signal){
+ const blob=await getBytes(tileAddress(source,key),signal,32e6,'Image tile');
+ const bytes=new Uint8Array(await blob.slice(0,12).arrayBuffer());
+ const type=bytes[0]===255&&bytes[1]===216?'jpeg':bytes[0]===137&&bytes[1]===80?'png':
+  String.fromCharCode(...bytes.slice(0,4))==='RIFF'&&String.fromCharCode(...bytes.slice(8))==='WEBP'?'webp':null;
+ check(type,'The image server did not return a JPEG, PNG or WebP tile.');
+ return blob.slice(0,blob.size,'image/'+type);
+}
+function retireStream(){
+ if(!remote)return;
+ remote.controller.abort();remote.queue=[];remote=null;
+}
+function streamTile(key,rec,render){
+ const source=remote;
+ source.queue.push({key,rec,render});
+ function next(){
+  if(source!==remote||source.active>=6)return;
+  while(source.queue.length){
+   const job=source.queue.shift();
+   if(job.rec.frame!==drawID||cache.get(job.key)!==job.rec){
+    if(cache.get(job.key)===job.rec)cache.delete(job.key);
+    continue;
+   }
+   source.active++;
+   getRaster(source,job.key,source.controller.signal).then(blob=>{
+    if(remote===source&&cache.get(job.key)===job.rec)job.render(URL.createObjectURL(blob));
+   }).catch(error=>{
+    if(remote!==source)return;
+    job.rec.state=-1;
+    source.error=error.message;
+    redraw();
+   }).finally(()=>{source.active--;next()});
+   break;
+  }
+ }
+ next();
+}
+function urlInput(){
+ return '<form id="fetchForm"><label for="storyURL">Public Minerva story URL</label><div class="row"><input type="url" required id="storyURL" autocomplete="off" placeholder="https://example.org/story/" class="grow"><button class="primary" id="inspectURL">'+icon('link')+'Fetch story</button></div></form>'+
+ '<p class="muted">Paste a story directory, index.html, exhibit.json or ZIP URL. The host must allow browser access. Only public content is supported.</p>'+
+ '<div id="remoteReview" aria-live="polite"></div>';
+}
+function wireURL(){
+ const form=$('fetchForm'),input=$('storyURL'),review=$('remoteReview'),btn=$('inspectURL');
+ input.oninput=()=>{stopJob();review.replaceChildren();btn.disabled=false;put('error','')};
+ form.onsubmit=async event=>{
+  event.preventDefault();put('error','');review.replaceChildren();
+  const job=newJob();
+  try{
+   const url=storyURL(input.value),archive=/\.zip$/i.test(url.pathname);
+   btn.disabled=true;
+   review.innerHTML='<div class="row pending"><progress class="grow"></progress><button id="stopFetch">Cancel</button></div>';
+   $('stopFetch').onclick=()=>{stopJob();review.replaceChildren();btn.disabled=false};
+   const blob=await getBytes(url,job.signal,archive?256e6:16e6,archive?'ZIP archive':'story manifest');
+   if(job.signal.aborted)return;
+   if(archive){
+    await readZip(blob,job.signal);return;
+   }
+   let d;
+   try{d=JSON.parse(await blob.text())}catch{throw Error('Expected exhibit.json. Paste its direct URL or use a published ZIP.')}
+   if(job.signal.aborted)return;
+   const src=remoteManifest(d,url),p=src.p;
+   review.innerHTML='<div class="review"><div class="eyebrow">Story found</div><h3 id="remoteTitle"></h3><p id="remoteStats"></p><p id="host" class="muted"></p><div id="remoteWarnings"></div><div class="row actions"><button class="primary" id="streamStory">'+icon('eye')+'Stream story</button><button id="offlineStory">'+icon('export')+'Make offline copy</button></div></div>';
+   put('remoteTitle',String(d.Title||d.Stories?.[0]?.Name||p.image.Description||'Minerva story'));
+   put('remoteStats',p.w.toLocaleString()+' × '+p.h.toLocaleString()+' px · '+p.cc.length+' layers · '+p.wps.length+' waypoints');
+   put('host','Tiles from '+src.base.origin+' · '+tileCount(p).toLocaleString()+' files at full resolution');
+   const warnings=[];
+   if(src.base.origin!==url.origin)warnings.push('The tiles are served by a different host. Check the address before loading.');
+   if(d.Masks?.length||p.wps.some(w=>w.Lensing||Object.keys(w).some(k=>k.startsWith('Vis'))))warnings.push('Masks, lenses and plots are omitted.');
+   put('remoteWarnings',warnings.join(' '));
+   $('streamStory').onclick=()=>{try{start(d,null,false,src)}catch(e){problem(e)}};
+   $('offlineStory').onclick=()=>offlinePanel(src,d,false);
+  }catch(error){
+   if(!job.signal.aborted){review.replaceChildren();problem(error)}
+  }finally{
+   if(requestJob===job){requestJob=null;btn.disabled=false}
+  }
+ };
+}
+function offlinePanel(source,manifestData,exportAfter){
+ const p=source.p;
+ modal('Make offline copy','<p>Choose a resolution to download every layer and waypoint. Smaller images keep the same field of view.</p>'+
+  '<label>Highest resolution<select id="resolution"></select></label><p class="muted" id="downloadFrom"></p>'+
+  '<progress id="transfer" hidden></progress><p id="transferText" role="status"></p><div class="row spread"><button id="cancelCopy">Cancel</button><button class="primary" id="downloadTiles">Download tiles</button></div>');
+ const picker=$('resolution'),btn=$('downloadTiles'),bar=$('transfer');
+ for(let z=0;z<=p.m;z++){
+  const count=tileCount(p,z),factor=2**z;
+  const opt=new Option(Math.ceil(p.w/factor).toLocaleString()+' × '+Math.ceil(p.h/factor).toLocaleString()+' px  ·  '+count.toLocaleString()+' tiles',z);
+  opt.disabled=count>=65000;picker.add(opt)
+ }
+ picker.selectedIndex=[...picker.options].findIndex(o=>!o.disabled);
+ btn.disabled=picker.selectedIndex<0;
+ put('downloadFrom','Tile host • '+source.base.origin+'\nChoose a smaller resolution if you exceed 100 MB for HTML or 700 MB for ZIP. Missing or blocked tiles stop the transfer.');
+ $('cancelCopy').onclick=()=>$('dlg').close();
+ btn.onclick=async()=>{
+  const job=newJob(),from=Number(picker.value),count=tileCount(p,from);
+  btn.disabled=picker.disabled=true;bar.hidden=false;bar.value=0;bar.max=count;
+  put('transferText','Downloading…');put('error','');
+  let done=0,total=0;
+  try{
+   const entries=new Map(),d=clone(manifestData),image=d.Images[0],factor=2**from;
+   image.Width=Math.ceil(p.w/factor);image.Height=Math.ceil(p.h/factor);image.MaxLevel=p.m-from;
+   if(d.PixelsPerMicron>0)d.PixelsPerMicron/=factor;
+   delete d.MosaicExtensions;
+   function* keys(){
+    for(let z=p.m;z>=from;z--)for(const c of p.cc){
+     const nx=Math.ceil(p.w/(p.u*2**z)),ny=Math.ceil(p.h/(p.v*2**z));
+     for(let y=0;y<ny;y++)for(let x=0;x<nx;x++)
+      yield [c.p+'/'+z+'_'+x+'_'+y,c.p+'/'+(z-from)+'_'+x+'_'+y+'.'+source.formats.get(c.p)];
+    }
+   }
+   const tasks=keys();
+   async function worker(){
+    for(const [key,dest] of tasks){
+     if(job.signal.aborted)return;
+     const value=await getRaster(source,key,job.signal);
+     if(job.signal.aborted)return;
+     const bitmap=await createImageBitmap(value).catch(()=>{throw Error('A tile could not be decoded. Check the source images.')});
+     const valid=bitmap.width<=p.u&&bitmap.height<=p.v;
+     bitmap.close();
+     check(valid,'A tile is larger than the dimensions specified by the exhibit.');
+     if(job.signal.aborted)return;
+     total+=value.size;
+     check(total<700e6,'Download exceeded 700 MB. Select a lower resolution.');
+     entries.set(dest,value);bar.value=++done;
+     put('transferText',done.toLocaleString()+' of '+count.toLocaleString()+' tiles · '+(total/1e6).toFixed(1)+' MB');
+    }
+   }
+   await Promise.all(Array.from({length:4},worker));
+   if(job.signal.aborted)return;
+   check(entries.size===count,'Incomplete download. Select a smaller resolution or use a local exhibit.');
+   requestJob=null;
+   const selected=exportAfter?index:0;
+   if(!start(d,entries,false,null,exportAfter)){$('dlg').close();return}
+   if(selected)visit(selected);
+   changed=true;
+   if(exportAfter)$('export').click();
+   else say('Offline copy ready. Use Export story to save it.');
+  }catch(e){
+   if(job.signal.aborted)return;
+   stopJob();problem(e);bar.hidden=true;btn.disabled=picker.disabled=false;
+   put('transferText','Download stopped. Your previous story is unchanged.');
+  }
+ };
+}
+
+// Studio takes the same project state as the live viewer. Text from exhibits is always
+// assigned to textContent / value, never interpreted as markup.
+const studioPages=[
+ ['project','sliders','Project'],['sources','folder','Open'],['url','link','From URL'],
+ ['waypoints','book','Waypoints'],['mixes','layers','Groups'],['outputs','export','Export']
+];
+function studio(page='project'){
+ if(!im&&!['sources','url'].includes(page))page='sources';
+ const active=studioPages.find(([key])=>key===page);
+ modal('Mosaic Studio','<div class="studio-layout"><nav aria-label="Studio sections"></nav><div id="studioPage"></div></div>');
+ $('dlg').classList.add('studio');
+ $('dlgTitle').insertAdjacentHTML('afterbegin',icon('studio'));
+ const nav=document.querySelector('.studio-layout nav');
+ studioPages.forEach(([key,symbol,label],i)=>{
+  if(i===3||i===5)nav.append(document.createElement('hr'));
+  const b=document.createElement('button');
+  b.id='tab-'+key;b.innerHTML=icon(symbol)+label;
+  b.disabled=!im&&!['sources','url'].includes(key);
+  b.setAttribute('aria-current',String(key===active[0]));
+  b.onclick=()=>{if(page!==key)studio(key)};
+  nav.append(b);
+ });
+ const root=$('studioPage');
+ if(page==='project')projectUI(root);
+ if(page==='sources')sourcesUI(root);
+ if(page==='url'){
+  root.innerHTML='<h3>Fetch a Minerva story</h3><p>Inspect a published story, then stream visible tiles or download an offline copy.</p>'+urlInput()+
+    '<div class="tip">'+icon('info')+'Opening a URL contacts the selected host. Local images stay on your device.</div>';
+  wireURL();$('storyURL').focus();
+ }
+ if(page==='waypoints')waypointUI(root);
+ if(page==='mixes')mixUI(root);
+ if(page==='outputs')exportUI(root);
+}
+function projectUI(root){
+ root.innerHTML='<h3>Project settings</h3><div class="summary"><canvas id="thumb" width="224" height="172" aria-label="Current field"></canvas><div><strong id="projectSize" class="clip"></strong><small id="projectCounts"></small><small id="projectMode"></small></div></div>'+
+ '<label>Story title<input id="projectTitle" type="text"></label><label>Introduction<textarea id="introduction" rows="2"></textarea></label>'+
+ '<div class="row"><label class="grow">Specimen label<input type="text" id="specimen"></label><label class="grow">Pixel size (µm)<input id="calibration" type="number" min="0" step="any" placeholder="Uncalibrated"></label></div>'+
+ '<div class="row actions"><button class="primary" id="saveProject">Apply changes</button><button id="projectShot">'+icon('camera')+'Save view as PNG</button></div>'+
+ '<div class="tip">'+icon('info')+'Use Export to keep edits after closing the viewer.</div>';
+ const crop=Math.min(canvas.width/224,canvas.height/172),cw=crop*224,ch=crop*172;
+ $('thumb').getContext('2d').drawImage(canvas,(canvas.width-cw)/2,(canvas.height-ch)/2,cw,ch,0,0,224,172);
+ put('projectSize',width.toLocaleString()+' × '+height.toLocaleString()+' pixels');
+ put('projectCounts',channels.length+' layers · '+groups.length+' groups · '+steps.length+' waypoints');
+ put('projectMode',remote?'Streaming from '+remote.base.host:linked?'Local tile folder':'Offline · Images in memory');
+ $('projectTitle').value=ex.Title;$('specimen').value=im.Description||'';
+ $('introduction').value=ex.Header||'';
+ $('calibration').value=ex.PixelsPerMicron>0?1/ex.PixelsPerMicron:'';
+ $('projectShot').onclick=()=>{$('dlg').close();$('snap').click()};
+ $('saveProject').onclick=()=>{
+  const title=$('projectTitle').value.trim(),mpp=Number($('calibration').value);
+  if(!title||!$('calibration').validity.valid||!Number.isFinite(mpp)||mpp<0||mpp&& !Number.isFinite(1/mpp))return put('error','Enter a title and a valid pixel size, or leave the size empty.');
+  ex.Title=title;ex.Header=$('introduction').value;im.Description=$('specimen').value.trim();
+  ex.PixelsPerMicron=mpp?1/mpp:0;
+  document.title=title+' • Mosaic';put('title',title);put('sample',im.Description||im.Name||'Image');
+  changed=true;$('dlg').close();redraw();say('Settings applied. Export the story to save changes.');
+ };
+}
+function sourcesUI(root){
+ root.innerHTML='<h3>Open or create a story</h3><p>Choose an image source or continue an existing story.</p><div class="studio-grid">'+
+  option('pickOME','layers','Build from OME-TIFF','Select markers, colors and a region of interest.')+
+  option('pickURL','link','Fetch from URL','Stream a Minerva story or make an offline copy.')+
+  option('pickAuthor','book','Minerva Author project','Pair a .story.json file with its original OME-TIFF.')+
+  option('pick','folder','Minerva folder','Select an exhibit and its tile folders.')+
+  option('pickZip','export','Minerva or Mosaic ZIP','Read an archive with exhibit.json and tiles.')+
+  option('pickImages','image','Aligned image channels','Combine PNG, JPEG or WebP images.')+
+  '</div><div class="tip">'+icon('info')+'Local files are processed in this browser. Only URL import uses the network.</div>';
+ $('pickURL').onclick=()=>studio('url');
+ bindSources();
+}
+function action(parent,symbol,label,fn,disabled=false){
+ const b=document.createElement('button');
+ b.className='icon';b.innerHTML=icon(symbol);b.title=label;b.setAttribute('aria-label',label);
+ b.onclick=fn;b.disabled=disabled;parent.append(b);
+ return b;
+}
+function catalogRow(chosen,title,subtitle,fn){
+ const row=document.createElement('div');row.className='entry'+(chosen?' chosen':'');
+ row.innerHTML='<button class="jump"><strong class="clip"></strong><small class="clip"></small></button>';
+ const jump=row.firstChild;jump.firstChild.textContent=title;jump.lastChild.textContent=subtitle;
+ jump.title=title;jump.onclick=fn;$('catalog').append(row);
+ return row;
+}
+function waypointUI(root){
+ root.innerHTML='<div class="row spread"><h3>Waypoints</h3><button id="captureHere" class="primary">'+icon('plus')+'Add view</button></div>'+
+ '<p class="muted">Select a saved view to visit it. The first waypoint opens when you share the story.</p>'+
+ '<div class="catalog" id="catalog"></div><div class="row actions"><button id="editHere">'+icon('pen')+'Edit current</button><button id="duplicate">'+icon('copy')+'Duplicate</button></div>';
+ $('captureHere').onclick=()=>edit(true);$('editHere').onclick=()=>edit(false);
+ $('duplicate').onclick=()=>{
+  const copy=clone(steps[index]);copy.Name=(copy.Name||'Waypoint')+' copy';
+  steps.splice(index+1,0,copy);changed=true;visit(index+1);studio('waypoints');
+ };
+ function move(i,delta){
+  const current=steps[index];
+  const [step]=steps.splice(i,1);steps.splice(i+delta,0,step);index=steps.indexOf(current);
+  changed=true;storyUI();studio('waypoints');$('catalog').children[i+delta].scrollIntoView({block:'nearest'});
+ }
+ steps.forEach((s,i)=>{
+  const name=s.Name||'Waypoint '+(i+1);
+  const row=catalogRow(index===i,name,s.Group+' · '+(s.MosaicFit||!s.Zoom?'Fit image':Number(s.Zoom).toFixed(2)+' zoom'),()=>{visit(i);$('dlg').close()});
+  const n=document.createElement('span');n.className='number';n.textContent=pad(i+1);row.prepend(n);
+  action(row,'up','Move up '+name,()=>move(i,-1),i===0);
+  action(row,'down','Move down '+name,()=>move(i,1),i===steps.length-1);
+  action(row,'pen','Edit '+name,()=>{if(i!==index)visit(i);edit(false)});
+  action(row,'trash','Delete '+name,()=>{
+   if(!confirm('Delete waypoint “'+name+'”?'))return;
+   steps.splice(i,1);changed=true;
+   if(i===index)visit(Math.min(index,steps.length-1));else{if(i<index)index--;storyUI()}
+   studio('waypoints');
+  },steps.length===1);
+ });
+}
+function mixUI(root){
+ root.innerHTML='<h3>Channel groups</h3><p class="muted">Switch groups without changing the field of view. Adjust the marker mix in the viewer, then save it as a new group.</p>'+
+ '<div class="catalog" id="catalog"></div><button id="saveMix" class="primary">'+icon('plus')+'Save current mix</button>';
+ $('saveMix').onclick=()=>$('newGroup').click();
+ groups.forEach((g,i)=>{
+  const row=catalogRow(group===i,g.name,g.ids.map(id=>channels[id].name).join(' · '),()=>{useGroup(i);$('dlg').close()});
+  const sw=document.createElement('div');sw.className='swatches';
+  for(const col of g.colors){const dot=document.createElement('span');dot.style.background=col;sw.append(dot)}
+  row.firstChild.append(sw);
+  const uses=steps.filter(s=>s.Group===g.name).length;
+  action(row,'pen','Rename '+g.name,()=>{
+   modal('Rename group','<label>Group name<input type="text" id="rename"></label><p id="references"></p><button id="applyName" class="primary">Rename group</button>');
+   $('rename').value=g.name;put('references',uses+' saved waypoints use this group. Their references will be updated.');
+   $('applyName').onclick=()=>{
+    const name=$('rename').value.trim();
+    if(!name||groups.some((other,j)=>i!==j&&other.name===name))return put('error','Enter a unique name.');
+    for(const wp of steps)if(wp.Group===g.name)wp.Group=name;
+    for(const key of ['DefaultGroup','FirstGroup'])if(ex[key]===g.name)ex[key]=name;
+    ex.Groups[i].Name=g.name=name;$('groups').options[i].text=name;changed=true;studio('mixes');
+   }
+  });
+  action(row,'trash',uses?'Used by '+uses+' waypoints':'Delete '+g.name,()=>{
+   if(!confirm('Remove the group “'+g.name+'”? Its image layers will remain available.'))return;
+   groups.splice(i,1);ex.Groups.splice(i,1);$('groups').remove(i);
+   for(const key of ['DefaultGroup','FirstGroup'])if(ex[key]===g.name)ex[key]=groups[0].name;
+   // Rebuild option values so they always address the corresponding group.
+   Array.from($('groups').options).forEach((o,j)=>o.value=j);
+   if(i===group)useGroup(0);else if(i<group){group--;$('groups').value=group}
+   changed=true;studio('mixes');
+  },!!uses||groups.length===1||!!ex.Groups[i].Path);
+ });
+}
+function exportUI(root){
+ const choices=remote?option('makeCopy','export','Download for offline use','Choose resolution and fetch all tiles before saving HTML or ZIP.'):
+ linked?option('html','export','Save linked HTML','Keep this file beside index.html. To embed the tiles, first reopen the extracted folder using Open.'):
+ option('html','export','Single HTML','Include all layers and waypoints in one file. Under 100 MB of tiles.')+
+ option('zip','folder','ZIP package','Extract and open index.html. Under 700 MB and 65,000 tiles.');
+ root.innerHTML='<h3>Export story</h3><label>Story title<input type="text" id="exportName"></label><label><input type="checkbox" id="include" checked> Update this waypoint with the current view</label>'+
+ '<div class="saveoptions">'+choices+option('json','book','Story settings only','Save exhibit.json without image data.')+'</div>'+
+ '<small>Review names, notes and hidden layers before sharing. HTML and ZIP include all channels.</small>';
+ $('exportName').value=ex.Title;
+ if(remote)$('makeCopy').onclick=()=>offlinePanel(remote,manifest($('include').checked),true);
+ else $('html').onclick=()=>deliver('html');
+ if($('zip'))$('zip').onclick=()=>deliver('zip');
+ $('json').onclick=()=>saveFile(new Blob([JSON.stringify(manifest($('include').checked),null,2)],{type:'application/json'}),'exhibit.json');
+}
+$('studio').onclick=()=>studio();
+$('list').onclick=()=>studio('waypoints');
+$('open').onclick=()=>studio('sources');
+$('export').onclick=()=>studio('outputs');
+$('fromURL').onclick=()=>studio('url');
+$('dlg').addEventListener('cancel',stopJob);
+$('close').onclick=()=>{stopJob();$('dlg').close()};
+$('retry').onclick=()=>{
+ for(const [key,record] of cache)if(record.state<0)cache.delete(key);
+ redraw();
 };
+
 resize();new ResizeObserver(resize).observe(canvas);
 try{start(boot.exhibit,boot.assets,boot.linked);delete boot.assets;delete boot.exhibit}catch(e){problem(e)}
 </script></body></html>

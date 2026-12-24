@@ -5,6 +5,9 @@
 | Path | Purpose |
 | --- | --- |
 | `tools/viewer.html` | Editable HTML, CSS and JavaScript template |
+| `tools/studio.js` and `tools/studio.css` | Project, source, waypoint, group and export panels |
+| `tools/remote.js` | URL inspection, bounded tile streaming and offline transfers |
+| `tools/studio_smoke.py` | Browser tests using a separate HTTP origin on loopback |
 | `tools/imports.js` | Offline OME inspection, channel selection, tile generation and Minerva migration |
 | `tools/minerva.py` | Project mapping and published archive extraction for the CLI |
 | `tools/codecs.js` | Generated TIFF and ZIP decoders with upstream notices |
@@ -20,7 +23,7 @@
 
 ## Data model
 
-The packager inlines codecs.js and imports.js into viewer.html before filling the `__PAYLOAD__` placeholder inside a JSON script element. The packager fills it with exhibit metadata and either inline image data or a flag for relative image paths. A linked HTML file still contains its own copy of the exhibit. Rebuild after editing the template or JSON.
+The packager inlines the codecs, import logic, Studio interface, styles and network client into viewer.html before filling the `__PAYLOAD__` placeholder inside a JSON script element. The packager fills it with exhibit metadata and either inline image data or a flag for relative image paths. A linked HTML file still contains its own copy of the exhibit. Rebuild after editing the template or JSON.
 
 Level zero contains the highest resolution. Tile paths follow `Images[0].Path/Channels[i].Path/level_x_y.jpg`. Coarser levels halve the image dimensions. The viewer composites the visible tiles of each enabled plane in a canvas. RGB layers retain their source colors. The rendered output is for visual review.
 
@@ -47,9 +50,12 @@ Install the TIFF dependencies, then run the following from the repository root.
 python -m pip install playwright
 python -m playwright install chromium
 python tools/browser_smoke.py
+python tools/studio_smoke.py
 ```
 
-Set the CHROMIUM environment variable to an existing browser executable to skip the browser download. The tests disable network access, synthesize multi-channel OME images and a Minerva Author project, then check crop dimensions, calibration, markers, annotations and both export paths.
+Set the CHROMIUM environment variable to an existing browser executable to skip the browser download. The local import tests disable network access, synthesize multi-channel OME images and a Minerva Author project, then check crop dimensions, calibration, markers, annotations and both export paths.
+
+The Studio suite starts a loopback server with CORS-enabled and blocked routes. It checks that loading a local file makes no remote requests, only selected layers stream, offline exports preserve calibration, and a failed transfer leaves the current project intact. Set VIEWER to the path of an embedded HTML file to verify a release directly.
 
 ## Updating the offline decoders
 

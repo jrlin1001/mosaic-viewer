@@ -1,6 +1,6 @@
 # Mosaic
 
-Mosaic is an offline viewer and story editor for multiplex tissue imaging. Explore an image, mix fluorescence channels, annotate regions and distribute a guided tour as one HTML file or a ZIP of image tiles. Recipients can open either format without a server or a Python installation.
+Mosaic is an offline-capable viewer and story editor for multiplex tissue imaging. Explore an image, mix fluorescence channels, annotate regions and distribute a guided tour as one HTML file or a ZIP of image tiles. Recipients can open either format without a server or a Python installation.
 
 ## Try the example
 
@@ -12,16 +12,23 @@ Mosaic is an offline viewer and story editor for multiplex tissue imaging. Explo
 
 The demonstration includes Hoechst, Pan-CK, CD45, CD31, CD3e, CD20, Ki67 and alpha-SMA, with a registered H&E view. It uses a cropped display pyramid from the [Minerva Story colorectal example](https://github.com/labsyspharm/minerva-story/tree/d29eaaf708bed4ee7dbefd9b96546409583b8d9b/data/images/P37_S29-CRC01). Its scale is in pixels.
 
+## Mosaic Studio
+
+Open **Studio** in the toolbar to edit the project title, specimen label, introduction and pixel calibration. **Waypoints** lets you reorder, duplicate, edit and delete saved views. **Groups** lets you switch channel mixes and rename groups while keeping waypoint references synchronized. Use **Export** to keep your changes.
+
+Choose **From URL** to inspect a published Minerva story. Paste a public HTTPS directory, index.html, exhibit.json or ZIP address. Select **Stream story** to load images as you explore, or **Make offline copy** to download a chosen resolution and export a portable file. Both the manifest and tile host need to allow cross-origin browser requests. If a site requires sign-in or blocks browser reads, use a local export. See [URL import and troubleshooting](docs/Import.md#fetch-a-minerva-story-from-a-url).
+
 ## Build or convert directly in the viewer
 
 | In the **Open** menu | What to select |
 | --- | --- |
+| **Fetch from URL** | A public Minerva story, manifest or ZIP URL with browser read access. |
 | **Build from OME-TIFF** | A single-file grayscale OME-TIFF. Review the channel names, colors and calibration. Choose a smaller region under **Region and contrast** for a large slide. |
 | **Minerva Author project** | A saved `.story.json` and the matching original OME-TIFF. Check the channel mapping before converting. |
 | **Minerva folder** | A local published story directory containing `exhibit.json` and the tile folders. |
 | **Minerva or Mosaic ZIP** | An archive containing one published exhibit and its images. |
 
-Use the pencil to update the first waypoint, then pan, zoom and select **+** beside Story to add views. Choose **Export story** to save the result. Browser imports run locally. Raw OME-TIFFs are converted to display tiles.
+Use the pencil to update the first waypoint, then pan, zoom and select **+** beside Story to add views. Choose **Export story** to save the result. Local file imports stay on this computer. URL imports contact the selected servers. Raw OME-TIFFs are converted to display tiles.
 
 Browser TIFF conversion supports single-plane, unsigned 8/16-bit multiplex images. It allows 32 million pixels per plane and 128 million pixels total. Use a pixel region or the Python packager below for larger images. See [import formats and limits](docs/Import.md) for details.
 

@@ -1,4 +1,4 @@
-MOSAIC 1.1  |  Offline multiplex image stories
+MOSAIC 1.2  |  Offline multiplex image stories
 ==============================================
 
 START HERE
@@ -31,6 +31,18 @@ EXPLORE
   capture on a linked local file. Use Open to select the extracted folder
   to give the browser access to the images and enable capture.
 
+MOSAIC STUDIO
+
+* Project shows a preview, image size and layer counts. Change the title,
+  introduction, specimen label or pixel size and click Apply changes.
+* Open reads local files. From URL connects to a published Minerva story.
+* Waypoints lets you move saved views up or down, duplicate the current
+  waypoint, edit a title or remove a view. The first view opens on load.
+* Groups lets you save, rename and switch channel mixes. Renaming updates
+  saved waypoints. Groups used by waypoints and legacy rendered groups
+  cannot be removed. Removing an unused group leaves its layers intact.
+* Export saves a copy. Changes in memory disappear when you close the tab.
+
 MAKE A STORY WITHOUT INSTALLING SOFTWARE
 
 1. Click Open. Choose one of these sources.
@@ -52,8 +64,17 @@ MAKE A STORY WITHOUT INSTALLING SOFTWARE
    Minerva folder or Minerva or Mosaic ZIP
    Select a published folder containing exhibit.json and local image tiles,
    or a ZIP of that folder. Check the import summary, then click Open in
-   Mosaic. Extract ZIPs larger than 256 MB first. Hosted stories require
-   a local copy of the exhibit and tiles. A web address alone will not work.
+   Mosaic. Extract ZIPs larger than 256 MB first.
+
+   Fetch from URL
+   Paste a public HTTPS directory, index.html, exhibit.json or ZIP link.
+   Choose Fetch story and check the tile host. Stream story loads visible
+   tiles while you explore. Make offline copy downloads the selected
+   resolution and coarser levels for every layer. Export the result to
+   save a local file. During streaming, Export > Download for offline use
+   keeps the current edits. ZIP links download the archive immediately.
+   Both servers must allow cross-origin browser access. Use a local folder
+   or ZIP for sites requiring login, redirects or blocked browser access.
 
    Aligned image channels
    Use the instructions in step 2. Selecting a folder grants local read
@@ -146,7 +167,7 @@ this version. Use Minerva Author to publish other compatible inputs first.
 COMPATIBILITY AND VALIDATION
 
 Mosaic is an independent implementation inspired by Minerva Author and
-Minerva Story. It reads local single-image, zero-rotation exhibits. Paths
+Minerva Story. It reads local or hosted single-image, zero-rotation exhibits. Paths
 follow Images[0].Path / Channels[i].Path / level_x_y.jpg, with level zero
 at highest resolution. Local PNG and WebP tiles are also supported.
 Rendered RGB channels and older Groups[].Path composites are shown as
@@ -158,7 +179,7 @@ framing or arrow styling are possible across viewers and aspect ratios.
 
 Stories are flattened into a single waypoint sequence. Narrative is displayed
 as plain text. This version omits masks, custom plots, lenses, audio, multi-
-image layouts, remote tiles and arbitrary scripts. Mosaic-specific JSON
+image layouts and arbitrary scripts. Mosaic-specific JSON
 fields store editable brightness, colors, arrow tails and fit behavior. Round
 tripping those fields through upstream Minerva software is not guaranteed.
 Keep the original export. The viewer reports missing visible tiles in the

@@ -177,7 +177,8 @@ async function buildOME(source,plan,region,limits,title,mpp,progress){
  const d={Title:title,Header:plan.header||'',PixelsPerMicron:mpp>0?1/mpp:0,Images:[{Name:'i0',Path:'images',
   Width:w,Height:h,MaxLevel:levels,TileSize:[512,512]}],Channels:cs,Groups:plan.groups,
   FirstGroup:plan.first,FirstViewport:plan.viewport,Stories:[{Name:title,Waypoints:plan.waypoints||[]}],MosaicRegion:{x,y,w,h}};
- start(d,map);changed=true;say('Story ready. Save waypoints, then export HTML or ZIP.');
+ if(!start(d,map)){$('dlg').close();return}
+ changed=true;say('Story ready. Save waypoints, then export HTML or ZIP.');
 }
 
 function showSetup(source,project){
@@ -281,7 +282,7 @@ function published(d,assets){
  $('importNow').onclick=()=>{try{d.Title=$('importTitle').value.trim()||'Imported story';start(d,map)}catch(e){problem(e)}};
 }
 const jsonPath=/(^|\/)exhibit\.json$/i;
-async function openPublished(entries){
+async function openPublished(entries,signal){
  const exhibits=[...entries.keys()].filter(k=>jsonPath.test(k)&&!k.startsWith('__MACOSX/'));
  check(exhibits.length===1,'Choose one published folder or ZIP with exactly one exhibit.json and its image tiles.');
  const f=entries.get(exhibits[0]),prefix=exhibits[0].slice(0,-12);
@@ -289,11 +290,12 @@ async function openPublished(entries){
  const map=new Map();
  for(const [name,v] of entries)if(name.startsWith(prefix)&&tileName.test(name))map.set(name.slice(prefix.length),v);
  const d=JSON.parse((await f.text()).replace(/^\uFEFF/,''));
- published(d,map);
+ if(!signal?.aborted)published(d,map);
 }
-async function readZip(file){
+async function readZip(file,signal){
  check(file.size<=256e6,'For ZIPs above 256 MB, extract the folder first and choose Minerva folder.');
  const bytes=new Uint8Array(await file.arrayBuffer());
+ if(signal?.aborted)return;
  let count=0,expanded=0;
  const accepted=new Set();
  const data=MosaicCodecs.unzipSync(bytes,{filter:entry=>{
@@ -308,17 +310,9 @@ async function readZip(file){
   const suffix=name.split('.').pop().toLowerCase();
   entries.set(clean(name),new Blob([b],{type:jsonPath.test(name)?'application/json':'image/'+(suffix==='jpg'?'jpeg':suffix)}));
  }
- await openPublished(entries);
+ await openPublished(entries,signal);
 }
-$('open').onclick=()=>{
- if(changed&&!confirm('Open a new story and discard unexported edits?'))return;
- modal('Open or create a story',
-  option('pickOME','layers','Build from OME-TIFF','Choose markers, colors, pixel size and an optional region.')+
-  option('pickAuthor','book','Minerva Author project','Pair a .story.json file with its original OME-TIFF.')+
-  option('pick','folder','Minerva folder','Open a published exhibit or an extracted Mosaic package.')+
-  option('pickZip','export','Minerva or Mosaic ZIP','Convert an archive containing exhibit.json and tiles.')+
-  option('pickImages','image','Aligned image channels','Choose grayscale PNG, JPEG or WebP planes, or one RGB image.')+
-  '<small>Processing stays on this computer. No upload is required.</small>');
+function bindSources(){
  $('pick').onclick=()=>$('folder').click();
  $('pickImages').onclick=()=>$('images').click();
  $('pickOME').onclick=()=>$('tiff').click();

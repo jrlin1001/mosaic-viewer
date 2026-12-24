@@ -1,6 +1,23 @@
 # Building and converting Mosaic stories
 
-Use **Open** in the downloaded viewer. The three import workflows below create an editable story. Click **Export story** to save your changes. A single HTML includes the viewer and its image data. For a tiled ZIP, extract it and open `index.html`.
+Use **Open** in the downloaded viewer. The import workflows below create an editable story. Click **Export story** to save your changes. A single HTML includes the viewer and its image data. For a tiled ZIP, extract it and open `index.html`.
+
+## Fetch a Minerva story from a URL
+
+1. Choose **From URL** in the toolbar or **Studio → From URL**. Paste a public HTTPS address and select **Fetch story**.
+2. For a directory or an HTML page, Mosaic looks for the conventional sibling `exhibit.json`. A direct JSON URL works for custom manifest filenames. Page fragments are ignored. A same-origin `?exhibit=` parameter can identify a different manifest. A ZIP link downloads the archive for local import.
+3. Check the story title, tile host, dimensions and file count. A tile server on a different origin is identified before Mosaic requests its images. No remote page scripts are run.
+4. **Stream story** downloads visible tiles as you navigate. A failed request appears in the footer. Use the retry icon after connectivity returns. Saving the settings JSON alone does not save pixels.
+5. **Make offline copy** fetches all layers from the selected resolution through the coarsest level. The displayed file count includes every layer. Large stories can use a lower resolution. Pixel calibration is rescaled, and positions retain the same relative coordinates. Missing or unreadable tiles stop the download. Canceling leaves the previous project open.
+6. After downloading, use **Export story** to write HTML or ZIP. During streaming, use **Export → Download for offline use** to bring your edits into the offline copy. Review your rights to share the imagery and check hidden layers and metadata.
+
+### Host requirements
+
+Use the final public URL. Sign-in, redirects and private cookies are unsupported. Mosaic sends credential-free browser requests with no referrer. Both the manifest and tiles must be readable by the browser. Local HTML files often have an opaque origin. A public static host can allow unauthenticated cross-origin reads using the appropriate CORS response headers. A successful visit to the original website does not guarantee access from a downloaded HTML file.
+
+The client accepts an image directory relative to the manifest or an absolute HTTPS directory, relative layer folders, and level_x_y tile names. JPEG is the default. PNG or WebP need the corresponding Format in the layer or image. Directory query parameters are unsupported. For local testing only, HTTP on localhost or 127.0.0.1 is also accepted. If access is blocked, use an authorized local folder or ZIP. Do not paste passwords or access tokens.
+
+Offline downloads are limited to fewer than 65,000 tiles and less than 700 MB. HTML export requires less than 100 MB of tiles. Use a lower resolution if a transfer exceeds the limit. ZIP URL import uses the archive limits below.
 
 ## OME-TIFF
 
@@ -36,4 +53,4 @@ Direct browser ZIP input is limited to 256 MB compressed, 300 MB of selected dec
 
 ## Fidelity and privacy
 
-The supported layout has one image at zero rotation. Multiple stories play as a single sequence. Display text is plain. Masks, plots, lens effects, audio, external URLs and custom scripts are outside this conversion. Keep the original files. Review all text, names, metadata and hidden channels before distribution. Exporting an existing published exhibit can retain additional manifest fields.
+The supported layout has one image at zero rotation. Multiple stories play as a single sequence. Display text is plain. Masks, plots, lens effects, audio, externally linked plots and custom scripts are outside this conversion. Keep the original files. Review all text, names, metadata and hidden channels before distribution. Exporting an existing published exhibit can retain additional manifest fields.
