@@ -7,18 +7,32 @@ Mosaic is an offline viewer and story editor for multiplex tissue imaging. Explo
 1. Download the repository ZIP and extract it, or clone this repository.
 2. Open **index.html** in a desktop browser. Keep the **images** directory beside it.
 3. Step through the five waypoints with the arrow keys. Choose **H&E** in the Channels menu to compare histology with the current fluorescence view.
-4. Click **Open** to load a published Minerva directory or aligned grayscale images. Use **+** beside Channels to save a mix and **+** beside Story to save a waypoint.
+4. Click **Open** to build from an OME-TIFF, convert a Minerva project, import a published folder or ZIP, or combine aligned grayscale images. Use **+** beside Channels to save a mix and **+** beside Story to save a waypoint.
 5. Use **Export story** before closing. To embed every tile, first open the data folder through the file picker. The browser can then read the local images for export.
 
 The demonstration includes Hoechst, Pan-CK, CD45, CD31, CD3e, CD20, Ki67 and alpha-SMA, with a registered H&E view. It uses a cropped display pyramid from the [Minerva Story colorectal example](https://github.com/labsyspharm/minerva-story/tree/d29eaaf708bed4ee7dbefd9b96546409583b8d9b/data/images/P37_S29-CRC01). Its scale is in pixels.
 
-## Build a story
+## Build or convert directly in the viewer
+
+| In the **Open** menu | What to select |
+| --- | --- |
+| **Build from OME-TIFF** | A single-file grayscale OME-TIFF. Review the channel names, colors and calibration. Choose a smaller region under **Region and contrast** for a large slide. |
+| **Minerva Author project** | A saved `.story.json` and the matching original OME-TIFF. Check the channel mapping before converting. |
+| **Minerva folder** | A local published story directory containing `exhibit.json` and the tile folders. |
+| **Minerva or Mosaic ZIP** | An archive containing one published exhibit and its images. |
+
+Use the pencil to update the first waypoint, then pan, zoom and select **+** beside Story to add views. Choose **Export story** to save the result. Browser imports run locally. Raw OME-TIFFs are converted to display tiles.
+
+Browser TIFF conversion supports single-plane, unsigned 8/16-bit multiplex images. It allows 32 million pixels per plane and 128 million pixels total. Use a pixel region or the Python packager below for larger images. See [import formats and limits](docs/Import.md) for details.
+
+## Command-line packaging
 
 Run these commands from the repository root with Python 3.10 or newer. Packaging a published Minerva folder uses only the standard library.
 
 ```sh
 python tools/mosaic.py . Mosaic.html
 python tools/mosaic.py path/to/published-story story.zip
+python tools/mosaic.py published.zip story.html
 ```
 
 To convert a grayscale CYX or YX OME-TIFF, install the optional dependencies first. Channel numbers start at 1.
@@ -26,6 +40,8 @@ To convert a grayscale CYX or YX OME-TIFF, install the optional dependencies fir
 ```sh
 python -m pip install -r tools/requirements.txt
 python tools/mosaic.py slide.ome.tif slide.zip --select 1,3,7,12 --names Hoechst,Pan-CK,CD45,CD31
+python tools/mosaic.py slide.ome.tif project.zip --story project.story.json
+python tools/mosaic.py slide.ome.tif region.html --region 1000 2000 2048 1536
 ```
 
 Use a new output filename each time. For detailed instructions, see the [user guide](docs/User-Guide.txt).

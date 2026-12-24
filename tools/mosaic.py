@@ -10,6 +10,8 @@ import tempfile
 import xml.etree.ElementTree as ET
 import zipfile
 
+from minerva import read_project, unpack_published
+
 TILE = 512
 PALETTE = ['8285ff', '16efc5', 'ff4285', 'ffd045', '52dafa', 'ffa52d', 'ff5248', 'c668ff']
 
@@ -67,6 +69,10 @@ def encode(data):
 
 def package(d, folder, output):
     template = Path(__file__).with_name('viewer.html').read_text(encoding='utf-8')
+    for marker, name in [('/*__CODECS__*/', 'codecs.js'), ('/*__IMPORTS__*/', 'imports.js')]:
+        code = Path(__file__).with_name(name).read_text(encoding='utf-8')
+        check('</script' not in code.lower(), 'Unexpected closing script tag in ' + name)
+        template = template.replace(marker, code)
     files = collect(d, folder)
     ext = output.suffix.lower()
     d['MosaicExtensions'] = {k: f.suffix[1:] for k, (_, f) in files.items() if f.suffix != '.jpg'}
@@ -110,14 +116,14 @@ def metadata(tf, count):
     return names, mpp
 
 
-def create_tiles(plane, folder, levels, limits):
+def create_tiles(plane, folder, levels, limits, window=None):
     import numpy as np
     from PIL import Image
     folder.mkdir(parents=True)
     h, w = plane.shape
     stride = max(1, int(math.sqrt(w*h/1_000_000)))
     sample = plane[::stride, ::stride]
-    lo, hi = np.percentile(sample, limits)
+    lo, hi = window or np.percentile(sample, limits)
     if hi <= lo:
         hi = float(plane.max())
     if hi <= lo:
@@ -163,35 +169,55 @@ def convert(args, folder):
             check(len(labels) == len(select) and all(labels), 'Provide one name per selected channel.')
         else:
             labels = [names[i] for i in select]
-        check(len(set(labels)) == len(labels), 'Duplicate names. Assign unique names with --names.')
+        check(getattr(args, 'story', None) or len(set(labels)) == len(labels), 'Duplicate names. Assign unique names with --names.')
+        jobs = [(i, label, None) for i, label in zip(select, labels)]
+        extra = {}
+        if getattr(args, 'story', None):
+            jobs, extra = read_project(args.story, n, 2**(8*series.dtype.itemsize)-1, args.input)
+            if 'PixelsPerMicron' in extra:
+                mpp = 1 / extra['PixelsPerMicron']
+        x, y, rw, rh = getattr(args, 'region', None) or (0, 0, w, h)
+        check(x >= 0 and y >= 0 and rw > 0 and rh > 0 and x+rw <= w and y+rh <= h,
+              'Region must be inside the TIFF.')
+        original = h, w
+        h, w = rh, rw
         levels = max(0, math.ceil(math.log2(max(w, h)/TILE)))
         channels, groups = [], []
-        for i, label in zip(select, labels):
+        for j, (i, label, fixed) in enumerate(jobs):
             print(f'Channel {i+1}: {label}', flush=True)
             page = series.pages[i]
-            check(page is not None and page.shape == (h, w) and page.keyframe.photometric == 1,
+            check(page is not None and page.shape == original and page.keyframe.photometric == 1,
                   'Expected a complete MINISBLACK grayscale page for each channel.')
-            dest = f'c{i+1}'
+            dest = f'c{j+1}' if extra else f'c{i+1}'
             plane = page.asarray(out='memmap', maxworkers=2)
-            window = create_tiles(plane, folder/'images'/dest, levels, args.percentiles)
+            window = create_tiles(plane[y:y+h, x:x+w], folder/'images'/dest, levels, args.percentiles, fixed)
             del plane
-            channels.append(dict(Name=label, Path=dest, Rendered=False, DisplayWindow=window))
+            channels.append(dict(Name=label, Path=dest, Rendered=False, DisplayWindow=window, SourceChannel=i+1))
         for k in range(0, len(labels), 4):
             group = labels[k:k+4]
             groups.append(dict(Name=f'Panel {k//4+1}', Channels=group, Colors=PALETTE[:len(group)]))
         if args.mpp is not None:
             mpp = args.mpp
-        return dict(Title=args.title or 'Multiplex image', Images=[dict(Name='i0', Path='images',
+        result = dict(Title='Multiplex image', Images=[dict(Name='i0', Path='images',
                     Width=w, Height=h, MaxLevel=levels, TileSize=[TILE, TILE])], Channels=channels,
-                    Groups=groups, PixelsPerMicron=1/mpp if mpp else 0,
+                    Groups=groups,
                     Header='Display tiles derived from an 8/16-bit image. Intensities are windowed per channel.')
+        result.update(extra)
+        result['PixelsPerMicron'] = 1/mpp if mpp else 0
+        if args.title:
+            result['Title'] = args.title
+        result['MosaicRegion'] = dict(x=x, y=y, w=w, h=h)
+        return result
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('input', type=Path, help='Published Minerva folder, exhibit.json, or grayscale CYX OME-TIFF')
+    parser.add_argument('input', type=Path, help='Published Minerva folder, ZIP, exhibit.json, or grayscale CYX OME-TIFF')
     parser.add_argument('output', type=Path, help='New .html or .zip file')
     parser.add_argument('--title')
+    parser.add_argument('--story', type=Path, help='Minerva Author .story.json matching the input TIFF')
+    parser.add_argument('--region', type=int, nargs=4, metavar=('X', 'Y', 'WIDTH', 'HEIGHT'),
+                        help='Crop in full-resolution pixels before building the display pyramid')
     parser.add_argument('--select', help='TIFF channels, 1-based, comma separated')
     parser.add_argument('--names', help='Comma-separated TIFF channel names in selected order')
     parser.add_argument('--mpp', type=float, help='Override µm/pixel. Zero disables physical scale.')
@@ -203,14 +229,19 @@ def main():
         check(not args.output.exists(), 'Output exists. Choose a new name.')
         check(args.mpp is None or (math.isfinite(args.mpp) and args.mpp >= 0), 'Invalid pixel size.')
         check(0 <= args.percentiles[0] < args.percentiles[1] <= 100, 'Invalid percentiles.')
+        check(not args.story or not (args.select or args.names or args.region),
+              'Minerva projects define their own channels and full-image coordinates.')
         with tempfile.TemporaryDirectory(dir=args.temp) as temp:
             root = Path(temp)
             if args.input.suffix.lower() in ('.tif', '.tiff') and args.input.is_file():
                 d = convert(args, root)
             else:
-                check(not args.select and not args.names, 'Channel selection applies only to TIFF files.')
+                check(not any((args.select, args.names, args.story, args.region)), 'These options require a TIFF input.')
                 f = args.input/'exhibit.json' if args.input.is_dir() else args.input
+                if f.suffix.lower() == '.zip':
+                    f = unpack_published(f, root)
                 d = json.loads(f.read_text(encoding='utf-8-sig'))
+                check('groups' not in d or 'Images' in d, 'Use the TIFF as input and add --story project.story.json.')
                 root = f.parent
                 if args.title:
                     d['Title'] = args.title
@@ -218,7 +249,7 @@ def main():
                     d['PixelsPerMicron'] = 1/args.mpp if args.mpp else 0
             package(d, root, args.output)
         print('Saved', args.output)
-    except (OSError, ValueError, KeyError, ImportError, TypeError) as e:
+    except (OSError, ValueError, KeyError, ImportError, TypeError, zipfile.BadZipFile, ET.ParseError) as e:
         sys.exit(f'Could not package: {e}')
 
 

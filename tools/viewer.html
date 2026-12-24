@@ -57,6 +57,20 @@ dialog label{display:block;color:#dcdcea;margin:14px 0;font-size:13px}.option{wi
 @media (max-height:760px){section{padding:13px 18px}.channel{min-height:38px}header{height:56px}.nav{margin-top:12px}h3{margin:9px 0 6px;font-size:20px}}
 @media(max-width:920px){#status,header .pipe{display:none}header{padding:0 12px;gap:8px}.brand span{display:none}}
 @media(max-width:760px){main{flex-direction:column}aside{width:100%;height:43%;border-left:0;border-top:1px solid var(--line)}header{height:54px}header button{padding:8px}header button span,#coords{display:none}#title{max-width:unset;flex:1}.bar{padding:2px;gap:1px}#utils{right:8px;top:8px}#tools{left:8px;top:8px}#zoom{left:8px;bottom:8px}.bar .icon{width:30px;height:30px}footer{height:26px;font-size:11px;padding:0 8px;gap:8px}section{padding:12px 16px}#scale{bottom:9px;right:9px}#notice{bottom:53px}#compact{display:inline-flex}}
+#planes{max-height:27vh;overflow:auto;margin-top:8px}
+.plane{display:grid;grid-template-columns:20px 24px 1fr 26px;align-items:center;gap:6px;margin:4px 0}
+.plane input[type=text]{padding:6px;margin:0}
+.plane input[type=color]{width:21px;height:21px;margin:0}
+.plane input[type=checkbox]:not(:checked)~input{opacity:.55}
+#allPlanes,#noPlanes{font-size:12px;padding:4px 9px}
+.numbers{display:grid;grid-template-columns:repeat(3,1fr);gap:0 10px}
+.numbers label{margin:0}
+#content progress{width:100%;margin-bottom:10px}
+#content input[type=file]{font-size:13px}
+#content input[type=file]::file-selector-button{background:#353448;border:1px solid #57586b;border-radius:6px;color:white;padding:8px;margin-right:10px}
+#warnings{font-size:13px;color:#ffda8d}
+#sizeSummary{text-align:right}
+#content .row label{margin:0}
 </style></head>
 <body>
 <header>
@@ -64,7 +78,7 @@ dialog label{display:block;color:#dcdcea;margin:14px 0;font-size:13px}.option{wi
 <div class="pipe"></div><div class="clip" id="title"></div><div class="grow"></div>
 <div id="status" class="row">Offline</div>
 <button id="help" class="icon" data-i="info" title="About this image and controls"></button>
-<button id="open" data-i="folder" title="Open images or a Minerva story"><span>Open</span></button>
+<button id="open" data-i="folder" title="Build from OME-TIFF or import a Minerva story"><span>Open</span></button>
 <button id="export" data-i="export" class="primary" title="Export story"><span>Export story</span></button>
 </header>
 <main><div id="field">
@@ -114,7 +128,10 @@ dialog label{display:block;color:#dcdcea;margin:14px 0;font-size:13px}.option{wi
 </aside>
 </main>
 <dialog id="dlg"><div class="row spread"><h2 id="dlgTitle"></h2><button class="icon" id="close" data-i="close" title="Close dialog"></button></div><div id="content"></div><p id="error" role="alert"></p></dialog>
+<input id="tiff" type="file" accept=".tif,.tiff" hidden>
+<input id="archive" type="file" accept=".zip" hidden>
 <input id="folder" type="file" webkitdirectory multiple hidden><input id="images" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
+<script>/*__CODECS__*/</script>
 <script id="payload" type="application/json">__PAYLOAD__</script>
 <script>
 'use strict';
@@ -162,7 +179,7 @@ const canvas=$('view'),ctx=canvas.getContext('2d',{alpha:false}),scratch=documen
 function parse(exhibit){
  const d=clone(exhibit), image=d.Images?.[0];
  requireThat(d.Images?.length===1,'Choose a single-image Minerva exhibit. Multi-image layouts are unsupported.');
- requireThat(!Number(d.Rotation),'Rotated exhibits require re-export at 0° in Minerva Author.');
+ requireThat(Number(d.Rotation||0)===0,'Rotated exhibits require re-export at 0° in Minerva Author.');
  const {Width:w,Height:h,MaxLevel:m=0,TileSize:t=[1024,1024]}=image;
  const [u,v]=Array.isArray(t)?t:[t,t];
  requireThat([w,h,u,v].every(a=>Number.isSafeInteger(a)&&a>0)&&Number.isInteger(m)&&m>=0&&m<32,'Invalid image dimensions or pyramid levels.');
@@ -190,7 +207,8 @@ function parse(exhibit){
   if(!wp.Group)wp.Group=gs[0].Name;
   requireThat(sets.some(g=>g.name===wp.Group),'Unknown waypoint group '+wp.Group);
   requireThat(!wp.Pan||[wp.Pan[0],wp.Pan[1]].every(Number.isFinite),'Invalid waypoint position.');
-  requireThat((wp.Arrows||[]).every(a=>Array.isArray(a.Point))&&Array.isArray(wp.Overlays||[]),'Invalid annotations.');
+  requireThat((wp.Arrows||[]).every(a=>Array.isArray(a.Point)&&a.Point.length===2&&a.Point.every(Number.isFinite))
+    &&(wp.Overlays||[]).every(o=>[o.x,o.y,o.width,o.height].every(Number.isFinite)),'Invalid annotations.');
   if(wp.MosaicLayers)requireThat(Array.isArray(wp.MosaicLayers)&&wp.MosaicLayers.length===cc.length,'Invalid channel settings.');
  }
  return {d,image,w,h,u,v,m,cc,sets,wps};
@@ -428,25 +446,11 @@ $('list').onclick=()=>{
  })
 };
 $('help').onclick=()=>{
- modal('About this image','<div id="helptext"><p id="about"></p><p class="muted" id="credit"></p><h3>Explore</h3><p>Drag to pan, scroll to zoom, or press 0 to fit. Use ← and → for waypoints. Change a channel color by clicking its swatch. The slider changes brightness.</p><h3>Author</h3><p>Drag a box (R) or an arrow (A) from tail to tip. Use the pencil to update a waypoint or + to add one. The + beside Channels saves a new group from visible channels. Export before closing. Changes are held in memory.</p><p class="muted">Mosaic 1.0 • Independent offline viewer for display images. Single-image stories only. Masks, linked plots, lenses, audio and rich formatting are omitted. Brightness is for visualization only.</p></div>');
+ modal('About this image','<div id="helptext"><p id="about"></p><p class="muted" id="credit"></p><h3>Explore</h3><p>Drag to pan, scroll to zoom, or press 0 to fit. Use ← and → for waypoints. Change a channel color by clicking its swatch. The slider changes brightness.</p><h3>Author</h3><p>Drag a box (R) or an arrow (A) from tail to tip. Use Open to build from OME-TIFF or convert a Minerva story. Use the pencil to update a waypoint or + to add one. The + beside Channels saves a new group from visible channels. Export before closing. Changes are held in memory.</p><p class="muted">Mosaic 1.1 • Independent offline viewer for display images. Single-image stories only. Masks, linked plots, lenses, audio and rich formatting are omitted. Brightness is for visualization only.</p></div>');
  put('about',plain(ex.Header)||im.Description||ex.Title);put('credit',ex.Credit||'')
 };
 function option(id,k,title,sub){return '<button class="option" id="'+id+'">'+icon(k)+'<span>'+title+'<small>'+sub+'</small></span></button>'}
-$('open').onclick=()=>{
- if(changed&&!confirm('Open a new story and discard unexported edits?'))return;
- modal('Open local data',option('pick','folder','Minerva story folder','Select a published folder with exhibit.json and image tiles, or an extracted Mosaic package.')+option('pickImages','image','Aligned image channels','Select matching grayscale PNG, JPEG or WebP files together, or one RGB image.')+'<p class="muted">Files stay on this computer. Publish .story.json projects in Minerva Author first. Use the Mosaic toolkit’s Python converter for OME-TIFF.</p>');
- $('pick').onclick=()=>$('folder').click();$('pickImages').onclick=()=>$('images').click()
-};
-$('folder').onchange=async e=>{
- try{
-  const f=[...e.target.files];e.target.value='';
-  const exhibits=f.filter(a=>a.name==='exhibit.json');requireThat(exhibits.length===1,'Select one folder containing exactly one exhibit.json.');
-  const base=exhibits[0].webkitRelativePath.slice(0,-12);
-  const d=JSON.parse(await exhibits[0].text()),map=new Map();
-  for(let a of f)if(a.webkitRelativePath.startsWith(base)&&/\/\d+_\d+_\d+\.(jpe?g|png|webp)$/i.test(a.webkitRelativePath))map.set(a.webkitRelativePath.slice(base.length),a);
-  start(d,map)
- }catch(e){problem(e)}
-};
+/*__IMPORTS__*/
 $('images').onchange=async e=>{
  try{
   const fs=[...e.target.files];e.target.value='';if(!fs.length)return;

@@ -21,3 +21,5 @@ exports/
 *.story.json
 /*.html
 !/index.html
+
+node_modules/

@@ -1,4 +1,4 @@
-MOSAIC 1.0  |  Offline multiplex image stories
+MOSAIC 1.1  |  Offline multiplex image stories
 ==============================================
 
 START HERE
@@ -33,12 +33,33 @@ EXPLORE
 
 MAKE A STORY WITHOUT INSTALLING SOFTWARE
 
-1. Click Open. Choose a published Minerva folder containing exhibit.json
-   and its tile folders, or choose aligned image channels. For a Minerva
-   Author project ending in .story.json, first use Publish in Author.
-   On Windows, choose the folder itself when prompted. Selecting a local
-   folder grants this page read access. There is no upload to a server.
-2. For a new field, select all aligned grayscale PNG, JPEG or WebP planes
+1. Click Open. Choose one of these sources.
+
+   Build from OME-TIFF
+   Pick a single OME-TIFF. Review pixel size and select channels. Edit
+   marker names or color dots as needed. Region and contrast lets you enter
+   X, Y, width and height in full-resolution pixels and set the lower and
+   upper intensity percentiles. Click Create story. Use up to 32 million
+   pixels per plane and 128 million across all selected planes. For larger
+   slides, select a region or use the command line below.
+
+   Minerva Author project
+   Pick the saved .story.json and original OME-TIFF. Review the channel
+   indices and make sure the source matches the project. Click Convert
+   story. Mosaic preserves the project coordinate system and uses the
+   saved display windows. The JSON alone contains no image data.
+
+   Minerva folder or Minerva or Mosaic ZIP
+   Select a published folder containing exhibit.json and local image tiles,
+   or a ZIP of that folder. Check the import summary, then click Open in
+   Mosaic. Extract ZIPs larger than 256 MB first. Hosted stories require
+   a local copy of the exhibit and tiles. A web address alone will not work.
+
+   Aligned image channels
+   Use the instructions in step 2. Selecting a folder grants local read
+   access. Processing does not upload any data to a server.
+
+2. For aligned image channels, select all aligned grayscale PNG, JPEG or WebP planes
    at once. Each filename becomes a channel label. Give each a unique name.
    A single input file is treated as rendered RGB. These browser imports are
    intended for small 8-bit fields, up to 100 million total pixels across
@@ -65,7 +86,7 @@ DISTRIBUTE
 * When viewing index.html directly, the browser loads tiles on demand.
   Save linked HTML produces a new viewer referencing the same images.
   Keep it beside index.html. To make a fresh ZIP or a single HTML, use
-  Open > Minerva story folder and select the entire extracted folder first.
+  Open > Minerva folder and select the entire extracted folder first.
   For a large story, save the updated exhibit.json into a copy of the
   tile folder and run the command below. HTML contains its own settings.
   Editing only the separate JSON does not change a previously built HTML.
@@ -92,9 +113,16 @@ normally requires an internet connection on the authoring machine.
 
   python -m pip install -r requirements.txt
   python mosaic.py slide.ome.tif slide.zip --title "CyCIF example"
+  python mosaic.py slide.ome.tif region.zip --region 1000 2000 2048 1536
+  python mosaic.py slide.ome.tif converted.zip --story example.story.json
+  python mosaic.py published.zip converted.html
   python mosaic.py slide.ome.tif roi.zip --select 1,3,7,12 --names Hoechst,Pan-CK,CD45,CD31
 
-Channel indices start at 1. Confirm the order in your acquisition metadata.
+The --region arguments are X, Y, width and height. Use --story with the
+full matching slide. It uses saved channels and windows and cannot be
+combined with --names, --select or --region.
+
+Channel indices for --select start at 1. Confirm the order in your acquisition metadata.
 Use --mpp 0.5 for a known 0.5 µm pixel or --mpp 0 to force a pixel bar.
 Without an override, the command reads matching X and Y OME pixel sizes
 in µm, nm or mm. Check calibration on the exported image.
@@ -143,8 +171,8 @@ To rebuild the included sample from the tools directory, use
   python -m unittest -v
 
 Tested with offline headless Chromium on Linux, including HTML and ZIP
-round trips, folder reopening, PNG channels and a small compressed tiled
-16-bit OME-TIFF with odd dimensions. Windows, macOS, Safari and Firefox
+round trips, folder and ZIP import, PNG channels, a Minerva project fixture,
+8-bit LZW, 16-bit uncompressed and Deflate BigTIFF test images. Windows, macOS, Safari and Firefox
 were not separately tested.
 
 CREDITS

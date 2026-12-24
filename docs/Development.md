@@ -5,6 +5,11 @@
 | Path | Purpose |
 | --- | --- |
 | `tools/viewer.html` | Editable HTML, CSS and JavaScript template |
+| `tools/imports.js` | Offline OME inspection, channel selection, tile generation and Minerva migration |
+| `tools/minerva.py` | Project mapping and published archive extraction for the CLI |
+| `tools/codecs.js` | Generated TIFF and ZIP decoders with upstream notices |
+| `tools/browser_smoke.py` | Optional offline Chromium integration tests |
+| `tools/test_imports.py` | Conversion tests and synthetic fixtures |
 | `tools/mosaic.py` | Command-line packager and optional TIFF converter |
 | `tools/test_mosaic.py` | Regression tests for packaging, paths and TIFF conversion |
 | `tools/requirements.txt` | Optional imaging libraries |
@@ -15,7 +20,7 @@
 
 ## Data model
 
-The template has a single `__PAYLOAD__` placeholder inside a JSON script element. The packager fills it with exhibit metadata and either inline image data or a flag for relative image paths. A linked HTML file still contains its own copy of the exhibit. Rebuild after editing the template or JSON.
+The packager inlines codecs.js and imports.js into viewer.html before filling the `__PAYLOAD__` placeholder inside a JSON script element. The packager fills it with exhibit metadata and either inline image data or a flag for relative image paths. A linked HTML file still contains its own copy of the exhibit. Rebuild after editing the template or JSON.
 
 Level zero contains the highest resolution. Tile paths follow `Images[0].Path/Channels[i].Path/level_x_y.jpg`. Coarser levels halve the image dimensions. The viewer composites the visible tiles of each enabled plane in a canvas. RGB layers retain their source colors. The rendered output is for visual review.
 
@@ -34,7 +39,23 @@ python tools/mosaic.py . build-example.html
 
 To refresh the checked-in viewer after a source change, extract index.html from the new ZIP into the repository root. Inspect its diff. Keep the example tile tree and manifest together. Never substitute local study data in the checked-in example.
 
-## Offline smoke test
+## Offline integration tests
+
+Install the TIFF dependencies, then run the following from the repository root.
+
+```sh
+python -m pip install playwright
+python -m playwright install chromium
+python tools/browser_smoke.py
+```
+
+Set the CHROMIUM environment variable to an existing browser executable to skip the browser download. The tests disable network access, synthesize multi-channel OME images and a Minerva Author project, then check crop dimensions, calibration, markers, annotations and both export paths.
+
+## Updating the offline decoders
+
+Only maintainers rebuilding the decoder bundle need Node.js and npm. Run `npm ci` followed by `npm run codecs` and rebuild the example with the Python packager. The build bundles the GeoTIFF.js Blob reader and fflate ZIP reader. It excludes remote adapters and unsupported compression modules. License notices are embedded in the generated script and copied into every HTML export.
+
+## Manual offline smoke test
 
 1. Disable the network. Open the generated HTML, then the extracted ZIP in a second tab.
 2. Check all five waypoints, including H&E. Verify there are no missing-tile messages.
