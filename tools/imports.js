@@ -258,7 +258,8 @@ async function loadSource(file,jsonFile){
   if(pending.isConnected&&$('dlg').open)showSetup(source,project);
  }catch(e){if(pending.isConnected&&$('dlg').open)problem(e)}
 }
-function published(d,assets){
+function published(d,assets,hash){
+ const opening=hash?minervaOpening(d,hash):null;
  const p=parse(d),dirs=new Set(p.cc.map(c=>c.p)),map=new Map(),keys=new Set();
  for(const [name,blob] of assets){
   const dir=name.slice(0,name.lastIndexOf('/'));
@@ -272,17 +273,18 @@ function published(d,assets){
  check(map.size,'No matching image tiles. Select the complete local exhibit with its tile folders.');
  const parts=[p.cc.length+' layers',p.sets.length+' groups',p.wps.length+' waypoints'];
  let warnings=[];
+ if(opening)warnings.push(openingSummary(opening,p));
  if(map.size!==expected)warnings.push('Found '+map.size+' tiles for '+expected+' expected positions. Sparse or incomplete levels may show blank regions.');
  if(d.Masks?.length||p.wps.some(w=>w.Lensing||Object.keys(w).some(k=>k.startsWith('Vis'))))warnings.push('Masks, lenses and plots are omitted.');
  if(d.Stories?.length>1)warnings.push('Stories will play as one sequence.');
  modal('Import Minerva story','<label>Story title<input type="text" id="importTitle"></label><p id="importCount"></p><p class="muted" id="importDetails"></p><p id="warnings"></p><button class="primary" id="importNow">Open in Mosaic</button>');
- $('importTitle').value=d.Title||d.Stories?.[0]?.Name||p.image.Description||'Imported story';
+ $('importTitle').value=d.Title||d.Name||d.Stories?.[0]?.Name||p.image.Description||'Imported story';
  put('importCount',parts.join(' · ')+'\n'+p.w+' × '+p.h+' px');
  put('importDetails',p.sets.map(g=>g.name).join(' · ')+'\n\nEdit the story, then export as HTML or ZIP.');put('warnings',warnings.join('\n'));
- $('importNow').onclick=()=>{try{d.Title=$('importTitle').value.trim()||'Imported story';start(d,map)}catch(e){problem(e)}};
+ $('importNow').onclick=()=>{try{d.Title=$('importTitle').value.trim()||'Imported story';start(d,map,false,null,false,opening)}catch(e){problem(e)}};
 }
 const jsonPath=/(^|\/)exhibit\.json$/i;
-async function openPublished(entries,signal){
+async function openPublished(entries,signal,hash){
  const exhibits=[...entries.keys()].filter(k=>jsonPath.test(k)&&!k.startsWith('__MACOSX/'));
  check(exhibits.length===1,'Choose one published folder or ZIP with exactly one exhibit.json and its image tiles.');
  const f=entries.get(exhibits[0]),prefix=exhibits[0].slice(0,-12);
@@ -290,9 +292,9 @@ async function openPublished(entries,signal){
  const map=new Map();
  for(const [name,v] of entries)if(name.startsWith(prefix)&&tileName.test(name))map.set(name.slice(prefix.length),v);
  const d=JSON.parse((await f.text()).replace(/^\uFEFF/,''));
- if(!signal?.aborted)published(d,map);
+ if(!signal?.aborted)published(d,map,hash);
 }
-async function readZip(file,signal){
+async function readZip(file,signal,hash){
  check(file.size<=256e6,'For ZIPs above 256 MB, extract the folder first and choose Minerva folder.');
  const bytes=new Uint8Array(await file.arrayBuffer());
  if(signal?.aborted)return;
@@ -310,7 +312,7 @@ async function readZip(file,signal){
   const suffix=name.split('.').pop().toLowerCase();
   entries.set(clean(name),new Blob([b],{type:jsonPath.test(name)?'application/json':'image/'+(suffix==='jpg'?'jpeg':suffix)}));
  }
- await openPublished(entries,signal);
+ await openPublished(entries,signal,hash);
 }
 function bindSources(){
  $('pick').onclick=()=>$('folder').click();

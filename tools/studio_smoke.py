@@ -81,8 +81,8 @@ def run(pw,base,tmp):
     assert p.evaluate("steps[0].Group==='New context' && steps[1].Group==='New context'")
     p.click('#close')
     print('Project settings, duplicate, reorder and group references passed',flush=True)
-    inspect(base+'/open/index.html#s=1&w=2')
-    assert len(REQUESTS)==1 and REQUESTS[0][0]=='/open/exhibit.json'
+    inspect(base+'/open/index.html#s=1&w=0')
+    assert [r[0] for r in REQUESTS]==['/open/index.html','/open/exhibit.json']
     p.click('#streamStory');ready()
     assert p.inner_text('#status')=='Streaming'
     assert all('/c4/' not in url for url,*_ in REQUESTS)
@@ -100,17 +100,17 @@ def run(pw,base,tmp):
     p.context.set_offline(True)
     p.goto(html.as_uri());ready()
     assert p.evaluate('[width,height,ex.PixelsPerMicron,steps.length]')==[960,720,1,5]
-    assert p.inner_text('#title')=='Offline review'
+    assert p.inner_text('#title')=='Offline review' and p.evaluate('index')==1
     p.click('#next');ready()
     assert len(REQUESTS)==before
     print('CORS streaming, embedded offline copy and scale passed',flush=True)
     p.context.set_offline(False)
-    inspect(base+'/open/sample.zip','#importNow')
+    inspect(base+'/open/sample.zip#s=1#w=2#g=0','#importNow')
     p.click('#importNow');ready()
-    assert p.evaluate('files.size')==153
-    inspect(base+'/open/exhibit.json')
+    assert p.evaluate('[files.size,index,group]')==[153,2,0]
+    inspect(base+'/open/exhibit.json#s=1#w=3#g=1')
     p.click('#offlineStory');p.click('#downloadTiles');ready()
-    assert p.evaluate('files.size')==153 and p.inner_text('#status')=='Offline'
+    assert p.evaluate('[files.size,index,group]')==[153,3,1] and p.inner_text('#status')=='Offline'
     inspect(base+'/broken/')
     p.click('#offlineStory');p.click('#downloadTiles')
     p.wait_for_selector('#error:visible')

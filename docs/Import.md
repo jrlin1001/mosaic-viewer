@@ -5,11 +5,31 @@ Use **Open** in the downloaded viewer. The import workflows below create an edit
 ## Fetch a Minerva story from a URL
 
 1. Choose **From URL** in the toolbar or **Studio → From URL**. Paste a public HTTPS address and select **Fetch story**.
-2. For a directory or an HTML page, Mosaic looks for the conventional sibling `exhibit.json`. A direct JSON URL works for custom manifest filenames. Page fragments are ignored. A same-origin `?exhibit=` parameter can identify a different manifest. A ZIP link downloads the archive for local import.
+2. For an HTML link, Mosaic looks for embedded Minerva JSON. Ordinary viewer pages can fall back to a sibling `exhibit.json`. Directories use `exhibit.json`. You can also link to JSON directly or specify a same-origin `?exhibit=` URL. ZIP links download the archive before review.
 3. Check the story title, tile host, dimensions and file count. A tile server on a different origin is identified before Mosaic requests its images. No remote page scripts are run.
 4. **Stream story** downloads visible tiles as you navigate. A failed request appears in the footer. Use the retry icon after connectivity returns. Saving the settings JSON alone does not save pixels.
 5. **Make offline copy** fetches all layers from the selected resolution through the coarsest level. The displayed file count includes every layer. Large stories can use a lower resolution. Pixel calibration is rescaled, and positions retain the same relative coordinates. Missing or unreadable tiles stop the download. Canceling leaves the previous project open.
 6. After downloading, use **Export story** to write HTML or ZIP. During streaming, use **Export → Download for offline use** to bring your edits into the offline copy. Review your rights to share the imagery and check hidden layers and metadata.
+
+### Shared Minerva views
+
+Paste the entire URL. For example, the [PG shared view](https://www.cycif.org/data/liu-lin-2019/PG.html#s=2#w=1#g=0#m=-1#a=-100_-100#v=17.1993_0.2911_0.3772#o=-100_-100_1_1#p=Q) uses `#s=2#w=1#g=0` to select the second story, its second waypoint and the first group. Its `#v=17.1993_0.2911_0.3772` sets the zoom and center. The preview lists the destination before any tiles are requested. The link fragment stays in the browser.
+
+| Parameter | Behavior |
+| --- | --- |
+| `s` | Story 0 opens the introduction. Authored stories start at 1. Empty stories are skipped. |
+| `w` | Waypoint within the selected story, starting at 0. |
+| `g` | Channel group starting at 0, overriding the authored mix for the opening view. |
+| `v` | Zoom, x and y separated by underscores. Centers use image height as one unit. Mosaic constrains zoom to its supported range. |
+| `a`, `o` | Arrow point or rectangle. The Minerva sentinel coordinates −100, −100 leave authored annotations in place. |
+
+Both repeated `#` and `&` separators work. Invalid selections are flagged in the preview. Mask selection, polygons, lenses and linked plots are unsupported. When you revisit a waypoint, its original settings return. To share the linked field, export before navigating away. Keep **Update this waypoint with the current view** and **Open the exported story at this waypoint** selected. Uncheck the former to retain the original view. Mosaic exports combine stories into one sequence, so story numbering can change. The selected opening waypoint is stored separately in the exported file.
+
+### If an HTML page is blocked
+
+For a CyCIF study page, **Use CyCIF source on GitHub** requests the matching public configuration from the labsyspharm/cycif.org repository using the study and figure names. This optional lookup may fail for pages with custom layouts. It excludes the URL query and fragment. Alternatively, leave the full URL in the box and expand **Page blocked?** to select a saved copy of the HTML source or JSON configuration. The original address resolves relative image paths. Check the tile host before streaming. A saved page alone does not include the image tiles.
+
+Mosaic accepts strict JSON inline as an `exhibit` property or assignment, or in a JSON script block. The importer reads text only, with a 16 MB limit. Pages that generate data dynamically or contain several exhibits need a direct JSON URL.
 
 ### Host requirements
 

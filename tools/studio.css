@@ -56,6 +56,10 @@
 #studioPage .pending progress{margin:0}
 #studioPage .pending{margin-top:32px}
 #studioPage .tip{margin:19px 0 0;display:flex;gap:9px;align-items:center;font-size:12px;color:#adaec1}
+#studioPage details{margin:10px 0 15px}
+#studioPage summary{cursor:pointer;color:var(--accent);font-size:13px}
+#studioPage #openingView{overflow-wrap:anywhere;color:#a2e8da}
+#studioPage #localConfig{max-width:100%}
 #studioPage .tip svg{width:16px;color:var(--accent)}
 #studioPage .saveoptions{display:grid;gap:10px;margin:13px 0}
 #studioPage #exportName{margin:4px 0 10px}

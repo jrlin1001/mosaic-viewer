@@ -83,7 +83,7 @@ function catalogRow(chosen,title,subtitle,fn){
 }
 function waypointUI(root){
  root.innerHTML='<div class="row spread"><h3>Waypoints</h3><button id="captureHere" class="primary">'+icon('plus')+'Add view</button></div>'+
- '<p class="muted">Select a saved view to visit it. The first waypoint opens when you share the story.</p>'+
+ '<p class="muted">Select a saved view to visit it. Choose the opening waypoint when you export.</p>'+
  '<div class="catalog" id="catalog"></div><div class="row actions"><button id="editHere">'+icon('pen')+'Edit current</button><button id="duplicate">'+icon('copy')+'Duplicate</button></div>';
  $('captureHere').onclick=()=>edit(true);$('editHere').onclick=()=>edit(false);
  $('duplicate').onclick=()=>{
@@ -147,10 +147,11 @@ function exportUI(root){
  linked?option('html','export','Save linked HTML','Keep this file beside index.html. To embed the tiles, first reopen the extracted folder using Open.'):
  option('html','export','Single HTML','Include all layers and waypoints in one file. Under 100 MB of tiles.')+
  option('zip','folder','ZIP package','Extract and open index.html. Under 700 MB and 65,000 tiles.');
- root.innerHTML='<h3>Export story</h3><label>Story title<input type="text" id="exportName"></label><label><input type="checkbox" id="include" checked> Update this waypoint with the current view</label>'+
+ root.innerHTML='<h3>Export story</h3><label>Story title<input type="text" id="exportName"></label><label><input type="checkbox" id="include" checked> Update this waypoint with the current view</label><label><input type="checkbox" id="openHere"> Open the exported story at this waypoint</label>'+
  '<div class="saveoptions">'+choices+option('json','book','Story settings only','Save exhibit.json without image data.')+'</div>'+
  '<small>Review names, notes and hidden layers before sharing. HTML and ZIP include all channels.</small>';
  $('exportName').value=ex.Title;
+ $('openHere').checked=openAtCurrent;
  if(remote)$('makeCopy').onclick=()=>offlinePanel(remote,manifest($('include').checked),true);
  else $('html').onclick=()=>deliver('html');
  if($('zip'))$('zip').onclick=()=>deliver('zip');

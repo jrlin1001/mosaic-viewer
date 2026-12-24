@@ -1,4 +1,4 @@
-MOSAIC 1.2  |  Offline multiplex image stories
+MOSAIC 1.3  |  Offline multiplex image stories
 ==============================================
 
 START HERE
@@ -37,7 +37,7 @@ MOSAIC STUDIO
   introduction, specimen label or pixel size and click Apply changes.
 * Open reads local files. From URL connects to a published Minerva story.
 * Waypoints lets you move saved views up or down, duplicate the current
-  waypoint, edit a title or remove a view. The first view opens on load.
+  waypoint, edit a title or remove a view. Set the opening view at export.
 * Groups lets you save, rename and switch channel mixes. Renaming updates
   saved waypoints. Groups used by waypoints and legacy rendered groups
   cannot be removed. Removing an unused group leaves its layers intact.
@@ -67,7 +67,13 @@ MAKE A STORY WITHOUT INSTALLING SOFTWARE
    Mosaic. Extract ZIPs larger than 256 MB first.
 
    Fetch from URL
-   Paste a public HTTPS directory, index.html, exhibit.json or ZIP link.
+   Paste the full Minerva link, including the part after #, to open the
+   shared waypoint, channel group and zoom. The preview confirms the
+   selected view. Directory, JSON and ZIP links are also supported.
+   If the page is blocked, try the CyCIF source button when available
+   or choose a saved HTML or JSON file while keeping the original URL.
+   Tile access is still required. To preserve the view in an export,
+   leave both waypoint checkboxes selected before navigating away.
    Choose Fetch story and check the tile host. Stream story loads visible
    tiles while you explore. Make offline copy downloads the selected
    resolution and coarser levels for every layer. Export the result to
@@ -93,8 +99,9 @@ MAKE A STORY WITHOUT INSTALLING SOFTWARE
    stores the field, magnification, channel settings, text and annotations.
    Navigation discards unsaved adjustments to the current field.
 5. Click Export story before closing the tab. This is the persistence step.
-   Exports begin with the first waypoint. Clear the update checkbox to keep
-   the saved view unchanged after exploring. Review the downloaded copy.
+   Choose whether to open at the current waypoint or the first one.
+   Clear the update checkbox to keep the saved view unchanged after
+   exploring. Review the downloaded copy.
 
 DISTRIBUTE
 
@@ -180,7 +187,7 @@ framing or arrow styling are possible across viewers and aspect ratios.
 Stories are flattened into a single waypoint sequence. Narrative is displayed
 as plain text. This version omits masks, custom plots, lenses, audio, multi-
 image layouts and arbitrary scripts. Mosaic-specific JSON
-fields store editable brightness, colors, arrow tails and fit behavior. Round
+fields store editable brightness, colors, arrow tails, fit and opening view. Round
 tripping those fields through upstream Minerva software is not guaranteed.
 Keep the original export. The viewer reports missing visible tiles in the
 footer. Check every waypoint before sharing a package.

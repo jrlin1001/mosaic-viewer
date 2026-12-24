@@ -7,6 +7,7 @@
 | `tools/viewer.html` | Editable HTML, CSS and JavaScript template |
 | `tools/studio.js` and `tools/studio.css` | Project, source, waypoint, group and export panels |
 | `tools/remote.js` | URL inspection, bounded tile streaming and offline transfers |
+| `tools/links_smoke.py` | Embedded HTML, deep links, saved sources, CyCIF fallback and portable reopening |
 | `tools/studio_smoke.py` | Browser tests using a separate HTTP origin on loopback |
 | `tools/imports.js` | Offline OME inspection, channel selection, tile generation and Minerva migration |
 | `tools/minerva.py` | Project mapping and published archive extraction for the CLI |
@@ -27,7 +28,7 @@ The packager inlines the codecs, import logic, Studio interface, styles and netw
 
 Level zero contains the highest resolution. Tile paths follow `Images[0].Path/Channels[i].Path/level_x_y.jpg`. Coarser levels halve the image dimensions. The viewer composites the visible tiles of each enabled plane in a canvas. RGB layers retain their source colors. The rendered output is for visual review.
 
-Waypoints use Minerva Pan, Zoom, Group, Overlays and Arrows. Coordinates use image height as one unit. MosaicLayers records channel visibility, gain and color. MosaicGains stores group brightness. MosaicTail preserves arrow geometry. MosaicFit requests a fit-to-window view. Other viewers may ignore these extra fields.
+Waypoints use Minerva Pan, Zoom, Group, Overlays and Arrows. Coordinates use image height as one unit. MosaicLayers records channel visibility, gain and color. MosaicGains stores group brightness. MosaicTail preserves arrow geometry. MosaicFit requests a fit-to-window view. MosaicStart is an optional zero-based opening waypoint index in the exported sequence. An explicit Minerva hash at startup takes precedence. Other viewers may ignore these extra fields.
 
 ## Rebuild and verify
 
@@ -51,11 +52,14 @@ python -m pip install playwright
 python -m playwright install chromium
 python tools/browser_smoke.py
 python tools/studio_smoke.py
+python tools/links_smoke.py
 ```
 
 Set the CHROMIUM environment variable to an existing browser executable to skip the browser download. The local import tests disable network access, synthesize multi-channel OME images and a Minerva Author project, then check crop dimensions, calibration, markers, annotations and both export paths.
 
 The Studio suite starts a loopback server with CORS-enabled and blocked routes. It checks that loading a local file makes no remote requests, only selected layers stream, offline exports preserve calibration, and a failed transfer leaves the current project intact. Set VIEWER to the path of an embedded HTML file to verify a release directly.
+
+The link suite intercepts all HTTPS requests and supplies a local HTML page, JSON and example tiles. Set `PG_JSON` to a local copy of [CyCIF PG.json](https://github.com/labsyspharm/cycif.org/blob/master/_data/config-liu-lin-2019/PG.json) to repeat with the published metadata. The tiles are still test fixtures. Verify live hosting separately by opening the README example and checking the selected group and field of view. A successful fixture run does not establish remote CORS availability.
 
 ## Updating the offline decoders
 

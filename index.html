@@ -129,6 +129,10 @@ dialog label{display:block;color:#dcdcea;margin:14px 0;font-size:13px}.option{wi
 #studioPage .pending progress{margin:0}
 #studioPage .pending{margin-top:32px}
 #studioPage .tip{margin:19px 0 0;display:flex;gap:9px;align-items:center;font-size:12px;color:#adaec1}
+#studioPage details{margin:10px 0 15px}
+#studioPage summary{cursor:pointer;color:var(--accent);font-size:13px}
+#studioPage #openingView{overflow-wrap:anywhere;color:#a2e8da}
+#studioPage #localConfig{max-width:100%}
 #studioPage .tip svg{width:16px;color:var(--accent)}
 #studioPage .saveoptions{display:grid;gap:10px;margin:13px 0}
 #studioPage #exportName{margin:4px 0 10px}
@@ -524,6 +528,11 @@ function parse(exhibit){
  const wps=(d.Stories||[]).flatMap(s=>s.Waypoints||[]);
  if(!wps.length)wps.push({Name:'Overview',Description:d.Header||'',Group:d.FirstGroup||d.DefaultGroup||gs[0].Name,MosaicFit:!d.FirstViewport,...d.FirstViewport});
  for(let wp of wps){
+  // Early Minerva stories use a single Overlay, with -100 for no selection.
+  if(wp.Overlay&&!wp.Overlays){
+   wp.Overlays=wp.Overlay.x===-100&&wp.Overlay.y===-100?[]:[wp.Overlay];
+   delete wp.Overlay;
+  }
   if(!wp.Group)wp.Group=gs[0].Name;
   requireThat(sets.some(g=>g.name===wp.Group),'Unknown waypoint group '+wp.Group);
   requireThat(!wp.Pan||[wp.Pan[0],wp.Pan[1]].every(Number.isFinite),'Invalid waypoint position.');
@@ -535,7 +544,7 @@ function parse(exhibit){
 }
 const cache=new Map();
 let dirty=false,waiting=0,missing=0,drawID=0;
-function start(d,assets,relative=false,stream=null,keepEdits=false){
+function start(d,assets,relative=false,stream=null,keepEdits=false,opening=null){
  const p=parse(d);
  const map=new Map();
  for(let [key,value] of (assets instanceof Map?assets:Object.entries(assets||{}))){
@@ -551,12 +560,15 @@ function start(d,assets,relative=false,stream=null,keepEdits=false){
  put('status',remote?'Streaming':'Offline');$('status').classList.toggle('live',!!remote);
  $('status').title=remote?'Tiles from '+remote.base.origin:'Local images';
  ({d:ex,image:im,w:width,h:height,u:tw,v:th,m:maxLevel,cc:channels,sets:groups,wps:steps}=p);
- ex.Title=String(ex.Title||ex.Stories?.[0]?.Name||im.Description||'Untitled story');
+ ex.Title=String(ex.Title||ex.Name||ex.Stories?.[0]?.Name||im.Description||'Untitled story');
  canvas.width=canvas.width;scratch.width=1;
  files=map;linked=relative;seq++;cache.clear();changed=false;
  put('title',ex.Title);document.title=ex.Title+' • Mosaic';put('sample',im.Description||im.Name||'Image');put('dims',width.toLocaleString()+' × '+height.toLocaleString()+' px');
  $('groups').replaceChildren(...groups.map((g,i)=>new Option(g.name,i)));
- $('dlg').close();setTool('pan');visit(0);
+ $('dlg').close();setTool('pan');
+ const saved=Number.isInteger(ex.MosaicStart)&&steps[ex.MosaicStart]?ex.MosaicStart:0;
+ openAtCurrent=!!opening||Number.isInteger(ex.MosaicStart);
+ visit(opening?.index??saved,opening?.view);
  if(ex.Masks?.length||steps.some(w=>w.Lensing||Object.keys(w).some(k=>k.startsWith('Vis'))))say('Masks, lenses and linked plots are omitted. See image information.');
  return true;
 }
@@ -703,8 +715,9 @@ function storyUI(){
  $('prev').disabled=index===0;$('next').innerHTML=index===steps.length-1?'Restart '+icon('reset'):'Next '+icon('right');
  $('undo').disabled=!marks.length;
 }
-function visit(i){
- index=i;const w=steps[i];useGroup(groups.findIndex(g=>g.name===w.Group),w.MosaicLayers);
+let openAtCurrent=false;
+function visit(i,overrides){
+ index=i;const w=overrides?{...steps[i],...overrides}:steps[i];useGroup(groups.findIndex(g=>g.name===w.Group),w.MosaicLayers);
  if(w.MosaicFit||!w.Pan||!(+w.Zoom>0))fit();
  else{fitMode=false;cx=w.Pan[0]*height;cy=w.Pan[1]*height;scale=W*w.Zoom/height;constrain()}
  marks=(w.Overlays||[]).map(o=>({type:'box',x:o.x,y:o.y,u:o.x+o.width,v:o.y+o.height}));
@@ -770,7 +783,7 @@ function edit(add){
 }
 $('add').onclick=()=>edit(true);$('edit').onclick=()=>edit(false);
 $('help').onclick=()=>{
- modal('About this image','<div id="helptext"><p id="about"></p><p class="muted" id="credit"></p><h3>Explore</h3><p>Drag to pan, scroll to zoom, or press 0 to fit. Use ← and → for waypoints. Change a channel color by clicking its swatch. The slider changes brightness.</p><h3>Author</h3><p>Drag a box (R) or an arrow (A) from tail to tip. Use Studio to organize waypoints, rename groups and edit project settings. Choose From URL for a public Minerva story. Use the pencil to update a waypoint or + to add one. The + beside Channels saves a new group from visible channels. Export before closing. Changes are held in memory.</p><p class="muted">Mosaic 1.2 • Independent viewer for display images. Single-image stories only. Masks, linked plots, lenses, audio and rich formatting are omitted. Brightness is for visualization only.</p></div>');
+ modal('About this image','<div id="helptext"><p id="about"></p><p class="muted" id="credit"></p><h3>Explore</h3><p>Drag to pan, scroll to zoom, or press 0 to fit. Use ← and → for waypoints. Change a channel color by clicking its swatch. The slider changes brightness.</p><h3>Author</h3><p>Drag a box (R) or an arrow (A) from tail to tip. Use Studio to organize waypoints, rename groups and edit project settings. Choose From URL for a public Minerva story. Use the pencil to update a waypoint or + to add one. The + beside Channels saves a new group from visible channels. Export before closing. Changes are held in memory.</p><p class="muted">Mosaic 1.3 • Independent viewer for display images. Single-image stories only. Masks, linked plots, lenses, audio and rich formatting are omitted. Brightness is for visualization only.</p></div>');
  put('about',plain(ex.Header)||im.Description||ex.Title);put('credit',ex.Credit||'')
 };
 function option(id,k,title,sub){return '<button class="option" id="'+id+'">'+icon(k)+'<span>'+title+'<small>'+sub+'</small></span></button>'}
@@ -1034,7 +1047,8 @@ async function loadSource(file,jsonFile){
   if(pending.isConnected&&$('dlg').open)showSetup(source,project);
  }catch(e){if(pending.isConnected&&$('dlg').open)problem(e)}
 }
-function published(d,assets){
+function published(d,assets,hash){
+ const opening=hash?minervaOpening(d,hash):null;
  const p=parse(d),dirs=new Set(p.cc.map(c=>c.p)),map=new Map(),keys=new Set();
  for(const [name,blob] of assets){
   const dir=name.slice(0,name.lastIndexOf('/'));
@@ -1048,17 +1062,18 @@ function published(d,assets){
  check(map.size,'No matching image tiles. Select the complete local exhibit with its tile folders.');
  const parts=[p.cc.length+' layers',p.sets.length+' groups',p.wps.length+' waypoints'];
  let warnings=[];
+ if(opening)warnings.push(openingSummary(opening,p));
  if(map.size!==expected)warnings.push('Found '+map.size+' tiles for '+expected+' expected positions. Sparse or incomplete levels may show blank regions.');
  if(d.Masks?.length||p.wps.some(w=>w.Lensing||Object.keys(w).some(k=>k.startsWith('Vis'))))warnings.push('Masks, lenses and plots are omitted.');
  if(d.Stories?.length>1)warnings.push('Stories will play as one sequence.');
  modal('Import Minerva story','<label>Story title<input type="text" id="importTitle"></label><p id="importCount"></p><p class="muted" id="importDetails"></p><p id="warnings"></p><button class="primary" id="importNow">Open in Mosaic</button>');
- $('importTitle').value=d.Title||d.Stories?.[0]?.Name||p.image.Description||'Imported story';
+ $('importTitle').value=d.Title||d.Name||d.Stories?.[0]?.Name||p.image.Description||'Imported story';
  put('importCount',parts.join(' · ')+'\n'+p.w+' × '+p.h+' px');
  put('importDetails',p.sets.map(g=>g.name).join(' · ')+'\n\nEdit the story, then export as HTML or ZIP.');put('warnings',warnings.join('\n'));
- $('importNow').onclick=()=>{try{d.Title=$('importTitle').value.trim()||'Imported story';start(d,map)}catch(e){problem(e)}};
+ $('importNow').onclick=()=>{try{d.Title=$('importTitle').value.trim()||'Imported story';start(d,map,false,null,false,opening)}catch(e){problem(e)}};
 }
 const jsonPath=/(^|\/)exhibit\.json$/i;
-async function openPublished(entries,signal){
+async function openPublished(entries,signal,hash){
  const exhibits=[...entries.keys()].filter(k=>jsonPath.test(k)&&!k.startsWith('__MACOSX/'));
  check(exhibits.length===1,'Choose one published folder or ZIP with exactly one exhibit.json and its image tiles.');
  const f=entries.get(exhibits[0]),prefix=exhibits[0].slice(0,-12);
@@ -1066,9 +1081,9 @@ async function openPublished(entries,signal){
  const map=new Map();
  for(const [name,v] of entries)if(name.startsWith(prefix)&&tileName.test(name))map.set(name.slice(prefix.length),v);
  const d=JSON.parse((await f.text()).replace(/^\uFEFF/,''));
- if(!signal?.aborted)published(d,map);
+ if(!signal?.aborted)published(d,map,hash);
 }
-async function readZip(file,signal){
+async function readZip(file,signal,hash){
  check(file.size<=256e6,'For ZIPs above 256 MB, extract the folder first and choose Minerva folder.');
  const bytes=new Uint8Array(await file.arrayBuffer());
  if(signal?.aborted)return;
@@ -1086,7 +1101,7 @@ async function readZip(file,signal){
   const suffix=name.split('.').pop().toLowerCase();
   entries.set(clean(name),new Blob([b],{type:jsonPath.test(name)?'application/json':'image/'+(suffix==='jpg'?'jpeg':suffix)}));
  }
- await openPublished(entries,signal);
+ await openPublished(entries,signal,hash);
 }
 function bindSources(){
  $('pick').onclick=()=>$('folder').click();
@@ -1143,7 +1158,7 @@ const dataURL=file=>new Promise((resolve,reject)=>{const r=new FileReader();r.on
 function build(data){return shell.replace('__'+'PAYLOAD__',()=>JSON.stringify(data).replaceAll('<','\\u003c'))}
 function manifest(current){
  const all=clone(steps);if(current)Object.assign(all[index],capture());
- const title=$('exportName').value.trim()||ex.Title;return {...ex,Title:title,Stories:[{Name:title,Waypoints:all}]}
+ const title=$('exportName').value.trim()||ex.Title;return {...ex,MosaicStart:$('openHere').checked?index:undefined,Title:title,Stories:[{Name:title,Waypoints:all}]}
 }
 function relevant(){
  const paths=new Set(channels.map(c=>c.p));
@@ -1221,13 +1236,144 @@ function storyURL(value){
   check(resolved.origin===u.origin,'Paste the full exhibit.json address from the other host directly.');
   return resolved;
  }
- if(!/\.(?:json|zip)$/i.test(u.pathname)){
-  if(/\.html?$/i.test(u.pathname))u.pathname=u.pathname.slice(0,u.pathname.lastIndexOf('/')+1);
+ if(!/\.(?:html?|json|zip)$/i.test(u.pathname)){
   if(!u.pathname.endsWith('/'))u.pathname+='/';
   u=new URL('exhibit.json',u);
  }
  return u;
 }
+// Treat external HTML as text. No script execution, DOM insertion, or asset loading.
+function embeddedExhibit(html){
+ const tag=/<script\b[^>]*>/ig,end=/<\/script\s*>/ig;
+ const field=/(?:\bexhibit\b|["']exhibit["'])\s*[:=]\s*(?=\{)/ig;
+ const isExhibit=d=>Array.isArray(d?.Images)&&Array.isArray(d?.Groups);
+ let open,found=null;
+ function consider(json){
+  let data;
+  try{data=JSON.parse(json)}catch{return}
+  if(!isExhibit(data))data=data?.exhibit;
+  if(!isExhibit(data))return;
+  check(!found,'Multiple embedded exhibits found. Paste a direct JSON address for one story.');
+  found=data;
+ }
+ while((open=tag.exec(html))){
+  end.lastIndex=tag.lastIndex;
+  const close=end.exec(html);
+  if(!close)break;
+  const body=html.slice(tag.lastIndex,close.index).trim();
+  tag.lastIndex=end.lastIndex;
+  if(!body)continue;
+  if(body.startsWith('{')&&body.endsWith('}')){
+   consider(body);
+   continue;
+  }
+  field.lastIndex=0;
+  while(field.exec(body)){
+   // Isolate one JSON object, skipping quoted braces and escaped quotes.
+   const begin=field.lastIndex;
+   let quoted=false,depth=0,i=begin;
+   for(;i<body.length;i++){
+    const c=body[i];
+    if(quoted&&c==='\\'){i++;continue}
+    if(c==='"')quoted=!quoted;
+    if(quoted)continue;
+    if(c==='{')depth++;
+    if(c==='}'&&--depth===0){consider(body.slice(begin,i+1));break}
+   }
+   field.lastIndex=i+1;
+  }
+ }
+ return found;
+}
+
+// Minerva numbers nonempty stories from 1 after its generated introduction.
+// Apply the URL as a temporary view, leaving the authored waypoint untouched.
+function minervaOpening(d,hash){
+ const params=new URLSearchParams(hash.slice(1).replace(/#|%23/gi,'&'));
+ if(!['s','w','g','v','a','o','m','p'].some(k=>params.has(k)))return null;
+ const ignored=[],view={};
+ const integer=(key,fallback)=>{
+  if(!params.has(key))return fallback;
+  const value=params.get(key);
+  return /^\d+$/.test(value)?Number(value):NaN;
+ };
+ const stories=(d.Stories||[]).filter(s=>s.Waypoints?.length);
+ const s=integer('s',1),w=integer('w',0),g=integer('g',-1);
+ let index=0;
+ if(s===0){
+  if(w!==0)ignored.push('waypoint');
+  if(stories.length){
+   const group=[d.FirstGroup,d.DefaultGroup].find(n=>n&&d.Groups.some(c=>c.Name===n))||d.Groups[0]?.Name;
+   const intro={Name:'Introduction',Description:d.Header,Group:group,Arrows:d.FirstArrows,
+    Zoom:d.FirstViewport?.Zoom,Pan:d.FirstViewport?.Pan};
+   d.Stories=[{Name:'Introduction',Waypoints:[intro]},...d.Stories];
+  }
+ }else if(stories[s-1]?.Waypoints[w]){
+  index=stories.slice(0,s-1).reduce((n,t)=>n+t.Waypoints.length,0)+w;
+ }else if(params.has('s')||params.has('w'))ignored.push('story or waypoint');
+ if(params.has('g')){
+  if(d.Groups?.[g]){view.Group=d.Groups[g].Name;view.MosaicLayers=null}
+  else ignored.push('channel group');
+ }
+ const numbers=(key,n)=>{
+  const parts=params.get(key).split('_');
+  if(parts.length===n&&parts.every(x=>/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(x)&&Number.isFinite(+x)))return parts.map(Number);
+  return [];
+ };
+ if(params.has('v')){
+  const [zoom,x,y]=numbers('v',3),image=d.Images[0];
+  if(zoom>0&&zoom<=1e8&&x>=0&&x<=image.Width/image.Height+.0001&&y>=0&&y<=1.0001){
+   view.Zoom=zoom;view.Pan=[x,y];view.MosaicFit=false;
+  }else ignored.push('viewport');
+ }
+ if(params.has('a')){
+  const [x,y]=numbers('a',2);
+  if(x>=0&&y>=0)view.Arrows=[{Point:[x,y]}];
+  else if(x!==-100||y!==-100)ignored.push('arrow');
+ }
+ if(params.has('o')){
+  const [x,y,width,height]=numbers('o',4);
+  if(x>=0&&y>=0&&width>0&&height>0)view.Overlays=[{x,y,width,height}];
+  else if(x!==-100||y!==-100)ignored.push('rectangle');
+ }
+ if(params.has('m')&&params.get('m')!=='-1')ignored.push('masks');
+ if(params.has('p')&&params.get('p')!=='Q')ignored.push('polygon');
+ return {index,view,ignored};
+}
+
+function cycifSource(url){
+ if(!['https://www.cycif.org','https://cycif.org'].includes(url.origin))return null;
+ const match=/^\/data\/([\w-]+)\/([\w-]+)\.html?$/.exec(url.pathname);
+ if(!match)return null;
+ return new URL('https://raw.githubusercontent.com/labsyspharm/cycif.org/master/_data/config-'+match[1]+'/'+match[2]+'.json');
+}
+
+async function fetchExhibit(url,signal,file){
+ if(file){
+  check(file.size<=16e6,'Saved configuration exceeds 16 MB.');
+  const text=(await file.text()).trim();
+  const d=text.startsWith('{')?JSON.parse(text):embeddedExhibit(text);
+  check(d,'No embedded Minerva configuration found. Choose the original HTML source or JSON file.');
+  return {d,kind:'Saved Minerva configuration'};
+ }
+ const read=async(target,label)=>(await getBytes(target,signal,16e6,label)).text();
+ if(/\.html?$/i.test(url.pathname)){
+  let html='';
+  try{
+   html=await read(url,'Minerva page');
+  }catch(error){
+   if(signal.aborted||cycifSource(url))throw error;
+  }
+  const d=embeddedExhibit(html);
+  if(d)return {d,kind:'Embedded Minerva story'};
+  check(!cycifSource(url),'No embedded exhibit found on this CyCIF page.');
+  url=new URL('exhibit.json',url);
+ }
+ const json=await read(url,'story manifest');
+ try{return {d:JSON.parse(json),kind:'Story manifest'}}
+ catch{throw Error('Expected a Minerva exhibit. Paste an HTML page with embedded JSON, a direct JSON URL or a ZIP.')}
+}
+
 async function getBytes(url,signal,limit,description){
  const ctl=new AbortController();
  const abort=()=>ctl.abort();
@@ -1333,48 +1479,73 @@ function streamTile(key,rec,render){
  next();
 }
 function urlInput(){
- return '<form id="fetchForm"><label for="storyURL">Public Minerva story URL</label><div class="row"><input type="url" required id="storyURL" autocomplete="off" placeholder="https://example.org/story/" class="grow"><button class="primary" id="inspectURL">'+icon('link')+'Fetch story</button></div></form>'+
- '<p class="muted">Paste a story directory, index.html, exhibit.json or ZIP URL. The host must allow browser access. Only public content is supported.</p>'+
+ return '<form id="fetchForm"><label for="storyURL">Public Minerva story URL</label><div class="row"><input type="url" required id="storyURL" autocomplete="off" placeholder="https://example.org/story.html#s=1#w=0" class="grow"><button class="primary" id="inspectURL">'+icon('link')+'Fetch story</button></div></form>'+
+ '<p class="muted">Paste a Minerva page, directory, JSON or ZIP link. Include the full link to restore the shared view.</p>'+
+ '<details><summary>Page blocked? Read a saved HTML or JSON file</summary><p class="muted">Keep the original link above for its view and tile location. The file stays on this device.</p><input type="file" id="localConfig" accept=".html,.htm,.json"></details>'+
  '<div id="remoteReview" aria-live="polite"></div>';
+}
+function openingSummary(opening,p){
+ if(!opening)return '';
+ const w={...p.wps[opening.index],...opening.view};
+ return 'Opens at '+(w.Name||'waypoint '+(opening.index+1))+' · '+w.Group+
+  (opening.view.Zoom?' · zoom '+opening.view.Zoom:'')+
+  (opening.ignored.length?'. Ignored link settings — '+opening.ignored.join(', ')+'.':'');
 }
 function wireURL(){
  const form=$('fetchForm'),input=$('storyURL'),review=$('remoteReview'),btn=$('inspectURL');
  input.oninput=()=>{stopJob();review.replaceChildren();btn.disabled=false;put('error','')};
- form.onsubmit=async event=>{
-  event.preventDefault();put('error','');review.replaceChildren();
+ form.onsubmit=event=>{event.preventDefault();inspect(false)};
+ $('localConfig').onchange=event=>{
+  const file=event.target.files[0];
+  event.target.value='';
+  if(!input.value.trim())return put('error','Paste the original story URL first, then choose the saved configuration.');
+  if(file)inspect(false,file);
+ };
+ async function inspect(useSource,file){
+  put('error','');
   const job=newJob();
+  let fallback;
   try{
-   const url=storyURL(input.value),archive=/\.zip$/i.test(url.pathname);
+   const url=storyURL(input.value),hash=new URL(input.value).hash;
+   fallback=cycifSource(url);
    btn.disabled=true;
    review.innerHTML='<div class="row pending"><progress class="grow"></progress><button id="stopFetch">Cancel</button></div>';
    $('stopFetch').onclick=()=>{stopJob();review.replaceChildren();btn.disabled=false};
-   const blob=await getBytes(url,job.signal,archive?256e6:16e6,archive?'ZIP archive':'story manifest');
-   if(job.signal.aborted)return;
-   if(archive){
-    await readZip(blob,job.signal);return;
+   if(!file&&/\.zip$/i.test(url.pathname)){
+    const blob=await getBytes(url,job.signal,256e6,'ZIP archive');
+    if(!job.signal.aborted)await readZip(blob,job.signal,hash);
+    return;
    }
-   let d;
-   try{d=JSON.parse(await blob.text())}catch{throw Error('Expected exhibit.json. Paste its direct URL or use a published ZIP.')}
+   const {d,kind}=await fetchExhibit(useSource?fallback:url,job.signal,file);
    if(job.signal.aborted)return;
+   check(d?.Images?.length&&d?.Groups?.length,'Expected a Minerva story with images and groups.');
+   const opening=minervaOpening(d,hash);
    const src=remoteManifest(d,url),p=src.p;
-   review.innerHTML='<div class="review"><div class="eyebrow">Story found</div><h3 id="remoteTitle"></h3><p id="remoteStats"></p><p id="host" class="muted"></p><div id="remoteWarnings"></div><div class="row actions"><button class="primary" id="streamStory">'+icon('eye')+'Stream story</button><button id="offlineStory">'+icon('export')+'Make offline copy</button></div></div>';
-   put('remoteTitle',String(d.Title||d.Stories?.[0]?.Name||p.image.Description||'Minerva story'));
+   review.innerHTML='<div class="review"><div class="eyebrow" id="sourceKind"></div><h3 id="remoteTitle"></h3><p id="remoteStats"></p><p id="openingView"></p><p id="host" class="muted"></p><div id="remoteWarnings"></div><div class="row actions"><button class="primary" id="streamStory">'+icon('eye')+'Stream story</button><button id="offlineStory">'+icon('export')+'Make offline copy</button></div></div>';
+   put('sourceKind',useSource?'CyCIF source · GitHub':kind);
+   put('remoteTitle',String(d.Title||d.Name||d.Stories?.[0]?.Name||p.image.Description||'Minerva story'));
    put('remoteStats',p.w.toLocaleString()+' × '+p.h.toLocaleString()+' px · '+p.cc.length+' layers · '+p.wps.length+' waypoints');
+   put('openingView',openingSummary(opening,p));
    put('host','Tiles from '+src.base.origin+' · '+tileCount(p).toLocaleString()+' files at full resolution');
    const warnings=[];
    if(src.base.origin!==url.origin)warnings.push('The tiles are served by a different host. Check the address before loading.');
    if(d.Masks?.length||p.wps.some(w=>w.Lensing||Object.keys(w).some(k=>k.startsWith('Vis'))))warnings.push('Masks, lenses and plots are omitted.');
    put('remoteWarnings',warnings.join(' '));
-   $('streamStory').onclick=()=>{try{start(d,null,false,src)}catch(e){problem(e)}};
-   $('offlineStory').onclick=()=>offlinePanel(src,d,false);
+   $('streamStory').onclick=()=>{try{start(d,null,false,src,false,opening)}catch(e){problem(e)}};
+   $('offlineStory').onclick=()=>offlinePanel(src,d,false,opening);
   }catch(error){
-   if(!job.signal.aborted){review.replaceChildren();problem(error)}
+   if(job.signal.aborted)return;
+   review.replaceChildren();problem(error);
+   if(fallback&&!useSource&&!file){
+    review.innerHTML='<p>Try the corresponding public configuration on GitHub. Only the study and slide names are sent. Your view stays local.</p><button id="cycifSource">Use CyCIF source on GitHub</button>';
+    $('cycifSource').onclick=()=>inspect(true);
+   }
   }finally{
    if(requestJob===job){requestJob=null;btn.disabled=false}
   }
- };
+ }
 }
-function offlinePanel(source,manifestData,exportAfter){
+function offlinePanel(source,manifestData,exportAfter,opening=null){
  const p=source.p;
  modal('Make offline copy','<p>Choose a resolution to download every layer and waypoint. Smaller images keep the same field of view.</p>'+
   '<label>Highest resolution<select id="resolution"></select></label><p class="muted" id="downloadFrom"></p>'+
@@ -1427,9 +1598,9 @@ function offlinePanel(source,manifestData,exportAfter){
    if(job.signal.aborted)return;
    check(entries.size===count,'Incomplete download. Select a smaller resolution or use a local exhibit.');
    requestJob=null;
-   const selected=exportAfter?index:0;
-   if(!start(d,entries,false,null,exportAfter)){$('dlg').close();return}
-   if(selected)visit(selected);
+   const selected=exportAfter?index:null;
+   if(!start(d,entries,false,null,exportAfter,opening)){$('dlg').close();return}
+   if(selected!==null&&index!==selected)visit(selected);
    changed=true;
    if(exportAfter)$('export').click();
    else say('Offline copy ready. Use Export story to save it.');
@@ -1526,7 +1697,7 @@ function catalogRow(chosen,title,subtitle,fn){
 }
 function waypointUI(root){
  root.innerHTML='<div class="row spread"><h3>Waypoints</h3><button id="captureHere" class="primary">'+icon('plus')+'Add view</button></div>'+
- '<p class="muted">Select a saved view to visit it. The first waypoint opens when you share the story.</p>'+
+ '<p class="muted">Select a saved view to visit it. Choose the opening waypoint when you export.</p>'+
  '<div class="catalog" id="catalog"></div><div class="row actions"><button id="editHere">'+icon('pen')+'Edit current</button><button id="duplicate">'+icon('copy')+'Duplicate</button></div>';
  $('captureHere').onclick=()=>edit(true);$('editHere').onclick=()=>edit(false);
  $('duplicate').onclick=()=>{
@@ -1590,10 +1761,11 @@ function exportUI(root){
  linked?option('html','export','Save linked HTML','Keep this file beside index.html. To embed the tiles, first reopen the extracted folder using Open.'):
  option('html','export','Single HTML','Include all layers and waypoints in one file. Under 100 MB of tiles.')+
  option('zip','folder','ZIP package','Extract and open index.html. Under 700 MB and 65,000 tiles.');
- root.innerHTML='<h3>Export story</h3><label>Story title<input type="text" id="exportName"></label><label><input type="checkbox" id="include" checked> Update this waypoint with the current view</label>'+
+ root.innerHTML='<h3>Export story</h3><label>Story title<input type="text" id="exportName"></label><label><input type="checkbox" id="include" checked> Update this waypoint with the current view</label><label><input type="checkbox" id="openHere"> Open the exported story at this waypoint</label>'+
  '<div class="saveoptions">'+choices+option('json','book','Story settings only','Save exhibit.json without image data.')+'</div>'+
  '<small>Review names, notes and hidden layers before sharing. HTML and ZIP include all channels.</small>';
  $('exportName').value=ex.Title;
+ $('openHere').checked=openAtCurrent;
  if(remote)$('makeCopy').onclick=()=>offlinePanel(remote,manifest($('include').checked),true);
  else $('html').onclick=()=>deliver('html');
  if($('zip'))$('zip').onclick=()=>deliver('zip');
@@ -1612,5 +1784,7 @@ $('retry').onclick=()=>{
 };
 
 resize();new ResizeObserver(resize).observe(canvas);
-try{start(boot.exhibit,boot.assets,boot.linked);delete boot.assets;delete boot.exhibit}catch(e){problem(e)}
+try{
+ const opening=minervaOpening(boot.exhibit,location.hash);
+ start(boot.exhibit,boot.assets,boot.linked,null,false,opening);delete boot.assets;delete boot.exhibit}catch(e){problem(e)}
 </script></body></html>

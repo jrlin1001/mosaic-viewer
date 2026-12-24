@@ -1,4 +1,4 @@
-# Mosaic
+# Mosaic 1.3
 
 Mosaic is an offline-capable viewer and story editor for multiplex tissue imaging. Explore an image, mix fluorescence channels, annotate regions and distribute a guided tour as one HTML file or a ZIP of image tiles. Recipients can open either format without a server or a Python installation.
 
@@ -16,7 +16,11 @@ The demonstration includes Hoechst, Pan-CK, CD45, CD31, CD3e, CD20, Ki67 and alp
 
 Open **Studio** in the toolbar to edit the project title, specimen label, introduction and pixel calibration. **Waypoints** lets you reorder, duplicate, edit and delete saved views. **Groups** lets you switch channel mixes and rename groups while keeping waypoint references synchronized. Use **Export** to keep your changes.
 
-Choose **From URL** to inspect a published Minerva story. Paste a public HTTPS directory, index.html, exhibit.json or ZIP address. Select **Stream story** to load images as you explore, or **Make offline copy** to download a chosen resolution and export a portable file. Both the manifest and tile host need to allow cross-origin browser requests. If a site requires sign-in or blocks browser reads, use a local export. See [URL import and troubleshooting](docs/Import.md#fetch-a-minerva-story-from-a-url).
+Choose **From URL** to inspect a published Minerva story. Paste a complete public Minerva link, including everything after the first `#`. Mosaic reads embedded configuration from HTML pages and restores the selected waypoint, channel group and field of view. Directory, direct JSON and ZIP links also work. Select **Stream story** to load images as you explore, or **Make offline copy** to download a chosen resolution and export a portable file. Both the manifest and tile host need to allow cross-origin browser requests. If a site requires sign-in or blocks browser reads, use a local export. See [URL import and troubleshooting](docs/Import.md#fetch-a-minerva-story-from-a-url).
+
+### Try a shared view
+
+Copy the [Liu and Lin PG link](https://www.cycif.org/data/liu-lin-2019/PG.html#s=2#w=1#g=0#m=-1#a=-100_-100#v=17.1993_0.2911_0.3772#o=-100_-100_1_1#p=Q) into **From URL** and choose **Fetch story**. For this link, check that the preview shows **Figure 3a, left panel (cont.)** at zoom **17.1993**. If the page is blocked, select **Use CyCIF source on GitHub** or choose a saved HTML or JSON file with the original link still in the box. The image server must allow browser reads for streaming and offline downloads.
 
 ## Build or convert directly in the viewer
 
