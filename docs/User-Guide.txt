@@ -1,4 +1,4 @@
-MOSAIC 1.10.0  |  Offline multiplex image stories
+MOSAIC 2.0.0  |  Offline multiplex image stories
 ==============================================
 
 START HERE
