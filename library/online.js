@@ -26,13 +26,93 @@ $('settings').onclick=async()=>{
   const input=folder.querySelector('input');
   if(info.fixed){input.readOnly=true;folder.querySelector('button').hidden=true}
   input.oninput=()=>{confirmation.hidden=input.value===info.folder;accept.checked=false};
+  const reset=button('Reset Library',resetLibrary,'remove','undo');
+  reset.id='resetLibrary';
   form('Storage settings',[files,node('p','Future downloads go here. Existing files stay where they are.'),
-   folder,node('p','Active catalog • '+info.catalog),note,confirmation],'Save settings',async values=>{
+   folder,node('p','Active catalog • '+info.catalog),note,confirmation,reset],'Save settings',async values=>{
     await api('settings',{...values,catalog:info.catalog,confirmCopy:accept.checked});
     notify('Storage settings saved.');
    });
  }catch(e){notify(e.message)}
 };
+
+async function resetLibrary(){
+ const launch=$('resetLibrary');
+ launch.disabled=true;
+ try{
+  const info=await api('reset');
+  if(!dialog.open||!launch.isConnected)return;
+  const intro=node('p',info.images+' image records · '+info.nodes+' projects, folders and datasets');
+  const choices=node('fieldset','','resetChoices');
+  choices.append(node('legend','What should Mosaic reset?'));
+  for(const [value,title,detail] of [
+   ['catalog','Clear catalog','Remove all records, projects, tags, notes and previews. Keep storage and Dropbox settings.'],
+   ['settings','Reset settings','Keep the catalog contents. Restore default storage locations and disconnect Dropbox.'],
+   ['factory','Factory reset','Clear all records and projects, restore default storage locations and disconnect Dropbox.']
+  ]){
+   const label=node('label'),radio=node('input'),copy=node('span');
+   radio.type='radio';radio.name='mode';radio.value=value;radio.required=true;
+   copy.append(node('strong',title),node('span',detail));
+   label.append(radio,copy);choices.append(label);
+  }
+  const warning=node('p','Original files and Dropbox stories stay in place. Restoring a reset requires the backup.','hint');
+  const paths=node('details','','resetPaths');
+  paths.append(node('summary','Catalog and backup locations'),node('p','Active catalog\n'+info.catalog),
+   node('p','Automatic backups\n'+info.backups),node('p','Default storage folder\n'+info.defaultFolder));
+  const confirmation=field('Type RESET to confirm','confirmation');
+  const input=confirmation.lastChild;
+  input.autocomplete='off';input.required=true;input.spellcheck=false;
+  const status=node('p','Mosaic will back up the catalog and settings before continuing.');
+  status.setAttribute('role','status');
+  const fields=[intro,choices,warning,paths];
+  if(info.fixed)fields.push(node('p','The --catalog location stays fixed for this launcher.'));
+  fields.push(confirmation,status);
+  dialog.close();
+  form('Reset Library',fields,'Select an option',()=>{});
+  const submit=$('save'),back=$('back'),cancel=$('cancel');
+  submit.disabled=true;
+  const selected=()=>choices.querySelector('input:checked');
+  choices.onchange=()=>{
+   input.value='';
+   submit.disabled=true;
+   submit.textContent=selected().nextSibling.firstChild.textContent;
+  };
+  input.oninput=()=>{submit.disabled=!selected()||input.value!=='RESET'};
+  $('form').onsubmit=async e=>{
+   e.preventDefault();
+   if(submit.disabled||!selected()||input.value!=='RESET')return;
+   const mode=selected().value;
+   const args={mode,confirmation:input.value,token:info.token};
+   submit.disabled=back.disabled=cancel.disabled=choices.disabled=input.disabled=true;
+   dialog.oncancel=event=>event.preventDefault();
+   $('error').textContent='';
+   status.textContent='Backing up the library and applying your selection…';
+   try{
+    const result=await api('reset',args);
+    if(mode!=='settings'){
+     place='all';resetSelection();$('search').value='';closeMenu();
+    }
+    await refresh();checkShare();
+    dialog.close();
+    form('Reset complete',[
+     node('p',mode==='catalog'?'Catalog cleared. Storage and Dropbox settings were kept.':
+      mode==='settings'?'Settings restored. Your catalog records were kept. Dropbox is disconnected.':
+      'Catalog cleared and default settings restored. Dropbox is disconnected.'),
+     node('p','Automatic backup\n'+result.backup,'hint'),
+     node('p','For recovery, follow RESTORE.txt in that folder. The backup contains private catalog details. Keep it local.'),
+     node('p','Active catalog\n'+result.catalog)
+    ],'Done',()=>{});
+   }catch(err){
+    $('error').textContent=err.message;
+    status.textContent='';input.value='';
+   }finally{
+    back.disabled=cancel.disabled=choices.disabled=input.disabled=false;
+    dialog.oncancel=null;
+   }
+  };
+ }catch(err){$('error').textContent=err.message}finally{launch.disabled=false}
+}
+
 $('fromURL').onclick=()=>{
  const frame=node('iframe');frame.title='Mosaic viewer';frame.hidden=true;
  const ready=new Promise((resolve,reject)=>{

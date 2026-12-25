@@ -1,4 +1,4 @@
-# Mosaic Library 0.5
+# Mosaic Library 0.5.1
 
 Mosaic Library is an optional local catalog for Mosaic Viewer 2.0.1. Use one workstation and one editing session. No Mosaic account, hosted service or online connection is needed to work with local files. Standalone Mosaic HTML stories still work independently.
 
@@ -9,9 +9,29 @@ Mosaic Library is an optional local catalog for Mosaic Viewer 2.0.1. Use one wor
 - **Browser** — Use a recent desktop Chrome or Edge. If the browser does not start, paste the local address printed by the launcher into your browser on the same computer. Treat the address as private. The port and address change on restart.
 - **Exit** — Export unfinished stories, close the tabs and press Ctrl+C in the console. Restart the launcher to return to the same catalog.
 
-## Upgrade from 0.1 through 0.4
+## Upgrade from 0.1 through 0.5
 
-Use **Back up catalog** and close the old launcher before starting 0.5. Extract the new package into a separate folder. The launcher uses the same catalog and schema. No reimport is needed. If you used a custom `--catalog` path, use it again. Existing sample links still point to the old installation. Keep those samples or use **Relink file** to point to the matching files in the new folder.
+Use **Back up catalog** and close the old launcher before starting 0.5.1. Extract the new package into a separate folder. The launcher uses the same catalog and schema. No reimport is needed. If you used a custom `--catalog` path, use it again. Existing sample links still point to the old installation. Keep those samples or use **Relink file** to point to the matching files in the new folder.
+
+## Reset Library
+
+Go to **Settings → Reset Library**. Review the number of records and the active catalog location. Select one option, type `RESET` and press the button named for that option. Canceling leaves the library unchanged.
+
+| Option | Local catalog | Storage and Dropbox |
+| --- | --- | --- |
+| **Clear catalog** | Clears records, folders, datasets, links, tags, notes and thumbnails | Keeps current folders and Dropbox connection |
+| **Reset settings** | Preserves all catalog contents | Restores default folders, disconnects Dropbox and disables publishing |
+| **Factory reset** | Clears the entire active catalog | Restores default folders, disconnects Dropbox and disables publishing |
+
+None of these operations deletes original data, downloaded stories, annotations embedded in stories or published copies. **Clear catalog** keeps Dropbox connected, so files may appear as unlinked. Scan and import them again to rebuild the catalog. Finish any transfers, publications or folder imports first. Use only one launcher per catalog.
+
+If a catalog was moved, **Reset settings** copies the current records into the default folder. **Factory reset** starts an empty catalog there. Earlier database files are left intact. If the default filename is taken, Mosaic uses a unique filename. An explicit `--catalog` always keeps its chosen path.
+
+### Recover a reset
+
+Before applying any reset, Mosaic creates a timestamped backup beside the settings file in `Backups`. The normal Windows location is `%LOCALAPPDATA%\MosaicLibrary\Backups`. If backup or database verification fails, the reset stops. Keep backups private. They can include paths, thumbnails, notes and previously enabled publishing preferences. Back up image files separately.
+
+The completion dialog shows the backup directory. To restore, shut down the launcher and preserve the current catalog and preferences. Follow **RESTORE.txt** in the selected backup. Copy both **catalog.sqlite** and **settings.json** to the exact original paths named there, including the original filenames. Restart with the same launcher options. **Undo** cannot reverse a reset.
 
 ## Share stories with Dropbox
 
@@ -138,6 +158,6 @@ The catalog stores stable UUIDs and a versioned schema. A separate membership ta
 
 Run `python -m unittest discover -s library` for catalog tests. For desktop browser checks install Playwright and Chromium and run `python library/smoke.py`. Set `CHROMIUM` for a custom browser executable. Set `TEST_TIFF=1` with NumPy and tifffile installed for the synthetic TIFF check.
 
-To assemble the Windows package, obtain the [Python 3.14.3 embeddable x64 ZIP](https://www.python.org/ftp/python/3.14.3/python-3.14.3-embed-amd64.zip) and run `python library/bundle.py python-3.14.3-embed-amd64.zip Mosaic-Library-0.5-Win64.zip` from the repository. The builder verifies the pinned SHA-256 and includes the Python license. Build only from an unmodified checkout with the public examples.
+To assemble the Windows package, obtain the [Python 3.14.3 embeddable x64 ZIP](https://www.python.org/ftp/python/3.14.3/python-3.14.3-embed-amd64.zip) and run `python library/bundle.py python-3.14.3-embed-amd64.zip Mosaic-Library-0.5.1-Win64.zip` from the repository. The builder verifies the pinned SHA-256 and includes the Python license. Build only from an unmodified checkout with the public examples.
 
 The preview thumbnails use the public CRC01 and XT344 images included with Mosaic. See [CRC01 credits](../NOTICE.txt) and [XT344 source and attribution](../examples/XT344.md).

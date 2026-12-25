@@ -11,6 +11,7 @@ import sqlite3
 import sys
 import tempfile
 import webbrowser
+from threading import Lock
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlsplit
 
@@ -18,6 +19,7 @@ from catalog import Catalog, status
 from folder_import import FolderImport
 from storage import Storage, startup
 from sharing import Sharing
+from reset import reset, review
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -124,12 +126,15 @@ class Handler(BaseHTTPRequestHandler):
             length = int(self.headers.get('Content-Length', '0'))
             if route == 'save-story' and self.headers.get_content_type() == 'application/octet-stream':
                 info = json.loads(unquote(self.headers.get('X-Mosaic-Story', '')))
-                return self.reply(server.storage.receive(self.rfile, length, info))
+                with server.transfer:
+                    return self.reply(server.storage.receive(self.rfile, length, info))
             if self.headers.get_content_type() != 'application/json':
                 return self.reply('Request blocked', 'text/plain', 403)
             if not 0 < length <= 512000:
                 raise ValueError('Request too large.')
             args = json.loads(self.rfile.read(length))
+            if route == 'reset':
+                return self.reply(reset(server, args))
             if route == 'sharing':
                 return self.reply(server.sharing.command(args))
             if route == 'settings':
@@ -162,6 +167,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_path(HERE/file, kind)
         if route == 'settings':
             return self.reply(server.storage.locations())
+        if route == 'reset':
+            return self.reply(review(server.storage))
         if route == 'engine':
             return self.reply(viewer(None, server, engine=True), 'text/html')
         if route == 'state':
@@ -214,6 +221,7 @@ def make_server(database, settings_file=None, fixed=False):
     server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
     server.catalog = catalog
     server.storage = storage
+    server.transfer = Lock()
     server.sharing = Sharing(storage)
     server.folders = FolderImport(catalog)
     server.tiles = {}
@@ -231,7 +239,7 @@ if __name__ == '__main__':
     database, settings_file = startup(base, args.catalog)
     with make_server(database, settings_file, fixed=bool(args.catalog)) as app:
         url = 'http://'+app.host+app.prefix
-        print('Mosaic Library 0.5   |   Catalog:', database, flush=True)
+        print('Mosaic Library 0.5.1   |   Catalog:', database, flush=True)
         print('Open in a browser on this computer:', url, flush=True)
         print('Keep this window open. Press Ctrl+C to stop.', flush=True)
         if not args.no_browser:

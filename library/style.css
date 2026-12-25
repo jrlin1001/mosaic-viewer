@@ -194,3 +194,15 @@ dialog.streamPreview{width:97vw;max-width:97vw;max-height:97dvh;padding:12px}
 .shareList .reportRow:first-child{border:0}
 #inputs>p,#error{overflow-wrap:anywhere}
 @media(max-width:610px){#dropbox{margin:0;padding:6px 10px}}
+
+/* Backed-up resets */
+#inputs #resetLibrary{border-color:#e4c7d0;margin-top:20px}
+.resetChoices{min-width:0;border:0;padding:0;margin:16px 0 0}
+.resetChoices legend{font-weight:600;padding:0}
+#inputs .resetChoices label{display:flex;gap:10px;padding:11px 12px;margin:8px 0 0;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+#inputs .resetChoices label:has(:checked){border-color:var(--purple);background:#f6f4ff}
+#inputs .resetChoices input{width:16px;height:16px;flex:none;margin:2px 0;accent-color:var(--purple)}
+.resetChoices span span{display:block;font-weight:400;color:#55596e;margin-top:2px}
+.resetPaths{font-size:13px;margin-top:12px;overflow-wrap:anywhere}
+.resetPaths summary{cursor:pointer;color:var(--purple);font-weight:550}
+dialog:has(.resetChoices :checked) #save:enabled{background:#a2314c}

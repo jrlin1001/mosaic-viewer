@@ -336,6 +336,69 @@ def check_folder_import(browser, work):
         server.server_close()
 
 
+def check_reset(browser, work):
+    local = work/'reset'
+    server = serve(local/'catalog.sqlite')
+    page = browser.new_page(viewport={'width':1280,'height':860})
+    page.set_default_timeout(10000)
+    errors = []
+    page.on('pageerror',lambda e: errors.append(str(e)))
+    def choose(mode):
+        page.click('#settings')
+        page.click('#resetLibrary')
+        page.check(f'input[value="{mode}"]')
+        page.fill('#confirmation','reset')
+        assert page.is_disabled('#save')
+        page.fill('#confirmation','RESET')
+        assert page.is_enabled('#save')
+    def commit():
+        page.click('#save')
+        page.get_by_text('Reset complete',exact=True).wait_for()
+        assert str(local/'Backups') in page.locator('#inputs').inner_text()
+        page.click('#save')
+        page.wait_for_selector('dialog',state='hidden')
+    def samples():
+        page.click('#samples')
+        page.click('#save')
+        page.wait_for_selector('.card')
+    try:
+        page.goto('http://'+server.host+server.prefix)
+        root = work/'Team'
+        root.mkdir()
+        page.click('#dropbox')
+        page.fill('#dropboxPath',str(root))
+        page.click('#save')
+        page.wait_for_selector('dialog',state='hidden')
+        samples()
+        choose('factory')
+        page.check('input[value="catalog"]')
+        assert not page.input_value('#confirmation') and page.is_disabled('#save')
+        page.click('#back')
+        assert len(server.catalog.state()['images'])==2
+        assert not (local/'Backups').exists()
+        choose('catalog')
+        if 'SNAPSHOT' in os.environ:
+            page.screenshot(path=os.environ['SNAPSHOT']+'reset.png')
+        commit()
+        assert page.is_visible('#start') and server.storage.dropbox==str(root)
+        samples()
+        page.set_viewport_size({'width':390,'height':844})
+        choose('settings')
+        assert page.evaluate('document.querySelector("dialog").scrollWidth <= document.querySelector("dialog").clientWidth')
+        commit()
+        assert len(server.catalog.state()['images'])==2 and not server.storage.dropbox
+        choose('factory')
+        commit()
+        assert page.is_visible('#start')
+        assert len(list((local/'Backups').glob('*/catalog.sqlite')))==3
+        assert not errors,errors
+        print('Cancel, typed confirmation, all three resets, automatic backups and mobile layout passed')
+    finally:
+        page.close()
+        server.shutdown()
+        server.server_close()
+
+
 def check_sharing(browser, work):
     import shutil
     local = work/'Local'
@@ -542,6 +605,7 @@ def check_online(browser, work):
 if __name__=='__main__':
     with tempfile.TemporaryDirectory() as td, sync_playwright() as pw:
         b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM') or None)
+        check_reset(b,Path(td))
         check_sharing(b,Path(td))
         check_online(b,Path(td))
         check_folder_import(b,Path(td))

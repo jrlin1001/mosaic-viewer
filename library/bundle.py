@@ -10,7 +10,7 @@ RUNTIME = 'ad4961a479dedbeb7c7d113253f8db1b1935586b73c27488712beec4f2c894e6'
 FILES = (
     'Start Mosaic Library.cmd', 'index.html', 'exhibit.json', 'NOTICE.txt',
     'tools/mosaic.py', 'tools/minerva.py', 'tutorial/XT344.html', 'examples/XT344.md',
-    'library/sharing.py', 'library/sharing.js',
+    'library/reset.py', 'library/sharing.py', 'library/sharing.js',
     'library/catalog.py', 'library/folder_import.py', 'library/organize.py', 'library/server.py', 'library/picker.py', 'library/bridge.js',
     'docs/Import.md', 'library/storage.py', 'library/online.js', 'library/engine.js',
     'library/index.html', 'library/app.js', 'library/style.css', 'library/crc.jpg',
