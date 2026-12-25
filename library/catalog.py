@@ -115,14 +115,16 @@ class Catalog:
 
     @contextmanager
     def connection(self):
-        db = sqlite3.connect(self.path, timeout=5)
-        db.row_factory = sqlite3.Row
-        db.execute('PRAGMA foreign_keys=ON')
-        try:
-            with db:
-                yield db
-        finally:
-            db.close()
+        # A catalog relocation must wait for every active writer, including previews.
+        with self._mutex:
+            db = sqlite3.connect(self.path, timeout=5)
+            db.row_factory = sqlite3.Row
+            db.execute('PRAGMA foreign_keys=ON')
+            try:
+                with db:
+                    yield db
+            finally:
+                db.close()
 
     def state(self):
         with self._mutex, self.connection() as db:

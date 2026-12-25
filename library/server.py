@@ -16,6 +16,7 @@ from urllib.parse import unquote, urlsplit
 
 from catalog import Catalog, status
 from folder_import import FolderImport
+from storage import Storage, startup
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -23,6 +24,7 @@ sys.path.insert(0, str(ROOT / 'tools'))
 from mosaic import collect, encode
 
 STATIC = {'': ('index.html', 'text/html'), 'app.js': ('app.js', 'text/javascript'),
+          'online.js': ('online.js', 'text/javascript'),
           'style.css': ('style.css', 'text/css'), 'crc.jpg': ('crc.jpg', 'image/jpeg'),
           'kidney.jpg': ('kidney.jpg', 'image/jpeg')}
 TYPES = {'.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp'}
@@ -46,14 +48,15 @@ def browse(folder=False):
         raise ValueError('Native picker unavailable. Paste full paths below.') from exc
 
 
-def viewer(row, server):
+def viewer(row, server, engine=False):
     """Only use our trusted viewer. User stories supply data, never executable HTML."""
     template = (ROOT / 'index.html').read_text(encoding='utf8')
     start = template.index('>', template.index('<script id="payload"')) + 1
     end = template.index('</script>', start)
-    p = Path(row['path'])
     boot = {}
-    if row['kind'] == 'Exhibit':
+    if not engine:
+        p = Path(row['path'])
+    if not engine and row['kind'] == 'Exhibit':
         if p.stat().st_size > 16_000_000:
             raise ValueError('Exhibit manifest is too large.')
         d = json.loads(p.read_text(encoding='utf-8-sig'))
@@ -67,6 +70,9 @@ def viewer(row, server):
     if hook not in template:
         raise ValueError('Use the bundled Mosaic Viewer 2.0.1.')
     template = template.replace(hook, 'if(boot.exhibit)'+hook)
+    if engine:
+        engine_js = (HERE/'engine.js').read_text(encoding='utf8')
+        return template.replace('</body></html>', '<script>'+engine_js+'</script></body></html>')
     info = dict(kind=row['kind'], name=p.name, size=row['bytes'], stamp=str(row['stamp']))
     bridge = (HERE / 'bridge.js').read_text(encoding='utf8').replace('/*RECORD*/', encode(info))
     return template.replace('</body></html>', '<script>'+bridge+'</script></body></html>')
@@ -82,7 +88,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Content-Length', str(length))
         self.send_header('Cache-Control', 'no-store')
         self.send_header('X-Content-Type-Options', 'nosniff')
-        self.send_header('X-Frame-Options', 'DENY')
+        self.send_header('X-Frame-Options', 'SAMEORIGIN' if self.path == self.server.prefix+'engine' else 'DENY')
         self.send_header('Referrer-Policy', 'no-referrer')
         self.send_header('Cross-Origin-Resource-Policy', 'same-origin')
         if attachment:
@@ -111,13 +117,19 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply('Not found', 'text/plain', 404)
         route = path[len(server.prefix):]
         if self.command == 'POST':
-            if (self.headers.get('Origin') != 'http://'+server.host or
-                    self.headers.get_content_type() != 'application/json'):
+            if self.headers.get('Origin') != 'http://'+server.host:
                 return self.reply('Request blocked', 'text/plain', 403)
             length = int(self.headers.get('Content-Length', '0'))
+            if route == 'save-story' and self.headers.get_content_type() == 'application/octet-stream':
+                info = json.loads(unquote(self.headers.get('X-Mosaic-Story', '')))
+                return self.reply(server.storage.receive(self.rfile, length, info))
+            if self.headers.get_content_type() != 'application/json':
+                return self.reply('Request blocked', 'text/plain', 403)
             if not 0 < length <= 512000:
                 raise ValueError('Request too large.')
             args = json.loads(self.rfile.read(length))
+            if route == 'settings':
+                return self.reply(server.storage.configure(args))
             if route == 'browse':
                 return self.reply(browse(args.get('folder', False)))
             if route == 'folder':
@@ -144,6 +156,10 @@ class Handler(BaseHTTPRequestHandler):
         if route in STATIC:
             file, kind = STATIC[route]
             return self.send_path(HERE/file, kind)
+        if route == 'settings':
+            return self.reply(server.storage.locations())
+        if route == 'engine':
+            return self.reply(viewer(None, server, engine=True), 'text/html')
         if route == 'state':
             return self.reply(cat.state())
         if route == 'backup':
@@ -188,10 +204,12 @@ class Handler(BaseHTTPRequestHandler):
     do_POST = do_GET
 
 
-def make_server(database):
-    catalog = Catalog(database)
+def make_server(database, settings_file=None, fixed=False):
+    catalog = Catalog(Path(database).resolve())
+    storage = Storage(catalog, settings_file or catalog.path.parent/'settings.json', fixed)
     server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
     server.catalog = catalog
+    server.storage = storage
     server.folders = FolderImport(catalog)
     server.tiles = {}
     server.host = '127.0.0.1:'+str(server.server_port)
@@ -202,12 +220,13 @@ def make_server(database):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     base = Path(os.environ['LOCALAPPDATA'])/'MosaicLibrary' if os.name == 'nt' else Path.home()/'.mosaic-library'
-    parser.add_argument('--catalog', type=Path, default=base/'catalog.sqlite')
+    parser.add_argument('--catalog', type=Path)
     parser.add_argument('--no-browser', action='store_true')
     args = parser.parse_args()
-    with make_server(args.catalog) as app:
+    database, settings_file = startup(base, args.catalog)
+    with make_server(database, settings_file, fixed=bool(args.catalog)) as app:
         url = 'http://'+app.host+app.prefix
-        print('Mosaic Library 0.3   |   Catalog:', args.catalog, flush=True)
+        print('Mosaic Library 0.4   |   Catalog:', database, flush=True)
         print('Open in a browser on this computer:', url, flush=True)
         print('Keep this window open. Press Ctrl+C to stop.', flush=True)
         if not args.no_browser:

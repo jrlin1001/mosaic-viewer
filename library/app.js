@@ -2,6 +2,8 @@
 const $=id=>document.getElementById(id);
 const dialog=document.querySelector('dialog'), aside=document.querySelector('aside');
 const icons={
+ link:'M10 13a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l2-2',
+ sliders:'M4 6h4m4 0h8M4 12h10m4 0h2M4 18h2m4 0h10M8 4h4v4H8zM14 10h4v4h-4zM6 16h4v4H6z',
  move:'M3 12h17m-6-6 6 6-6 6',undo:'M9 4 3 10l6 6M4 10h10a6 6 0 0 1 6 6v3',
  copy:'M9 9h12v12H9zM5 15H3V3h12v2',remove:'M5 12h14',edit:'M3 21l5-1L21 7l-4-4L4 16zM14 6l4 4',
  plus:'M12 5v14M5 12h14',close:'m6 6 12 12M18 6 6 18',dots:'M5 12h1M12 12h1M19 12h1',

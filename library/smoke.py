@@ -336,9 +336,131 @@ def check_folder_import(browser, work):
         server.server_close()
 
 
+def check_online(browser, work):
+    """Exercise both save formats and the public-page boundary without network access."""
+    import io
+    import json
+    from storage import startup
+
+    base = work/'v04'
+    server = serve(base/'catalog.sqlite')
+    cat = server.catalog
+    project = cat.update('create', dict(kind='project',name='Cases'))
+    ds = cat.update('create',dict(kind='dataset',name='Kidney',parent=project))
+    page = browser.new_page(viewport={'width':1280,'height':900})
+    page.set_default_timeout(12000)
+    errors,requests = [],[]
+    page.on('pageerror',lambda e: errors.append(str(e)))
+    url = 'https://www.cycif.org/data/orion-crc/P37_S30-CRC02'
+    tiles = 'https://public.example.org/slides/'
+    image = next((ROOT/'images').rglob('2_0_0.jpg')).read_bytes()
+    config = dict(Images=[dict(Name='i0',Width=960,Height=720,MaxLevel=0,Path=tiles)],
+                  Groups=[dict(Name='IF',Path='if'),dict(Name='H&E',Path='he')],
+                  Stories=[dict(Name='Pilot',Waypoints=[dict(Name='Biopsy',Group='IF')])])
+    archive = io.BytesIO()
+    with ZipFile(archive,'w') as z:
+        z.writestr('export/exhibit.json',json.dumps(dict(config,Images=[dict(config['Images'][0],Path='images')])))
+        for channel in ('if','he'):
+            z.writestr('export/images/'+channel+'/0_0_0.jpg',image)
+    blocked = True
+    def handle(route):
+        req = route.request
+        requests.append(req.url)
+        assert 'referer' not in req.headers and 'cookie' not in req.headers
+        status = 200
+        if req.url==url:
+            data='<script>window.injected=true;build({exhibit:'+json.dumps(config)+'})</script>'
+        elif req.url==tiles+'sample.zip':
+            data = archive.getvalue()
+        elif req.url.startswith(tiles):
+            data = image
+            if blocked and '/he/' in req.url:
+                status = 404
+        else:
+            errors.append(req.url)
+            return route.abort()
+        route.fulfill(body=data,status=status,headers={'Access-Control-Allow-Origin':'*'})
+    page.route('https://**/*',handle)
+
+    def click(key):
+        page.click('#'+key)
+    def finish():
+        page.wait_for_selector('dialog',state='hidden')
+        assert not errors,errors
+    def inspect(address):
+        click('fromURL')
+        page.fill('#minervaURL',address+'#s=1#w=0#g=1#v=2_0.4_0.5')
+        click('save')
+        page.wait_for_selector('#netStream')
+        assert page.input_value('[name=dataset]')==ds
+        assert not page.frames[-1].evaluate('window.injected')
+    try:
+        page.goto('http://'+server.host+server.prefix)
+        page.locator('[data-node="'+ds+'"]').click()
+        click('settings')
+        page.fill('#folder',str(base/'Catalog two'))
+        page.fill('#downloads',str(base/'Downloads'))
+        page.check('.compareCopies input')
+        click('save')
+        finish()
+        assert startup(base)[0]==cat.path and cat.path.parent==base/'Catalog two'
+        inspect(url)
+        assert requests==[url]
+        # Let the first tile verify before the simulated second tile failure.
+        page.frames[-1].evaluate("""()=>{
+            const original=window.initialFetch=window.fetch;
+            window.fetch=async (input,opts)=>{
+                if(String(input).includes('/he/')){
+                    const progress=parent.document.querySelector('.netStatus progress');
+                    while(!progress.value && !opts.signal.aborted)await new Promise(done=>setTimeout(done,20));
+                }
+                return original(input,opts);
+            };
+        }""")
+        click('save')
+        page.get_by_text('Retry save',exact=True).wait_for()
+        assert '404' in page.inner_text('#error')
+        assert not cat.state()['images']
+        blocked=False
+        page.frames[-1].evaluate("()=>{window.fetch=window.initialFetch}")
+        click('save')
+        finish()
+        row, = cat.state()['images']
+        assert row['datasets']==[ds] and row['kind']=='Mosaic HTML'
+        path=Path(row['path'])
+        assert path.parent==base/'Downloads' and 'token' not in row['notes']
+        text=path.read_text(encoding='utf8')
+        assert 'window.libraryEngine' not in text and str(work) not in text and server.prefix not in text
+        assert requests.count(tiles+'if/0_0_0.jpg')==1
+        standalone=browser.new_page()
+        standalone.goto(path.as_uri())
+        standalone.wait_for_function('()=>!!im&&!dirty&&!waiting')
+        assert standalone.evaluate('!missing && !remote && group===1 && steps.length===1')
+        standalone.close()
+        inspect(url)
+        click('save')
+        finish()
+        assert len(cat.state()['images'])==1
+        inspect(tiles+'sample.zip')
+        page.select_option('#netFormat','zip')
+        click('save')
+        finish()
+        entry, = [r for r in cat.state()['images'] if r['kind']=='ZIP']
+        with ZipFile(entry['path']) as z:
+            assert z.testzip() is None and 'index.html' in z.namelist()
+            assert json.loads(z.read('exhibit.json'))['Stories'][0]['Waypoints'][0]['Group']=='H&E'
+        assert not errors,errors
+        print('URL inspection, transfer retry, duplicate reuse, HTML deep link, ZIP and storage settings passed')
+    finally:
+        page.close()
+        server.shutdown()
+        server.server_close()
+
+
 if __name__=='__main__':
     with tempfile.TemporaryDirectory() as td, sync_playwright() as pw:
         b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM') or None)
+        check_online(b,Path(td))
         check_folder_import(b,Path(td))
         check_organization(b,Path(td))
         run(b,Path(td))

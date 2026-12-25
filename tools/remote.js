@@ -466,6 +466,54 @@ async function downloadRaster(source,key,signal){
   }
  }
 }
+// Shared by the standalone viewer and the local Library. The caller owns
+// cancellation and the verified tile cache for the lifetime of the dialog.
+async function downloadPyramid(source,manifestData,from,verified,signal,progress){
+ const p=source.p,count=tileCount(p,from);
+ check(Number.isInteger(from)&&from>=0&&from<=p.m&&count<65000,'Choose a smaller resolution.');
+ for(const [key,tile] of verified)if(tile.level<from)verified.delete(key);
+ let done=0,total=0;
+ const entries=new Map(),d=clone(manifestData),image=d.Images[0],factor=2**from;
+ d.MosaicDownsample=(d.MosaicDownsample||1)*factor;
+ image.Width=Math.ceil(p.w/factor);image.Height=Math.ceil(p.h/factor);image.MaxLevel=p.m-from;
+ if(d.PixelsPerMicron>0)d.PixelsPerMicron/=factor;
+ delete d.MosaicExtensions;
+ function* keys(){
+  for(let z=p.m;z>=from;z--)for(const c of p.cc){
+   const nx=Math.ceil(p.w/(p.u*2**z)),ny=Math.ceil(p.h/(p.v*2**z));
+   for(let y=0;y<ny;y++)for(let x=0;x<nx;x++)
+    yield [c.p+'/'+z+'_'+x+'_'+y,c.p+'/'+(z-from)+'_'+x+'_'+y+'.'+source.formats.get(c.p),z];
+  }
+ }
+ const tasks=keys();
+ async function worker(){
+  for(const [key,dest,level] of tasks){
+   if(signal.aborted)return;
+   let value=verified.get(key)?.value;
+   if(!value){
+    try{
+     value=await downloadRaster(source,key,signal);
+     if(signal.aborted)return;
+     const bitmap=await createImageBitmap(value).catch(()=>{throw Error('A tile could not be decoded. Check the source images.')});
+     const valid=bitmap.width<=p.u&&bitmap.height<=p.v;
+     bitmap.close();
+     check(valid,'A tile is larger than the dimensions specified by the exhibit.');
+    }catch(e){if(!signal.aborted)e.tileKey=key;throw e}
+   }
+   if(signal.aborted)return;
+   total+=value.size;
+   check(total<=ZIP_LIMIT,'Download exceeded 1 GB. Select a lower resolution.');
+   verified.set(key,{value,level});
+   entries.set(dest,value);progress(++done,count,total);
+  }
+ }
+ await Promise.all(Array.from({length:4},worker));
+ signal.throwIfAborted();
+ check(entries.size===count,'Incomplete download. Select a smaller resolution or use a local exhibit.');
+ const rebuilt=[...verified.keys()].filter(key=>source.rebuilt.has(key)).length;
+ if(rebuilt)d.MosaicReducedTiles=rebuilt;
+ return {d,entries,rebuilt,total};
+}
 function offlinePanel(source,manifestData,exportAfter,opening=null){
  const p=source.p;
  modal('Make offline copy','<p>Choose a resolution to download every layer and waypoint. Smaller images keep the same field of view.</p>'+
@@ -492,51 +540,14 @@ function offlinePanel(source,manifestData,exportAfter,opening=null){
    if(!approved)return;
   }
   const job=newJob(),from=Number(picker.value),count=tileCount(p,from);
-  for(const [key,tile] of verified)if(tile.level<from)verified.delete(key);
   btn.disabled=picker.disabled=true;bar.hidden=false;bar.value=0;bar.max=count;
   put('transferText','Downloading…');put('error','');
-  let done=0,total=0,failedKey='';
   try{
-   const entries=new Map(),d=clone(manifestData),image=d.Images[0],factor=2**from;
-   d.MosaicDownsample=(d.MosaicDownsample||1)*factor;
-   image.Width=Math.ceil(p.w/factor);image.Height=Math.ceil(p.h/factor);image.MaxLevel=p.m-from;
-   if(d.PixelsPerMicron>0)d.PixelsPerMicron/=factor;
-   delete d.MosaicExtensions;
-   function* keys(){
-    for(let z=p.m;z>=from;z--)for(const c of p.cc){
-     const nx=Math.ceil(p.w/(p.u*2**z)),ny=Math.ceil(p.h/(p.v*2**z));
-     for(let y=0;y<ny;y++)for(let x=0;x<nx;x++)
-      yield [c.p+'/'+z+'_'+x+'_'+y,c.p+'/'+(z-from)+'_'+x+'_'+y+'.'+source.formats.get(c.p),z];
-    }
-   }
-   const tasks=keys();
-   async function worker(){
-    for(const [key,dest,level] of tasks){
-     if(job.signal.aborted)return;
-     let value=verified.get(key)?.value;
-     if(!value){
-      try{
-       value=await downloadRaster(source,key,job.signal);
-       if(job.signal.aborted)return;
-       const bitmap=await createImageBitmap(value).catch(()=>{throw Error('A tile could not be decoded. Check the source images.')});
-       const valid=bitmap.width<=p.u&&bitmap.height<=p.v;
-       bitmap.close();
-       check(valid,'A tile is larger than the dimensions specified by the exhibit.');
-      }catch(e){failedKey=key;throw e}
-     }
-     if(job.signal.aborted)return;
-     total+=value.size;
-     check(total<=ZIP_LIMIT,'Download exceeded 1 GB. Select a lower resolution.');
-     verified.set(key,{value,level});
-     entries.set(dest,value);bar.value=++done;
-     put('transferText',done.toLocaleString()+' of '+count.toLocaleString()+' tiles · '+(total/1e6).toFixed(1)+' MB');
-    }
-   }
-   await Promise.all(Array.from({length:4},worker));
+   const {d,entries,rebuilt}=await downloadPyramid(source,manifestData,from,verified,job.signal,(done,count,total)=>{
+    bar.value=done;
+    put('transferText',done.toLocaleString()+' of '+count.toLocaleString()+' tiles · '+(total/1e6).toFixed(1)+' MB');
+   });
    if(job.signal.aborted)return;
-   check(entries.size===count,'Incomplete download. Select a smaller resolution or use a local exhibit.');
-   const rebuilt=[...verified.keys()].filter(key=>source.rebuilt.has(key)).length;
-   if(rebuilt)d.MosaicReducedTiles=rebuilt;
    requestJob=null;
    const selected=exportAfter?index:null;
    start(d,entries,false,null,approved,opening);
@@ -548,7 +559,7 @@ function offlinePanel(source,manifestData,exportAfter,opening=null){
    if(job.signal.aborted)return;
    stopJob();put('error','Offline copy failed.\n'+e.message);bar.hidden=true;btn.disabled=picker.disabled=false;
    btn.textContent='Retry download';
-   put('transferText','Your previous story is unchanged. '+verified.size.toLocaleString()+' tiles saved for retry in this dialog. Retry or select a lower resolution.'+(failedKey?' Failed tile: '+failedKey:''));
+   put('transferText','Your previous story is unchanged. '+verified.size.toLocaleString()+' tiles saved for retry in this dialog. Retry or select a lower resolution.'+(e.tileKey?' Failed tile: '+e.tileKey:''));
    $('error').scrollIntoView({block:'nearest'});
   }
  };

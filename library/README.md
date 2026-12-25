@@ -1,4 +1,4 @@
-# Mosaic Library 0.3
+# Mosaic Library 0.4
 
 Mosaic Library is an optional local catalog for Mosaic Viewer 2.0.1. Use one workstation and one editing session. No Mosaic account, hosted service or online connection is needed to work with local files. Standalone Mosaic HTML stories still work independently.
 
@@ -9,9 +9,32 @@ Mosaic Library is an optional local catalog for Mosaic Viewer 2.0.1. Use one wor
 - **Browser** — Use a recent desktop Chrome or Edge. If the browser does not start, paste the local address printed by the launcher into your browser on the same computer. Treat the address as private. The port and address change on restart.
 - **Exit** — Export unfinished stories, close the tabs and press Ctrl+C in the console. Restart the launcher to return to the same catalog.
 
-## Upgrade from 0.1 or 0.2
+## Upgrade from 0.1, 0.2 or 0.3
 
-Use **Back up catalog** and close the old launcher before starting 0.3. Extract the new package into a separate folder. The launcher uses the same catalog and schema. No reimport is needed. If you used a custom `--catalog` path, use it again. Existing sample links still point to the old installation. Keep those samples or use **Relink file** to point to the matching files in the new folder.
+Use **Back up catalog** and close the old launcher before starting 0.4. Extract the new package into a separate folder. The launcher uses the same catalog and schema. No reimport is needed. If you used a custom `--catalog` path, use it again. Existing sample links still point to the old installation. Keep those samples or use **Relink file** to point to the matching files in the new folder.
+
+## Fetch a Minerva story
+
+1. Select a dataset or start from **All images**. Choose **From URL** in the left sidebar.
+2. Paste the full public HTTPS link, including the shared view after `#`. Select **Fetch story**. Mosaic recognizes embedded Minerva HTML, extensionless CyCIF pages, directory links, a direct `exhibit.json` or a published ZIP. A ZIP link downloads the archive at this step.
+3. Check the title, layer count, opening view and host. **Stream preview** opens the viewer without saving a copy. For a ZIP the preview uses the downloaded archive. Return with **Back to download**. The Library saves the story from the link. Use **Export story** inside the preview to keep any separate edits.
+4. Choose a resolution, dataset or **Unfiled**, and format. The default for tiled stories is the finest level with at most 500 tiles when possible. The menu shows the dimensions and tile count. A published ZIP keeps its packaged resolution.
+5. Select **Save to Library**. Keep the launcher and tab open until the story appears. Double-click it to reopen offline. For ZIPs, confirm **Open in Mosaic** in the import dialog.
+
+Try the [Orion CRC02 H&E lens](https://www.cycif.org/data/orion-crc/P37_S30-CRC02#s=0#w=0#g=0#m=-1#a=-100_-100#v=1_0.6057_0.5#o=-100_-100_1_1#p=Q). Choose **1,835 × 1,515** for a small offline example. Mosaic can rebuild missing intermediate previews from the next finer tiles of the same layer.
+
+**Auto** chooses standalone HTML when the file fits comfortably within the Library reader's 300 MB limit and uses ZIP for larger stories. ZIP supports up to 1 GB of image tiles and fewer than 65,000 tiles. Large downloads use browser memory during transfer. If the transfer fails, select **Retry save** or lower the resolution in the same dialog to reuse verified tiles. Cancel discards the in-memory transfer. Mask overlays and linked plots are outside the viewer's supported features.
+
+Online inspection and streaming contact the public hosts in your browser. An optional CyCIF configuration fallback contacts GitHub only when selected. The source address without the query or fragment appears in the new record's notes. The saved opening view keeps the supported link settings. Only the finished export is sent to the local launcher. Matching filenames with identical content are reused in the same download folder. Existing catalog notes and tags are preserved. See [fetch troubleshooting](../docs/Import.md#fetch-troubleshooting) for host restrictions and error messages.
+
+## Set storage locations
+
+Use **Settings** in the sidebar. Browse or paste absolute paths, then choose **Save settings**.
+
+- **Downloaded stories** holds new offline HTML and ZIP copies. It defaults to a `Stories` folder beside the original catalog. A mounted drive can be used if it stays available. Changing this folder leaves earlier files and their catalog links in place.
+- **Catalog folder** holds the active SQLite database. Choose an empty local folder, confirm the copy, then save. Library checks the copy, switches to it and retains the previous catalog as a snapshot. It refuses to overwrite an existing catalog. The old snapshot will not receive later changes.
+- The launcher remembers these choices in `settings.json` in the original settings directory, even after the database moves. If the configured catalog becomes unavailable, reconnect the drive or launch with `--catalog` and a known backup. An explicit `--catalog` argument pins that database for the session and uses a separate settings file beside it.
+- Browser downloads, including manual viewer exports and **Back up catalog**, continue to use your browser's download settings. Back up the linked originals and downloaded stories separately.
 
 ## Import a folder of HTML stories
 
@@ -82,7 +105,7 @@ Adding a file records its path and size. Format compatibility is checked when op
 
 ## Storage and backup
 
-- Windows uses `%LOCALAPPDATA%\MosaicLibrary\catalog.sqlite`. Other systems use `~/.mosaic-library/catalog.sqlite`. To use a different local path, run `python library/server.py --catalog "/path/to/catalog.sqlite"`.
+- By default, Windows uses `%LOCALAPPDATA%\MosaicLibrary\catalog.sqlite`. Other systems use `~/.mosaic-library/catalog.sqlite`. To use a different local path, run `python library/server.py --catalog "/path/to/catalog.sqlite"`.
 - The SQLite database holds absolute paths, thumbnails, tags, notes and memberships. Follow the permissions and data-handling rules of the workstation. Anyone who can read this database can see those details. All datasets sharing an image share its catalog notes.
 - Put the active database on a local disk. Linked images may live on a mounted drive. Unavailable storage can slow refresh. Keep original files and their backups separate from the catalog.
 - **Back up catalog** downloads a consistent SQLite snapshot. To restore, stop the launcher, preserve the current database, then open the snapshot with `--catalog` or copy it into the default location as `catalog.sqlite`. Reconnect any moved files. The snapshot does not include the linked originals.
@@ -94,6 +117,6 @@ The catalog stores stable UUIDs and a versioned schema. A separate membership ta
 
 Run `python -m unittest discover -s library` for catalog tests. For desktop browser checks install Playwright and Chromium and run `python library/smoke.py`. Set `CHROMIUM` for a custom browser executable. Set `TEST_TIFF=1` with NumPy and tifffile installed for the synthetic TIFF check.
 
-To assemble the Windows package, obtain the [Python 3.14.3 embeddable x64 ZIP](https://www.python.org/ftp/python/3.14.3/python-3.14.3-embed-amd64.zip) and run `python library/bundle.py python-3.14.3-embed-amd64.zip Mosaic-Library-0.3-Win64.zip` from the repository. The builder verifies the pinned SHA-256 and includes the Python license. Build only from an unmodified checkout with the public examples.
+To assemble the Windows package, obtain the [Python 3.14.3 embeddable x64 ZIP](https://www.python.org/ftp/python/3.14.3/python-3.14.3-embed-amd64.zip) and run `python library/bundle.py python-3.14.3-embed-amd64.zip Mosaic-Library-0.4-Win64.zip` from the repository. The builder verifies the pinned SHA-256 and includes the Python license. Build only from an unmodified checkout with the public examples.
 
 The preview thumbnails use the public CRC01 and XT344 images included with Mosaic. See [CRC01 credits](../NOTICE.txt) and [XT344 source and attribution](../examples/XT344.md).

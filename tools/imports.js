@@ -288,7 +288,7 @@ function published(d,assets,hash){
  $('importNow').onclick=()=>{try{d.Title=$('importTitle').value.trim()||'Imported story';start(d,map,false,null,false,opening)}catch(e){problem(e)}};
 }
 const jsonPath=/(^|\/)exhibit\.json$/i;
-async function openPublished(entries,signal,hash){
+async function openPublished(entries,signal,hash,consume=published){
  const exhibits=[...entries.keys()].filter(k=>jsonPath.test(k)&&!k.startsWith('__MACOSX/'));
  check(exhibits.length===1,'Choose one published folder or ZIP with exactly one exhibit.json and its image tiles.');
  const f=entries.get(exhibits[0]),prefix=exhibits[0].slice(0,-12);
@@ -296,12 +296,12 @@ async function openPublished(entries,signal,hash){
  const map=new Map();
  for(const [name,v] of entries)if(name.startsWith(prefix)&&tileName.test(name))map.set(name.slice(prefix.length),v);
  const d=JSON.parse((await f.text()).replace(/^\uFEFF/,''));
- if(!signal?.aborted)published(d,map,hash);
+ if(!signal?.aborted)return consume(d,map,hash);
 }
 // The 1 GB budget counts image data. Leave space for the viewer, manifest
 // and directory so a package right at the limit can be opened again.
 const ZIP_LIMIT=1_000_000_000,ZIP_CONTAINER_LIMIT=ZIP_LIMIT+40_000_000;
-async function readZip(file,signal,hash,progress){
+async function readZip(file,signal,hash,progress,consume){
  check(file.size<=ZIP_CONTAINER_LIMIT,'Large archive. Extract the ZIP and choose Minerva folder.');
  const entries=new Map(),accepted=new Set();
  let expanded=0,tiles=0,manifests=0;
@@ -341,7 +341,7 @@ async function readZip(file,signal,hash,progress){
   if(progress)progress.value=(start+bytes.length)/file.size;
  }
  check(entries.size===accepted.size,'Incomplete ZIP archive.');
- await openPublished(entries,signal,hash);
+ return openPublished(entries,signal,hash,consume);
 }
 function bindSources(){
  $('pick').onclick=()=>$('folder').click();

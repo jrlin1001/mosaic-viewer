@@ -1,4 +1,4 @@
-MOSAIC LIBRARY 0.3  |  WINDOWS x64
+MOSAIC LIBRARY 0.4  |  WINDOWS x64
 
 1. Extract the entire ZIP into a permanent folder on your computer.
 2. Double-click "Start Mosaic Library.cmd". Keep the console window open.
@@ -9,9 +9,18 @@ MOSAIC LIBRARY 0.3  |  WINDOWS x64
    to keep edits. To track an exported story, add the saved file to Library.
 5. Close Mosaic tabs and press Ctrl+C in the launcher window to stop.
 
-Upgrading from 0.1 or 0.2? Back up the catalog and close the old launcher.
-Extract 0.3 separately. It reuses your local catalog. Keep the old sample
+Upgrading from an earlier release? Back up the catalog and close the old launcher.
+Extract 0.4 separately. It reuses your local catalog. Keep the old sample
 files or relink those records to the new examples.
+
+Select Settings to choose folders for the catalog and downloaded stories.
+Changing the catalog folder copies your database, retains the previous
+copy and switches to the new location. Existing image files stay in place.
+
+Select From URL and paste the full public HTTPS Minerva link. Choose
+Fetch story, check the host, then select Stream preview or choose a
+resolution and dataset and click Save to Library. Use a lower resolution
+for large images. The downloaded story opens without internet access.
 
 To import HTML stories, choose Import folder, browse or paste a full path,
 then click Scan folder. Review the dataset tree, duplicates and errors.
@@ -23,8 +32,8 @@ or right-click for actions. Review Move or Copy links before saving.
 Drag folders and datasets onto projects or folders to reorganize them.
 Undo or Ctrl+Z reverses up to 20 organization actions per launcher session.
 
-The catalog stays on this computer at %LOCALAPPDATA%\MosaicLibrary\catalog.sqlite.
+The default catalog is at %LOCALAPPDATA%\MosaicLibrary\catalog.sqlite.
 Back up catalog saves the index, notes and previews. Back up source files separately.
 Files stay where you put them. Keep drives mounted while viewing their images.
-Use one local editor at a time. No login or internet connection is required.
+Use one local editor at a time. Fetching online stories needs internet access.
 See library/README.md for file limits, backup restoration and troubleshooting.
