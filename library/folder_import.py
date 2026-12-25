@@ -14,6 +14,7 @@ from catalog import add_image, add_node, get, label, source
 PAYLOAD = b'<script id="payload" type="application/json">'
 END = b'</script>'
 BLOCK = b'<script type="application/octet-stream" class="mosaic-block">'
+INCOMPLETE = '.mosaic-incomplete'
 LIMIT = 300_000_000  # Same as bridge.js
 PROBLEMS = (OSError, ValueError, RuntimeError, sqlite3.Error)
 
@@ -65,6 +66,10 @@ def children(root, errors, stop):
     while pending and not stop.is_set():
         folder = pending.pop()
         try:
+            if (folder/INCOMPLETE).exists():
+                if folder == root:
+                    errors.append([str(folder), 'This publication is incomplete. Wait for the publisher and sync to finish.'])
+                continue
             with os.scandir(folder) as entries:
                 for item in sorted(entries, key=lambda e: (e.name.casefold(), e.name)):
                     if stop.is_set():

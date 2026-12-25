@@ -1,4 +1,4 @@
-# Mosaic Library 0.5.1
+# Mosaic Library 0.5.2
 
 Mosaic Library is an optional local catalog for Mosaic Viewer 2.0.1. Use one workstation and one editing session. No Mosaic account, hosted service or online connection is needed to work with local files. Standalone Mosaic HTML stories still work independently.
 
@@ -9,9 +9,9 @@ Mosaic Library is an optional local catalog for Mosaic Viewer 2.0.1. Use one wor
 - **Browser** — Use a recent desktop Chrome or Edge. If the browser does not start, paste the local address printed by the launcher into your browser on the same computer. Treat the address as private. The port and address change on restart.
 - **Exit** — Export unfinished stories, close the tabs and press Ctrl+C in the console. Restart the launcher to return to the same catalog.
 
-## Upgrade from 0.1 through 0.5
+## Upgrade from 0.1 through 0.5.1
 
-Use **Back up catalog** and close the old launcher before starting 0.5.1. Extract the new package into a separate folder. The launcher uses the same catalog and schema. No reimport is needed. If you used a custom `--catalog` path, use it again. Existing sample links still point to the old installation. Keep those samples or use **Relink file** to point to the matching files in the new folder.
+Use **Back up catalog** and close the old launcher before starting 0.5.2. Extract the new package into a separate folder. The launcher uses the same catalog and schema. No reimport is needed. If you used a custom `--catalog` path, use it again. Existing sample links still point to the old installation. Keep those samples or use **Relink file** to point to the matching files in the new folder.
 
 ## Reset Library
 
@@ -51,6 +51,10 @@ Mosaic uses the local folder synced by Dropbox desktop. It needs no Dropbox cred
 2. Select **Dropbox → Change folder or permissions**, enable publishing and choose **Save folder**. Open **Dropbox**, choose a project, folder or dataset and select **Review publication**. Check the file list and total copy size. Include tags and notes only if appropriate. Notes can include Minerva source URLs.
 3. Choose **Publish copies**. Each publication creates a new dated folder with one copy per dataset link, a searchable read-only `index.html`, available thumbnail images and a portable `mosaic-library.json` manifest. The manifest uses relative paths. The active database and local catalog paths are excluded. Shared folder members may see files while the snapshot is being built.
 4. Wait for Dropbox to finish syncing. Recipients sync or download the **entire snapshot folder**, extract it if zipped and open `index.html` locally in Chrome or Edge. Search and open stories offline. They can also import this folder in Mosaic Library. Only open HTML from trusted publishers.
+
+**Windows publishing in 0.5.2.** Previous versions could hit WinError 32 while renaming an entire synced folder. Windows now reserves the final name before copying stories, checks each copy and writes `index.html` last. Mosaic retries temporary Windows file locks. Wait for the completion message and Dropbox sync before opening or distributing the result. The `.mosaic-incomplete` marker tells this version to skip unfinished snapshots during folder scans. It does not control visibility in Dropbox.
+
+If a previous version failed during rename, close that launcher, start this version and publish the same collection again. Use your existing local catalog. If you still see a file lock, close open previews, wait for sync and retry. If Mosaic specifically says **All files were written** but the marker is locked, wait for sync and remove only the named marker from that completed snapshot. Leave incomplete folders alone while publication is running.
 
 **Troubleshooting.** If the folder is unavailable, reconnect Dropbox desktop or change the folder in Mosaic. For a read-only share, keep **Settings → Downloaded stories** outside it. When publishing is enabled and this setting points inside the share, new URL downloads there are also shared. If a publication fails, check free space, file permissions and path length. A hard shutdown can leave an unfinished `.mosaic-building-` folder. Verify that no publication is running before removing it.
 
@@ -158,6 +162,6 @@ The catalog stores stable UUIDs and a versioned schema. A separate membership ta
 
 Run `python -m unittest discover -s library` for catalog tests. For desktop browser checks install Playwright and Chromium and run `python library/smoke.py`. Set `CHROMIUM` for a custom browser executable. Set `TEST_TIFF=1` with NumPy and tifffile installed for the synthetic TIFF check.
 
-To assemble the Windows package, obtain the [Python 3.14.3 embeddable x64 ZIP](https://www.python.org/ftp/python/3.14.3/python-3.14.3-embed-amd64.zip) and run `python library/bundle.py python-3.14.3-embed-amd64.zip Mosaic-Library-0.5.1-Win64.zip` from the repository. The builder verifies the pinned SHA-256 and includes the Python license. Build only from an unmodified checkout with the public examples.
+To assemble the Windows package, obtain the [Python 3.14.3 embeddable x64 ZIP](https://www.python.org/ftp/python/3.14.3/python-3.14.3-embed-amd64.zip) and run `python library/bundle.py python-3.14.3-embed-amd64.zip Mosaic-Library-0.5.2-Win64.zip` from the repository. The builder verifies the pinned SHA-256 and includes the Python license. Build only from an unmodified checkout with the public examples.
 
 The preview thumbnails use the public CRC01 and XT344 images included with Mosaic. See [CRC01 credits](../NOTICE.txt) and [XT344 source and attribution](../examples/XT344.md).

@@ -1,4 +1,5 @@
 """Local Dropbox desktop integration. Only an explicit publish writes to the share."""
+from contextlib import contextmanager
 from datetime import datetime
 from hashlib import sha256
 from html import escape
@@ -8,12 +9,89 @@ from pathlib import Path
 import re
 import shutil
 import tempfile
+import time
 from threading import Event, Lock
 from urllib.parse import quote
 from uuid import uuid4
 
 from catalog import get, status
-from folder_import import LIMIT, children, check_story, is_link
+from folder_import import INCOMPLETE, LIMIT, children, check_story, is_link
+
+
+WINDOWS = os.name == 'nt'
+
+
+def retry_locked(operation, *args, **kwargs):
+    """Only retry Windows sharing / lock violations, never permissions or lack of space."""
+    for delay in (0.15, 0.35, 0.75, 1.5, 3, None):
+        try:
+            return operation(*args, **kwargs)
+        except OSError as exc:
+            if getattr(exc, 'winerror', None) not in (32, 33):
+                raise
+            if delay is None:
+                path = exc.filename or 'a publication file'
+                raise ValueError(
+                    f'Windows still has {path} open (WinError {exc.winerror}). '
+                    'Close any previews, wait for Dropbox to finish syncing and try Publish copies again. '
+                    'If needed, pause sync for the publication and resume it afterward.') from exc
+            time.sleep(delay)
+
+
+@contextmanager
+def publication_folder(target, created):
+    """On Windows a single open child can prevent renaming an entire Dropbox folder."""
+    if not WINDOWS:
+        stage = Path(tempfile.mkdtemp(prefix='.mosaic-building-', dir=target.parent))
+        try:
+            yield stage
+            if target.exists() or target.is_symlink():
+                raise ValueError('Destination already exists. Retry to create a new snapshot.')
+            stage.rename(target)
+        except BaseException:
+            shutil.rmtree(stage, ignore_errors=True)
+            raise
+        return
+
+    # Reserve a unique final directory before writing anything. Never merge with an
+    # existing snapshot. A failed publication is quarantined from folder scans.
+    target.mkdir(mode=0o700)
+    marker = target/INCOMPLETE
+    owned = False
+    try:
+        with retry_locked(marker.open, 'x') as f:
+            owned = True
+            f.write('Publication incomplete. Do not share this folder.\n')
+        yield target
+    except BaseException as exc:
+        # Never delete another process's files. If cleanup is blocked, keep
+        # the marker so the scanner can still skip the partial snapshot.
+        try:
+            for file in reversed(created):
+                retry_locked(file.unlink, missing_ok=True)
+            parents = {p for file in created for p in file.parents if target in p.parents}
+            for folder in sorted(parents, key=lambda p: -len(p.parts)):
+                folder.rmdir()
+            if owned:
+                marker.unlink(missing_ok=True)
+            target.rmdir()
+        except (OSError, ValueError):
+            raise ValueError(f'{exc} An unfinished folder remains at {target}. '
+                             'Do not share it. Retry to create a new snapshot.') from exc
+        raise
+    # A lock on the marker must not destroy a finished collection.
+    try:
+        retry_locked(marker.unlink)
+    except (OSError, ValueError) as exc:
+        raise ValueError(f'All files were written to {target}. Windows could not remove '
+                         f'{INCOMPLETE}. After the lock clears, remove only that marker '
+                         'to finish publication. No new copies are needed.') from exc
+
+
+def new_file(path, created, mode='xb'):
+    stream = retry_locked(path.open, mode, encoding='utf8' if mode == 'x' else None)
+    created.append(path)
+    return stream
 
 
 def connected(storage):
@@ -82,10 +160,10 @@ def plan(catalog, key):
     return review, entries
 
 
-def render_index(dest, data):
+def render_index(dest, data, created):
     """Static markup plus local filtering. No file:// JSON fetch or server required."""
     title = escape(data['title'])
-    with dest.open('x', encoding='utf8') as f:
+    with new_file(dest, created, 'x') as f:
         f.write(f'''<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'">
@@ -153,23 +231,23 @@ class Sharing:
         stamp = datetime.now().strftime('%Y%m%d-%H%M%S')
         target = root/f"Mosaic - {safe_name(review['title'])} - {stamp}-{uuid4().hex[:8]}"
         data = dict(format='mosaic-library/1', title=review['title'], stories=[])
-        stage = Path(tempfile.mkdtemp(prefix='.mosaic-building-', dir=root))
-        try:
+        created = []
+        with publication_folder(target, created) as stage:
             for i, e in enumerate(entries):
                 source = Path(e['path'])
                 if source.resolve(strict=True) != source or is_link(source.lstat()) or not source.is_file():
                     raise ValueError('Source moved. Relink the original story.')
                 try:
-                    check_story(source, e['bytes'])
+                    retry_locked(check_story, source, e['bytes'])
                 except ValueError as exc:
                     raise ValueError(f"Cannot publish {e['title']}. {exc}") from exc
                 dest = stage/e['file']
                 dest.parent.mkdir(parents=True, exist_ok=True)
-                with source.open('rb') as src, dest.open('xb') as out:
+                with retry_locked(source.open, 'rb') as src, new_file(dest, created) as out:
                     shutil.copyfileobj(src, out, 1024*1024)
                 if status(e) != 'Available' or dest.stat().st_size != e['bytes']:
                     raise ValueError('Source changed during publication. Review the collection again.')
-                check_story(dest, e['bytes'])
+                retry_locked(check_story, dest, e['bytes'])
                 item = {k:e[k] for k in ('file', 'title', 'collection')}
                 for k in ('tags','notes'):
                     if args.get(k) is True:
@@ -180,14 +258,11 @@ class Sharing:
                 if row['thumb']:
                     item['thumbnail'] = f'previews/{i+1}.jpg'
                     (stage/'previews').mkdir(exist_ok=True)
-                    (stage/item['thumbnail']).write_bytes(row['thumb'])
+                    with new_file(stage/item['thumbnail'], created) as thumb:
+                        thumb.write(row['thumb'])
                 data['stories'].append(item)
-            (stage/'mosaic-library.json').write_text(json.dumps(data,indent=2), encoding='utf8')
-            render_index(stage/'index.html', data)
-            if target.exists():
-                raise ValueError('Destination already exists. Retry to create a new snapshot.')
-            stage.rename(target)
-            return dict(path=str(target), count=len(entries))
-        except BaseException:
-            shutil.rmtree(stage, ignore_errors=True)
-            raise
+            with new_file(stage/'mosaic-library.json', created, 'x') as manifest:
+                json.dump(data, manifest, indent=2)
+            # Publish the entry point only after every story has been checked.
+            render_index(stage/'index.html', data, created)
+        return dict(path=str(target), count=len(entries))

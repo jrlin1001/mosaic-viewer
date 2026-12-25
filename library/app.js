@@ -642,7 +642,7 @@ function importFolder(sharedPath=''){
   if(preview)group('Stories ready to import',data.files);
   if(!preview)group('Planned datasets',routes);
   const download=button('Download report',()=>{
-   const lines=['Mosaic Library 0.5.1',input.value,location.lastChild.selectedOptions[0].text,
+   const lines=['Mosaic Library 0.5.2',input.value,location.lastChild.selectedOptions[0].text,
     data.found+' HTML files, '+data.added+' imported, '+data.skipped+' skipped, '+data.errors+' errors',data.failure];
    for(const [heading,rows] of [['Planned datasets',routes],['Ready',data.files||[]],['Imported files',data.imported||[]],['Errors',data.issues],['Skipped',data.duplicates]]){
     lines.push('',heading);for(const [a,b] of rows)lines.push(a+'  —  '+b);

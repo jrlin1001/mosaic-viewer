@@ -1,4 +1,4 @@
-MOSAIC LIBRARY 0.5.1  |  WINDOWS x64
+MOSAIC LIBRARY 0.5.2  |  WINDOWS x64
 
 1. Extract the entire ZIP into a permanent folder on your computer.
 2. Double-click "Start Mosaic Library.cmd". Keep the console window open.
@@ -10,7 +10,7 @@ MOSAIC LIBRARY 0.5.1  |  WINDOWS x64
 5. Close Mosaic tabs and press Ctrl+C in the launcher window to stop.
 
 Upgrading from an earlier release? Back up the catalog and close the old launcher.
-Extract 0.5.1 separately. It reuses your local catalog. Keep the old sample
+Extract 0.5.2 separately. It reuses your local catalog. Keep the old sample
 files or relink those records to the new examples.
 
 Starting over
@@ -18,6 +18,10 @@ Choose Settings > Reset Library. Clear catalog keeps your storage settings.
 Reset settings keeps your records. Factory reset clears both. Select one,
 type RESET and confirm. Source files and shared Dropbox stories stay intact.
 Each reset saves a backup. Follow RESTORE.txt in that backup to recover.
+
+Retrying a Dropbox publication after WinError 32? Close the old launcher,
+start 0.5.2 and publish the same collection again. Keep the catalog local.
+Wait for Snapshot created and Dropbox sync before sharing the new folder.
 
 Dropbox (optional)
 Choose Dropbox in the sidebar and browse to a locally synced team folder.

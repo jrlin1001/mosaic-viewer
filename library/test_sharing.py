@@ -125,6 +125,85 @@ class SharingTests(unittest.TestCase):
             self.publish()
         self.assertFalse(list(self.root.iterdir()))
 
+    @patch('sharing.WINDOWS', True)
+    def test_windows_locked_folder_and_transient_story_locks(self):
+        self.connect(True)
+        other = self.file.with_name('other.html')
+        other.write_bytes(story('other'))
+        self.catalog.update('add',dict(paths=[str(other)],dataset=self.dataset))
+        locked = PermissionError('sharing violation')
+        locked.winerror = 32
+        from folder_import import check_story
+        attempted = []
+        def readback(path, size):
+            if self.root in path.parents:
+                attempted.append(path)
+                self.assertEqual(self.request('discover')['count'],0)
+                self.assertFalse(list(self.root.rglob('index.html')))
+                if len(attempted)<=2:
+                    raise locked
+            check_story(path,size)
+        with patch.object(Path,'rename',side_effect=locked) as rename, \
+             patch('sharing.check_story',side_effect=readback), patch('sharing.time.sleep') as sleep:
+            package = self.publish(tags=True,notes=True)
+        rename.assert_not_called()
+        self.assertEqual(sleep.call_count,2)
+        self.assertEqual(len(attempted),4)
+        self.assertEqual(len(list(self.root.iterdir())),1)
+        self.assertFalse((package/'.mosaic-incomplete').exists())
+        self.assertEqual(self.request('discover')['count'],2)
+        stories = json.loads((package/'mosaic-library.json').read_text())['stories']
+        self.assertEqual(len(stories),2)
+        self.assertEqual({(package/e['file']).read_bytes() for e in stories},
+                         {self.file.read_bytes(),other.read_bytes()})
+        self.assertIn('private text',(package/'index.html').read_text(encoding='utf8'))
+
+    @patch('sharing.WINDOWS', True)
+    def test_windows_lock_timeout_and_unrelated_errors(self):
+        self.connect(True)
+        locked = PermissionError('locked')
+        locked.winerror = 33
+        with patch('sharing.time.sleep') as sleep, patch('sharing.check_story',side_effect=locked):
+            with self.assertRaisesRegex(ValueError,'WinError 33'):
+                self.publish()
+            self.assertEqual(sleep.call_count,5)
+        with patch('sharing.time.sleep') as sleep, patch('sharing.shutil.copyfileobj',side_effect=OSError('disk full')):
+            with self.assertRaisesRegex(OSError,'disk full'):
+                self.publish()
+            sleep.assert_not_called()
+        self.assertFalse(list(self.root.iterdir()))
+        self.assertEqual(self.file.read_bytes(),story('test'))
+
+    @patch('sharing.WINDOWS', True)
+    def test_windows_incomplete_snapshot_stays_hidden(self):
+        self.connect(True)
+        locked = PermissionError('sharing violation')
+        locked.winerror = 32
+        with patch.object(Path,'unlink',side_effect=locked),patch('sharing.time.sleep'):
+            with self.assertRaisesRegex(ValueError,'All files were written'):
+                self.publish()
+        folder, = self.root.iterdir()
+        self.assertTrue((folder/'index.html').is_file())
+        self.assertEqual(self.request('discover')['count'],0)
+        job = Job(self.catalog,dict(path=str(folder)))
+        job.scan()
+        self.assertFalse(job.plan)
+        self.assertIn('incomplete',job.errors[0][1])
+        (folder/'.mosaic-incomplete').unlink()
+        self.assertEqual(self.request('discover')['count'],1)
+
+    @patch('sharing.WINDOWS', True)
+    def test_windows_never_overwrites_a_snapshot(self):
+        self.connect(True)
+        with patch('sharing.uuid4') as uid,patch('sharing.datetime') as clock:
+            uid.return_value.hex = 'deadbeef'
+            clock.now.return_value.strftime.return_value = '20261225-143503'
+            first = self.publish()
+            with self.assertRaises(FileExistsError):
+                self.publish()
+        self.assertTrue((first/'index.html').is_file())
+        self.assertEqual(self.request('discover')['count'],1)
+
     def test_missing_root_and_symlinks(self):
         with self.assertRaises(ValueError):
             self.connect(root=self.root/'absent')

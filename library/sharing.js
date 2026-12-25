@@ -110,7 +110,7 @@ function reviewShare(args,plan){
  form('Review publication',fields,'Publish copies',async()=>{
   $('cancel').disabled=$('back').disabled=true;dialog.oncancel=e=>e.preventDefault();
   tags.firstChild.disabled=notes.firstChild.disabled=true;
-  progress.textContent='Copying stories and creating the search page. Keep this window open…';
+  progress.textContent='Checking copies and creating the search page. Temporary file locks retry automatically. Keep this window open…';
   try{
    const done=await api('sharing',{...args,action:'publish',token:plan.token,tags:tags.firstChild.checked,notes:notes.firstChild.checked});
    checkShare();
