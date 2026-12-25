@@ -62,6 +62,7 @@ dialog{max-width:min(470px,94vw);width:100%;border:1px solid #414251;border-radi
 dialog::backdrop{background:#03040ab0;backdrop-filter:blur(4px)}
 dialog h2{font-size:20px}dialog p{margin:12px 0}dialog input:not([type=checkbox]),dialog textarea{width:100%;display:block;margin:6px 0 12px}dialog textarea{resize:vertical}
 dialog label{display:block;color:#dcdcea;margin:14px 0;font-size:13px}.option{width:100%;white-space:normal;justify-content:start;text-align:left;margin:10px 0;padding:14px;gap:14px}.option svg{color:var(--accent);width:23px;height:23px}.option small{display:block;margin-top:2px;font-weight:400}
+#tileFailure{overflow-wrap:anywhere;white-space:pre-wrap}#tileError{padding:2px 7px;color:#ffb4ae;font-size:12px}#loading{flex-shrink:0}
 .danger{color:#ff9da9}#error{color:#ffacac;white-space:pre-wrap;overflow-wrap:anywhere}#helptext{max-height:54vh;overflow:auto}kbd{color:var(--accent)}
 [hidden]{display:none!important}#compact{display:none}
 @media (max-height:760px){section{padding:13px 18px}.channel{min-height:38px}header{height:56px}.nav{margin-top:12px}h3{margin:9px 0 6px;font-size:20px}}
@@ -144,6 +145,43 @@ dialog label{display:block;color:#dcdcea;margin:14px 0;font-size:13px}.option{wi
 @media(max-width:760px){#roiBar{top:50px;left:8px}}
 @media(max-width:390px){#tools .icon{width:27px}#tools{gap:0}#roiEditor #roiExports{flex-wrap:wrap}#roiEditor #roiExports button:last-child{flex-basis:100%}#roiEditor button:not(.icon){padding:7px 4px}#dlg:has(#roiEditor){padding:14px}}
 @media(max-width:350px){#tools .icon{width:25px}#utils{top:8px}}
+#focus{height:34px;gap:6px;padding:0 10px;font-size:13px;border-color:#444456}
+#focus svg{color:var(--accent);width:16px}
+#channelDock{z-index:1;width:max-content;align-items:flex-start;gap:5px;max-width:calc(100% - 16px);background:#171820ed;backdrop-filter:blur(12px);box-shadow:0 4px 18px #0006}
+#dockGrip{touch-action:none;cursor:grab;width:22px;color:#a4a4b7}
+#dockGrip:active{cursor:grabbing}
+#dockGroup{min-width:0;flex:none;width:158px}
+#dockGroup select{margin:0;height:34px;padding:4px 8px;font-size:13px;font-weight:550;background-color:#2a283b;color:#e1d9ff;border-color:#504565}
+#channelDock #mixEditor{margin:0;gap:4px;flex:1;font-size:0}
+#channelDock #mixEditor button{height:34px;padding:4px 8px}
+#dockChips{display:flex;flex-wrap:wrap;gap:5px;max-height: min(105px,22dvh);overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;align-self:center;min-width:0;padding-right:2px}
+#dockChips button{padding:0 9px;height:31px;max-width:100%;gap:7px;border-radius:7px;font-size:13px;border-color:#ffffff23;background:#ffffff0d}
+#dockChips button:hover{background:#ffffff20}
+#dockChips button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#dockChips i{width:11px;height:11px;flex:none;border-radius:50%;background:var(--color);box-shadow:0 0 0 1px #ffffff29}
+#dockChips .rgb{background:linear-gradient(135deg,#6551ab,#fab5c6,#fff)}
+#dockChips [aria-pressed=false]{color:#a1a2af;background:transparent;border-color:transparent}
+#dockChips [aria-pressed=false] i{background:transparent;box-shadow:inset 0 0 0 1.5px var(--color);position:relative}
+#dockChips [aria-pressed=false] i:after{content:'';position:absolute;top:5px;left:-1px;width:13px;height:1.5px;background:#c5c6d1;transform:rotate(-45deg)}
+#dockFold[aria-expanded=false] svg{transform:rotate(180deg)}
+#dockMixer{position:absolute;z-index:3;width:min(368px,calc(100% - 16px));overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;background:#191a24fa;border:1px solid #454657;box-shadow:0 10px 36px #0007;border-radius:12px}
+#dockMixer section{padding:12px 15px}
+#dockMixer .channel{min-height:37px}
+#dockMixer #groupHome,#dockMixer #mixEditor{display:none}
+#dockDone{display:none}#dockMixer #dockDone{display:inline-flex}
+#channelDock.folded #dockChips{display:none}
+#channelDock.folded #dockGroup{width:auto;max-width:185px}
+@media(max-width:980px){
+ #focus{padding:0;width:32px;height:30px}#focus span{display:none}
+}
+@media(max-width:710px){
+ #channelDock:not(.folded){width:min(660px,100%);flex-wrap:wrap}#dockGroup{flex:1}
+ #dockChips{order:2;width:100%;max-height:69px}
+ #channelDock #mixEditor button{font-size:12px;padding:4px}
+ #channelDock.folded{max-width:calc(100% - 16px)}
+}
+@media(max-width:350px){#utils{gap:0}#utils button{width:25px}#tools .icon{width:24px}}
+@media(max-width:760px){#stage:has(#channelDock:not([hidden])) #rotationPanel{top:auto;bottom:52px;max-height:calc(100% - 60px)}}
 #status.live:before{background:#f5b457}
 #studio{background:#2b263c;color:#cdc0ff;border-color:#51456c}
 #studio:hover{background:#41355b}
@@ -275,9 +313,18 @@ dialog label{display:block;color:#dcdcea;margin:14px 0;font-size:13px}.option{wi
 <button id="roiManager" title="Manage, import or export regions of interest">ROIs <span id="roiTotal">0</span></button>
 </div>
 <div class="bar" id="utils">
+<button id="focus" data-i="layers" aria-pressed="false" aria-controls="channelDock" title="Focus mode with floating channels (2)"><span>Focus</span></button>
 <button class="icon" id="snap" data-i="camera" title="Save current view as PNG"></button>
 <button class="icon" id="full" data-i="full" title="Full image view (F)"></button>
 </div>
+<div class="bar" id="channelDock" role="group" aria-label="Floating channels" hidden>
+<button class="icon" id="dockGrip" data-i="grip" title="Move toolbar with drag or arrow keys. Double-click or press Enter to recenter."></button>
+<div id="dockGroup"></div>
+<div id="dockChips" role="group" aria-label="Channel visibility"></div>
+<button class="icon" id="dockAdjust" data-i="tune" aria-controls="dockMixer" aria-expanded="false" title="Adjust channels and view modes"></button>
+<button class="icon" id="dockFold" data-i="fold" aria-controls="dockChips" aria-expanded="true" title="Collapse channel buttons"></button>
+</div>
+<div id="dockMixer" role="region" aria-label="Channel settings" hidden></div>
 <div class="bar" id="zoom">
 <button class="icon" id="out" data-i="minus" title="Zoom out"></button><button id="percent" title="Set 1 image pixel per CSS pixel">100%</button>
 <button class="icon" id="in" data-i="plus" title="Zoom in"></button><div class="pipe"></div>
@@ -293,7 +340,7 @@ dialog label{display:block;color:#dcdcea;margin:14px 0;font-size:13px}.option{wi
 </div>
 <div id="notice" role="status" hidden></div><div id="scale"></div>
 </div>
-<footer><span class="clip" id="sample"></span><span id="dims"></span><div class="grow"></div><span id="coords"></span><span id="loading" role="status"></span><button class="icon" id="retry" title="Retry missing tiles" data-i="reset" hidden></button></footer>
+<footer><span class="clip" id="sample"></span><span id="dims"></span><div class="grow"></div><span id="coords"></span><span id="loading" role="status"></span><button id="tileError" hidden>Details</button><button class="icon" id="retry" title="Retry missing tiles" data-i="reset" hidden></button></footer>
 </div>
 <aside>
 <section>
@@ -314,8 +361,8 @@ dialog label{display:block;color:#dcdcea;margin:14px 0;font-size:13px}.option{wi
 <label><input id="loop" type="checkbox">Loop</label>
 </div>
 </section>
-<section>
-<div class="row spread"><h2 class="row" data-i="layers">Channels</h2><div class="row" style="gap:3px"><button class="icon" id="reset" data-i="reset" title="Reset channel group"></button><button class="icon" id="newGroup" data-i="plus" title="Save visible channels as a new group"></button></div></div>
+<section id="channelPanel">
+<div class="row spread"><h2 class="row" data-i="layers">Channels</h2><div class="row" style="gap:3px"><button class="icon" id="reset" data-i="reset" title="Reset channel group"></button><button class="icon" id="newGroup" data-i="plus" title="Save visible channels as a new group"></button><button class="icon" id="dockDone" data-i="close" title="Close channel settings"></button></div></div>
 <div class="row" id="viewModes"><button id="compare" data-i="compare" aria-pressed="false" aria-controls="pairControls" title="Toggle side-by-side view (B)">Side by side</button><button id="lens" data-i="lens" aria-controls="lensControls" aria-pressed="false" title="Toggle comparison lens (L)">Lens</button></div>
 <div id="groupHome"><select id="groups" aria-label="Channel group"></select></div>
 <div class="row" id="mixEditor" hidden>Adjust<button id="adjustA" aria-pressed="true">A · Left</button><button id="adjustB" aria-pressed="false">B · Right</button></div>
@@ -603,6 +650,9 @@ const icons={
  eye:'M2 12Q12-4 22 12 12 28 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
  hide:'M3 3l18 18M10 5q6-1 12 7l-3 4M6 7l-4 5q7 10 15 6',
  camera:'M2 7h5l2-3h6l2 3h5v13H2ZM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+ grip:'M9 5h.1M15 5h.1M9 12h.1M15 12h.1M9 19h.1M15 19h.1',
+ tune:'M3 7h4m4 0h10M3 17h10m4 0h4M7 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0M13 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
+ fold:'M6 15l6-6 6 6',sidebar:'M3 4h18v16H3zM15 4v16',
  full:'M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6',fit:'M3 8V4h4m10 0h4v4M3 16v4h4m10 0h4v-4M7 8h10v8H7Z',
  plus:'M5 12h14M12 5v14',minus:'M5 12h14',close:'M5 5l14 14M19 5 5 19',
  book:'M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15',
@@ -708,8 +758,9 @@ function start(d,assets,relative=false,stream=null,replaceApproved=false,opening
  $('groups').replaceChildren(...groups.map((g,i)=>new Option(g.name,i)));
  $('dlg').close();setTool('pan');
  // A previous project's full-image mode or channel scroll must not hide this story.
- const panel=document.querySelector('aside');
- panel.hidden=false;panel.scrollTop=0;$('full').classList.remove('on');
+ setLayout('standard');
+ document.querySelector('aside').scrollTop=0;
+ dockPosition=null;foldDock(false);
  const saved=Number.isInteger(ex.MosaicStart)&&steps[ex.MosaicStart]?ex.MosaicStart:0;
  openAtCurrent=!!opening||Number.isInteger(ex.MosaicStart);
  visit(opening?.index??saved,opening?.view);
@@ -847,7 +898,10 @@ function paint(){
    for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
     const key=path(c.p,z+'_'+x+'_'+y),r=tile(key);
     if(!r.state){waiting++;continue}
-    if(r.state<0){missing++;continue}
+    if(r.state<0){
+     if(remote&&!missing)remote.error=r.error||'Could not decode the image tile '+key+'. Check the source format.';
+     missing++;continue
+    }
     const a=X(x*dx),b=Y(y*dy),w=X(Math.min((x+1)*dx,width))-a,h=Y(Math.min((y+1)*dy,height))-b;
     if(!w||!h)continue;
     const im=r.img,pw=Math.min(im.naturalWidth,Math.ceil(width/unit)-x*tw),ph=Math.min(im.naturalHeight,Math.ceil(height/unit)-y*th);
@@ -890,10 +944,12 @@ function paint(){
  scheduleAdvance();
  put('percent',+(scale*100).toFixed(scale<.1?2:0)+'%');
  $('retry').hidden=!missing;
- $('loading').title=missing&&remote?remote.error||'Check the tile host and CORS permissions.':'';
+ $('tileError').hidden=!missing||!remote;
+ const reduced=remote?.rebuilt.size||Number(ex.MosaicReducedTiles)||0;
+ $('loading').title=missing&&remote?remote.error:reduced?'Unavailable preview tiles were rebuilt from the next finer level of the same layer.':'';
  const off=mix=>!mix.some(l=>l.on&&l.gain);
  const disabled=comparison?[off(layers)?'A off':'',off(comparison.MosaicLayers)?'B off':''].filter(Boolean).join(' · '):off(layers)?'Channels off':'';
- put('loading',missing?missing+(remote?' unavailable · Check URL or CORS':' missing tiles'):waiting?'Loading…':disabled);
+ put('loading',missing?missing+(remote?' unavailable':' missing tiles'):waiting?'Loading…':disabled||(reduced?'Rebuilt previews · '+reduced:''));
  const ppm=Number(ex.PixelsPerMicron)>0?Number(ex.PixelsPerMicron):0;
  const target=95/(scale*(ppm||1)),power=10**Math.floor(Math.log10(target)),d=power*(target/power>=5?5:target/power>=2?2:1);
  $('scale').innerHTML=Number(d.toPrecision(3))+(ppm?' µm':' px')+'<div style="width:'+d*scale*(ppm||1)+'px"></div>';
@@ -915,10 +971,10 @@ function zoom(k,x=paneWidth()/2,y=H/2){
  const [dx,dy]=unrotate(x-paneWidth()/2,y-H/2),old=scale;
  fitMode=false;scale*=k;constrain();cx+=dx*(1/old-1/scale);cy+=dy*(1/old-1/scale);constrain()
 }
-function resize(){
+function resize(keepScale=false){
  const old=W;W=Math.max(1,canvas.clientWidth);H=Math.max(1,canvas.clientHeight);
  const dpr=Math.min(2,devicePixelRatio||1);canvas.width=comparison?2*Math.round(W*dpr/2):Math.round(W*dpr);canvas.height=Math.round(H*dpr);
- if(im){if(fitMode)fit();else{scale*=W/old;constrain()}}
+ if(im){if(fitMode)fit();else{if(!keepScale)scale*=W/old;constrain()}}
 }
 function defaultLayers(g){
  return channels.map((c,i)=>{
@@ -954,14 +1010,23 @@ function channelUI(){
  const ids=(editingB?groups.find(g=>g.name===comparison.Group):groups[group]).ids;
  $('others').open=mix.some((l,i)=>l.on&&!ids.includes(i));
  const main=$('layers'),extra=$('extra');main.replaceChildren();extra.replaceChildren();
+ $('dockChips').replaceChildren();
  const rest=channels.map((_,i)=>i).filter(i=>!ids.includes(i));
  $('others').hidden=!rest.length;$('others').querySelector('summary').textContent='More channels ('+rest.length+')';
  for(let i of [...ids,...rest]){
   const c=channels[i],l=mix[i],row=document.createElement('div');
   row.innerHTML=(c.rgb?'<span class="rgb" title="Rendered RGB"></span>':'<input type="color">')+'<span class="clip"></span><input type="range" min="0" max="200" step="1"><output></output><button class="icon"></button>';
   const [color,name,gain,out,eye]=row.children;name.textContent=c.name;name.title=c.name;gain.value=l.gain;gain.setAttribute('aria-label',c.name+' brightness');
+  const chip=document.createElement('button'),dot=document.createElement('i'),caption=name.cloneNode(true);
+  if(c.rgb)dot.className='rgb';
+  chip.append(dot,caption);chip.setAttribute('aria-label',c.name);
+  chip.onclick=()=>{pausePlayback();eye.click()};
+  $('dockChips').append(chip);
   if(!c.rgb){color.value=l.color;color.title=c.name+' color';color.oninput=()=>{l.color=color.value;l.on=true;sync()}}
   function sync(){
+   chip.hidden=!ids.includes(i)&&!l.on;
+   chip.style.setProperty('--color',l.color);chip.setAttribute('aria-pressed',l.on);
+   chip.title=(l.on?'Hide ':'Show ')+c.name;
    row.className='channel'+(l.on?'':' off');row.style.setProperty('--color',l.color);
    gain.style.background='linear-gradient(to right,'+l.color+' '+l.gain/2+'%, #3c3d48 '+l.gain/2+'%)';
    out.textContent=l.gain+'%';eye.innerHTML=icon(l.on?'eye':'hide');eye.title=(l.on?'Hide ':'Show ')+c.name;
@@ -1090,7 +1155,107 @@ for(const id of ['zoom','layers','extra','groups','reset','undo','marks']){
 $('undo').onclick=()=>{marks.pop();storyUI();redraw()};
 $('marks').onclick=()=>toggleMarks(!showMarks);
 $('fit').onclick=fit;$('in').onclick=()=>zoom(1.4);$('out').onclick=()=>zoom(1/1.4);$('percent').onclick=()=>zoom(1/scale);
-$('full').onclick=()=>{const a=document.querySelector('aside');a.hidden=!a.hidden;$('full').classList.toggle('on',a.hidden)};
+// Layout changes reuse the existing mixer, so an unsaved mix is never reset.
+const dock=$('channelDock'),mixer=$('dockMixer'),grip=$('dockGrip');
+let dockPosition=null,dockDrag=null;
+function focused(){return !dock.hidden}
+function dockSettings(open){
+ mixer.hidden=!open;
+ $('dockAdjust').setAttribute('aria-expanded',open);
+ $('dockAdjust').classList.toggle('on',open);
+ if(open){toggleRotation(false);positionDock()}
+}
+function foldDock(fold){
+ dock.classList.toggle('folded',fold);
+ const button=$('dockFold');
+ button.setAttribute('aria-expanded',!fold);
+ button.title=(fold?'Show':'Collapse')+' channel buttons';
+ button.setAttribute('aria-label',button.title);
+ positionDock();
+}
+function setLayout(mode){
+ const panel=document.querySelector('aside'),floating=mode==='focus';
+ if(floating===focused()&&panel.hidden===(mode!=='standard'))return;
+ dockSettings(false);
+ panel.hidden=mode!=='standard';
+ dock.hidden=!floating;
+ const button=$('focus');
+ button.classList.toggle('on',floating);
+ button.setAttribute('aria-pressed',floating);
+ button.title=floating?'Restore sidebar (1)':'Focus mode with floating channels (2)';
+ button.setAttribute('aria-label',button.title);
+ button.innerHTML=icon(floating?'sidebar':'layers')+'<span>'+(floating?'Sidebar':'Focus')+'</span>';
+ $('full').classList.toggle('on',mode==='full');
+ $('full').setAttribute('aria-pressed',mode==='full');
+ if(floating){
+  mixer.append($('channelPanel'));
+  $('dockChips').before($('mixEditor'));
+ }else{
+  panel.append($('channelPanel'));
+  $('lensControls').before($('mixEditor'));
+ }
+ comparisonUI();
+ resize(true);
+ positionDock();
+}
+$('focus').onclick=()=>setLayout(focused()?'standard':'focus');
+$('full').onclick=()=>setLayout($('full').classList.contains('on')?'standard':'full');
+$('dockFold').onclick=()=>foldDock(!dock.classList.contains('folded'));
+$('dockAdjust').onclick=()=>dockSettings(mixer.hidden);
+$('dockDone').onclick=()=>{dockSettings(false);$('dockAdjust').focus()};
+document.addEventListener('pointerdown',e=>{
+ if(!mixer.hidden&&!mixer.contains(e.target)&&!dock.contains(e.target))dockSettings(false)
+});
+
+// Fit the dock between the annotation and view controls, or below them on small screens.
+function positionDock(){
+ if(!focused())return;
+ const stage=$('stage'),w=stage.clientWidth,h=stage.clientHeight;
+ const tools=$('tools'),utils=$('utils'),roi=$('roiBar');
+ const belowTools=utils.offsetLeft-tools.offsetLeft-tools.offsetWidth<480;
+ const narrow=w<=710;
+ const start=belowTools?roi.offsetLeft+roi.offsetWidth+10:tools.offsetLeft+tools.offsetWidth+10;
+ const end=belowTools?w-8:utils.offsetLeft-10;
+ const top=narrow?roi.offsetTop+roi.offsetHeight+7:belowTools?roi.offsetTop:tools.offsetTop;
+ dock.style.maxWidth=Math.min(1040,narrow?w-16:end-start)+'px';
+ const dw=dock.offsetWidth,dh=dock.offsetHeight;
+ let x=dockPosition?.x??(narrow?(w-dw)/2:clamp((w-dw)/2,start,end-dw));
+ let y=dockPosition?.y??top;
+ x=clamp(x,8,Math.max(8,w-dw-8));
+ y=clamp(y,8,Math.max(8,h-dh-8));
+ // Keep the return control reachable, even after resizing or changing groups.
+ if(x+dw>end&&y<utils.offsetTop+utils.offsetHeight+6)y=utils.offsetTop+utils.offsetHeight+6;
+ dock.style.left=Math.round(x)+'px';dock.style.top=Math.round(y)+'px';
+ if(mixer.hidden)return;
+ const below=y+dh+6,above=y-6;
+ mixer.style.left=clamp(x+dw-mixer.offsetWidth,8,w-mixer.offsetWidth-8)+'px';
+ const down=h-below>=above;
+ mixer.style.maxHeight=Math.max(90,(down?h-below:above)-8)+'px';
+ mixer.style.top=(down?below:Math.max(8,above-mixer.offsetHeight))+'px';
+}
+const layoutObserver=new ResizeObserver(()=>{if(focused())requestAnimationFrame(positionDock)});
+for(const el of [dock,$('stage'),$('utils'),$('tools')])layoutObserver.observe(el);
+grip.onpointerdown=e=>{
+ if(e.button!==0||dockDrag)return;
+ dockDrag={id:e.pointerId,dx:e.clientX-dock.offsetLeft,dy:e.clientY-dock.offsetTop};
+ grip.setPointerCapture(e.pointerId);
+};
+grip.onpointermove=e=>{
+ if(dockDrag?.id!==e.pointerId)return;
+ dockPosition={x:e.clientX-dockDrag.dx,y:e.clientY-dockDrag.dy};
+ positionDock()
+};
+grip.onlostpointercapture=()=>{dockDrag=null};
+grip.ondblclick=()=>{dockPosition=null;positionDock()};
+grip.onkeydown=e=>{
+ if(e.key==='Enter'||e.key===' '){e.preventDefault();grip.ondblclick();return}
+ const delta={ArrowUp:[0,-20],ArrowDown:[0,20],ArrowRight:[20,0],ArrowLeft:[-20,0]}[e.key];
+ if(!delta)return;
+ e.stopPropagation();e.preventDefault();
+ dockPosition={x:dock.offsetLeft+delta[0],y:dock.offsetTop+delta[1]};
+ positionDock()
+};
+
 $('restore').onclick=()=>visit(index);$('prev').onclick=()=>visit(Math.max(0,index-1));$('next').onclick=()=>visit((index+1)%steps.length);
 $('groups').onchange=e=>{pausePlayback();selectGroup(+e.target.value,false);e.target.blur()};
 $('reset').onclick=()=>selectGroup(editingB?groups.findIndex(g=>g.name===comparison.Group):group,editingB);
@@ -1158,6 +1323,7 @@ canvas.onpointerup=e=>{
 };
 canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(drag?.id===e.pointerId)setTool('pan')};
 document.onkeydown=e=>{
+ if(!$('dlg').open&&e.key==='Escape'&&!$('dockMixer').hidden){$('dockDone').click();return}
  if(e.key==='Escape'&&!$('rotationPanel').hidden){$('closeRotation').click();return}
  if($('dlg').open||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
  if(drag&&e.key!=='Escape'){e.preventDefault();return}
@@ -1165,6 +1331,7 @@ document.onkeydown=e=>{
   e.preventDefault();if(!e.repeat)playButton.click();return
  }
  if(e.key==='Escape')pausePlayback();
+ if(e.key==='1'||e.key==='2'){setLayout(e.key==='1'?'standard':'focus');return}
  const key={'[':'turnLeft',']':'turnRight',ArrowRight:'next',ArrowLeft:'prev','+':'in','=':'in','-':'out','0':'fit',f:'full',l:'lens',b:'compare',v:'pan',r:'box',c:'circle',e:'ellipse',a:'arrow',p:'polygon',Escape:'pan'}[e.key];
  if(key){e.preventDefault();$(key).click()}
 };
@@ -1182,7 +1349,7 @@ function edit(add){
 }
 $('add').onclick=()=>edit(true);$('edit').onclick=()=>edit(false);
 $('help').onclick=()=>{
- modal('About this image','<div id="helptext"><p id="about"></p><p class="muted" id="credit"></p><h3>Explore</h3><p>Drag to pan, scroll to zoom, or press 0 to fit. Use ← and → for waypoints. Autoplay shows each loaded view for 1–600 seconds. Select Loop to repeat. Press Escape to pause. Choose Record video to save the tour as MP4 or WebM. Clear Play all saved waypoints once to record a manual walkthrough. Change a channel color by clicking its swatch. The slider changes brightness.</p><h3>Author</h3><p>Press B or choose Side by side to compare two groups. Pan or zoom in either pane. Adjust A or B independently and use the central arrows to swap views. Press L or choose Lens beside Channels to compare a second group in the same field. In Pan mode drag inside the lens to move it or drag its rim to resize. Save the lens with the waypoint. Use Rotate beside Fit to set an angle. Press [ or ] for quarter turns. Save to waypoint updates just its angle. Apply to all replaces all waypoint angles. Choose a category before drawing an area. Drag a circle from its center (C), an oval from opposite corners (E), a box (R) or an arrow (A). Open ROIs to manage categories and import or export CSV, GeoJSON or QuPath GeoJSON. For a freehand region of interest, press P and drag around the boundary. Release to close the polygon or press Esc to cancel. Undo removes the last mark. Save before changing waypoints. Use Studio to organize waypoints, rename groups and edit project settings. Choose From URL for a public Minerva story. Use the pencil to update a waypoint or + to add one. The + beside Channels saves a new group from visible channels. Export before closing. Changes are held in memory.</p><p class="muted">Mosaic 2.0.0 • Independent viewer for display images. Single-image stories only. Masks, linked plots, audio and rich formatting are omitted. Brightness is for visualization only.</p></div>');
+ modal('About this image','<div id="helptext"><p id="about"></p><p class="muted" id="credit"></p><h3>Explore</h3><p>Drag to pan, scroll to zoom, or press 0 to fit. Use ← and → for waypoints. Autoplay shows each loaded view for 1–600 seconds. Select Loop to repeat. Press Escape to pause. Press 2 for floating channels, 1 to restore the sidebar, or F for the full image. Drag the handle to reposition the toolbar. Choose Record video to save the tour as MP4 or WebM. Clear Play all saved waypoints once to record a manual walkthrough. Change a channel color by clicking its swatch. The slider changes brightness.</p><h3>Author</h3><p>Press B or choose Side by side to compare two groups. Pan or zoom in either pane. Adjust A or B independently and use the central arrows to swap views. Press L or choose Lens beside Channels to compare a second group in the same field. In Pan mode drag inside the lens to move it or drag its rim to resize. Save the lens with the waypoint. Use Rotate beside Fit to set an angle. Press [ or ] for quarter turns. Save to waypoint updates just its angle. Apply to all replaces all waypoint angles. Choose a category before drawing an area. Drag a circle from its center (C), an oval from opposite corners (E), a box (R) or an arrow (A). Open ROIs to manage categories and import or export CSV, GeoJSON or QuPath GeoJSON. For a freehand region of interest, press P and drag around the boundary. Release to close the polygon or press Esc to cancel. Undo removes the last mark. Save before changing waypoints. Use Studio to organize waypoints, rename groups and edit project settings. Choose From URL for a public Minerva story. Use the pencil to update a waypoint or + to add one. The + beside Channels saves a new group from visible channels. Export before closing. Changes are held in memory.</p><p class="muted">Mosaic 2.1.0 • Independent viewer for display images. Single-image stories only. Masks, linked plots, audio and rich formatting are omitted. Brightness is for visualization only.</p></div>');
  put('about',plain(ex.Header)||im.Description||ex.Title);put('credit',ex.Credit||'')
 };
 function option(id,k,title,sub){return '<button class="option" id="'+id+'">'+icon(k)+'<span>'+title+'<small>'+sub+'</small></span></button>'}
@@ -1476,7 +1643,7 @@ function published(d,assets,hash){
  $('importNow').onclick=()=>{try{d.Title=$('importTitle').value.trim()||'Imported story';start(d,map,false,null,false,opening)}catch(e){problem(e)}};
 }
 const jsonPath=/(^|\/)exhibit\.json$/i;
-async function openPublished(entries,signal,hash){
+async function openPublished(entries,signal,hash,consume=published){
  const exhibits=[...entries.keys()].filter(k=>jsonPath.test(k)&&!k.startsWith('__MACOSX/'));
  check(exhibits.length===1,'Choose one published folder or ZIP with exactly one exhibit.json and its image tiles.');
  const f=entries.get(exhibits[0]),prefix=exhibits[0].slice(0,-12);
@@ -1484,12 +1651,12 @@ async function openPublished(entries,signal,hash){
  const map=new Map();
  for(const [name,v] of entries)if(name.startsWith(prefix)&&tileName.test(name))map.set(name.slice(prefix.length),v);
  const d=JSON.parse((await f.text()).replace(/^\uFEFF/,''));
- if(!signal?.aborted)published(d,map,hash);
+ if(!signal?.aborted)return consume(d,map,hash);
 }
 // The 1 GB budget counts image data. Leave space for the viewer, manifest
 // and directory so a package right at the limit can be opened again.
 const ZIP_LIMIT=1_000_000_000,ZIP_CONTAINER_LIMIT=ZIP_LIMIT+40_000_000;
-async function readZip(file,signal,hash,progress){
+async function readZip(file,signal,hash,progress,consume){
  check(file.size<=ZIP_CONTAINER_LIMIT,'Large archive. Extract the ZIP and choose Minerva folder.');
  const entries=new Map(),accepted=new Set();
  let expanded=0,tiles=0,manifests=0;
@@ -1529,7 +1696,7 @@ async function readZip(file,signal,hash,progress){
   if(progress)progress.value=(start+bytes.length)/file.size;
  }
  check(entries.size===accepted.size,'Incomplete ZIP archive.');
- await openPublished(entries,signal,hash);
+ return openPublished(entries,signal,hash,consume);
 }
 function bindSources(){
  $('pick').onclick=()=>$('folder').click();
@@ -1687,7 +1854,7 @@ async function deliver(kind){
 }
 // Remote mode is opt-in. No URLs from project metadata are fetched on startup.
 let remote=null,requestJob=null;
-const networkHint='Check the URL and network. The server must allow cross-origin browser reads (CORS). If it does not, open a local Minerva folder or ZIP.';
+const networkHint='Check your connection and use the final public URL. The host must allow browser access (CORS). You can also open a local folder or ZIP.';
 function stopJob(){
  if(requestJob)requestJob.abort();
  requestJob=null;
@@ -1713,7 +1880,7 @@ function storyURL(value){
   check(resolved.origin===u.origin,'Paste the full exhibit.json address from the other host directly.');
   return resolved;
  }
- if(!/\.(?:html?|json|zip)$/i.test(u.pathname)){
+ if(!cycifSource(u)&&!/\.(?:html?|json|zip)$/i.test(u.pathname)){
   if(!u.pathname.endsWith('/'))u.pathname+='/';
   u=new URL('exhibit.json',u);
  }
@@ -1827,35 +1994,79 @@ function minervaOpening(d,hash){
 
 function cycifSource(url){
  if(!['https://www.cycif.org','https://cycif.org'].includes(url.origin))return null;
- const match=/^\/data\/([\w-]+)\/([\w-]+)\.html?$/.exec(url.pathname);
+ const match=/^\/data\/([\w-]+)\/([\w-]+)(?:\.html?)?\/?$/i.exec(url.pathname);
  if(!match)return null;
- return new URL('https://raw.githubusercontent.com/labsyspharm/cycif.org/master/_data/config-'+match[1]+'/'+match[2]+'.json');
+ // The published Jekyll page maps its 'figure' to a different filename.
+ const figure=match[1]==='lin-wang-coy-2021'&&match[2]==='viz'?'data-viz-97':match[2];
+ return new URL('https://raw.githubusercontent.com/labsyspharm/cycif.org/master/_data/config-'+match[1]+'/'+figure+'.json');
 }
 
+// Some legacy Minerva pages include a name-only dummy before or after i0.
+// Normalize before interpreting the deep link, which needs the real dimensions.
+function prepareRemote(d,url){
+ check(Array.isArray(d?.Images)&&Array.isArray(d.Groups)&&d.Groups.length,
+  'Missing Minerva images or channel groups. Choose a published exhibit.json or a Minerva story page.');
+ const images=d.Images.filter(im=>!(im&&Object.keys(im).length===1&&
+  /^workaround-decouple-storyname-image-description$/i.test(im.Name)));
+ check(images.length,'This exhibit contains no image. Check that the published story is complete.');
+ check(images.length===1,'This exhibit contains '+images.length+' images. Mosaic supports one image per story. Choose a single-image exhibit or open this layout in Minerva.');
+ check(images[0]?.Width>0&&images[0]?.Height>0,'Missing image dimensions. Choose a published exhibit.json with Width and Height.');
+ d.Images=images;
+ if(!d.Title&&!d.Name&&!d.Stories?.some(s=>s.Name)&&!images[0].Description&&cycifSource(url)){
+  d.Title=url.pathname.replace(/\/$/,'').split('/').pop().replace(/\.html?$/i,'');
+ }
+}
+function resourceName(url){
+ // Do not include query parameters, access tokens or the user's shared view.
+ return url.origin+url.pathname;
+}
+function readConfig(text){
+ try{return JSON.parse(text)}
+ catch{
+  throw Error(text.trimStart().startsWith('<')?
+   'Received a web page instead of JSON. Check for a sign-in page or paste the public Minerva story URL.':
+   'Invalid JSON. Use a published Minerva exhibit.json or an HTML page with embedded story data.');
+ }
+}
 async function fetchExhibit(url,signal,file){
  if(file){
   check(file.size<=16e6,'Saved configuration exceeds 16 MB.');
   const text=(await file.text()).trim();
-  const d=text.startsWith('{')?JSON.parse(text):embeddedExhibit(text);
+  const d=text.startsWith('{')?readConfig(text):embeddedExhibit(text);
   check(d,'No embedded Minerva configuration found. Choose the original HTML source or JSON file.');
   return {d,kind:'Saved Minerva configuration'};
  }
  const read=async(target,label)=>(await getBytes(target,signal,16e6,label)).text();
- if(/\.html?$/i.test(url.pathname)){
-  let html='';
-  try{
-   html=await read(url,'Minerva page');
-  }catch(error){
+ let pageFailure;
+ if(cycifSource(url)||/\.html?$/i.test(url.pathname)){
+  let html;
+  try{html=await read(url,'Minerva page')}
+  catch(error){
    if(signal.aborted||cycifSource(url))throw error;
+   pageFailure=error.message;
   }
-  const d=embeddedExhibit(html);
-  if(d)return {d,kind:'Embedded Minerva story'};
-  check(!cycifSource(url),'No embedded exhibit found on this CyCIF page.');
+  if(html!==undefined){
+   const d=embeddedExhibit(html);
+   if(d)return {d,kind:'Embedded Minerva story'};
+   pageFailure='No embedded Minerva configuration found at '+resourceName(url)+'.';
+   check(!cycifSource(url),pageFailure+' Try the CyCIF source below or choose a saved configuration.');
+  }
   url=new URL('exhibit.json',url);
  }
- const json=await read(url,'story manifest');
- try{return {d:JSON.parse(json),kind:'Story manifest'}}
- catch{throw Error('Expected a Minerva exhibit. Paste an HTML page with embedded JSON, a direct JSON URL or a ZIP.')}
+ try{
+  const text=await read(url,'Story manifest');
+  return {d:readConfig(text),kind:'Story manifest'};
+ }catch(error){
+  if(signal.aborted||!pageFailure)throw error;
+  throw Error(pageFailure+'\nThe fallback manifest also failed. '+error.message);
+ }
+}
+function httpFailure(status){
+ if(status===404||status===410)return 'File not found. Check the path and capitalization or ask the publisher for the current link.';
+ if(status===401||status===403)return 'Access denied. Use a public link that works without signing in, or open a local copy.';
+ if(status===429)return 'Too many requests. Wait a minute, then retry.';
+ if(status>=500)return 'The host could not serve the file. Retry later or open a local copy.';
+ return 'Use a public, directly readable URL.';
 }
 
 async function getBytes(url,signal,limit,description){
@@ -1867,7 +2078,8 @@ async function getBytes(url,signal,limit,description){
  try{
   const response=await fetch(url,{signal:ctl.signal,mode:'cors',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
   if(!response.ok){
-   const error=Error(description+' returned HTTP '+response.status+'. '+(response.status===404?'Check the file location.':'Use a public, directly readable URL.'));
+   const error=Error(description+' returned HTTP '+response.status+'. '+httpFailure(response.status)+'\n'+resourceName(url));
+   error.status=response.status;
    error.retryable=[408,429,500,502,503,504].includes(response.status);
    throw error;
   }
@@ -1890,7 +2102,8 @@ async function getBytes(url,signal,limit,description){
   if(signal.aborted)throw new DOMException('Canceled','AbortError');
   if(e.name==='AbortError'||e instanceof TypeError){
    const error=Error(e.name==='AbortError'?description+' timed out. Try a smaller download or use a local copy.':
-    'Could not read '+description+'. '+networkHint+' Use the final URL without redirects.');
+    'Could not read '+description+'. '+networkHint);
+   error.message+='\n'+resourceName(url);
    error.retryable=true;
    throw error;
   }
@@ -1922,7 +2135,7 @@ function remoteManifest(d,url){
  check(p.cc.every(c=>formats.has(c.p)),'Each remote layer needs a tile directory.');
  const overview=tileCount(p,0,p.m);
  check(overview<=4096&&overview*p.u*p.v<=1e9,'The image pyramid is missing overview levels. Open this story as a local folder.');
- return {p,base,formats};
+ return {p,base,formats,rebuilt:new Set()};
 }
 function tileCount(p,from=0,only=null){
  let n=0;
@@ -1937,13 +2150,60 @@ function tileAddress(source,key){
  const rel=key.slice(7).split('/').map(encodeURIComponent).join('/')+'.'+ext;
  return new URL(rel,source.base);
 }
-async function getRaster(source,key,signal){
- const blob=await getBytes(tileAddress(source,key),signal,32e6,'Image tile');
+async function fetchRaster(source,key,signal){
+ const url=tileAddress(source,key);
+ const blob=await getBytes(url,signal,32e6,'Image tile');
  const bytes=new Uint8Array(await blob.slice(0,12).arrayBuffer());
  const type=bytes[0]===255&&bytes[1]===216?'jpeg':bytes[0]===137&&bytes[1]===80?'png':
   String.fromCharCode(...bytes.slice(0,4))==='RIFF'&&String.fromCharCode(...bytes.slice(8))==='WEBP'?'webp':null;
- check(type,'The image server did not return a JPEG, PNG or WebP tile.');
+ check(type,'The image host returned an invalid tile. Expected JPEG, PNG or WebP. Check the tile path and access permissions.\n'+resourceName(url));
  return blob.slice(0,blob.size,'image/'+type);
+}
+// Some Minerva layers publish every other level. Only fill an interior
+// 404 with a complete set of same-layer, finer tiles. No upsampling,
+// substitutions across channels or recursively synthesized tiles.
+async function reduceTile(source,folder,z,x,y,signal){
+ const {u,v,w,h}=source.p,step=2**(z-1);
+ const width=Math.ceil(w/step)-2*x*u,height=Math.ceil(h/step)-2*y*v;
+ const canvas=document.createElement('canvas');
+ canvas.width=Math.min(u,Math.ceil(width/2));
+ canvas.height=Math.min(v,Math.ceil(height/2));
+ const ctx=canvas.getContext('2d');
+ ctx.imageSmoothingQuality='high';
+ for(let j=0;j<2&&j*v<height;j++)for(let i=0;i<2&&i*u<width;i++){
+  signal.throwIfAborted();
+  const child=folder+'/'+(z-1)+'_'+(x*2+i)+'_'+(y*2+j);
+  const blob=await fetchRaster(source,child,signal);
+  const img=await createImageBitmap(blob);
+  try{
+   const cw=Math.min(u,width-i*u),ch=Math.min(v,height-j*v);
+   check(img.width>=cw&&img.height>=ch&&img.width<=u&&img.height<=v,'Incomplete higher-resolution tile '+child);
+   ctx.drawImage(img,0,0,cw,ch,i*u/2,j*v/2,Math.ceil(cw/2),Math.ceil(ch/2));
+  }finally{img.close()}
+ }
+ signal.throwIfAborted();
+ const type='image/'+source.formats.get(folder).replace(/^jpg$/,'jpeg');
+ const blob=await new Promise(resolve=>canvas.toBlob(resolve,type,.96));
+ check(blob?.type===type&&blob.size<=32e6,'Could not encode the reduced tile.');
+ return blob;
+}
+async function getRaster(source,key,signal){
+ try{return await fetchRaster(source,key,signal)}
+ catch(error){
+  const slash=key.lastIndexOf('/'),folder=key.slice(0,slash);
+  const [z,x,y]=key.slice(slash+1).split('_').map(Number);
+  if(error.status!==404||!z||z>=source.p.m||source.p.u%2||source.p.v%2)throw error;
+  try{
+   const result=await reduceTile(source,folder,z,x,y,signal);
+   source.rebuilt.add(key);
+   return result;
+  }catch(cause){
+   if(signal.aborted)throw cause;
+   const failure=Error(error.message+'\nThe next finer level also failed. '+cause.message);
+   failure.retryable=cause.retryable;
+   throw failure;
+  }
+ }
 }
 function retireStream(){
  if(!remote)return;
@@ -1966,7 +2226,7 @@ function streamTile(key,rec,render){
    }).catch(error=>{
     if(remote!==source)return;
     job.rec.state=-1;
-    source.error=error.message;
+    job.rec.error=error.message;
     redraw();
    }).finally(()=>{source.active--;next()});
    break;
@@ -2001,7 +2261,7 @@ function wireURL(){
  async function inspect(useSource,file){
   put('error','');
   const job=newJob();
-  let fallback;
+  let fallback,offerSource=false,stage='Check the story URL';
   try{
    const url=storyURL(input.value),hash=new URL(input.value).hash;
    fallback=cycifSource(url);
@@ -2009,19 +2269,24 @@ function wireURL(){
    review.innerHTML='<div class="row pending"><progress class="grow"></progress><button id="stopFetch">Cancel</button></div>';
    $('stopFetch').onclick=()=>{stopJob();review.replaceChildren();btn.disabled=false};
    if(!file&&/\.zip$/i.test(url.pathname)){
+    stage='Could not open the ZIP archive';
     const blob=await getBytes(url,job.signal,ZIP_CONTAINER_LIMIT,'ZIP archive');
     if(!job.signal.aborted)await readZip(blob,job.signal,hash,review.querySelector("progress"));
     return;
    }
+   stage=file?'Could not read the saved configuration':useSource?'Could not fetch the CyCIF source on GitHub':'Could not fetch the Minerva story';
+   offerSource=!!fallback&&!useSource&&!file;
    const {d,kind}=await fetchExhibit(useSource?fallback:url,job.signal,file);
    if(job.signal.aborted)return;
-   check(d?.Images?.length&&d?.Groups?.length,'Expected a Minerva story with images and groups.');
+   offerSource=false;
+   stage='Could not open the Minerva configuration';
+   prepareRemote(d,url);
    const opening=minervaOpening(d,hash);
    const src=remoteManifest(d,url),p=src.p;
    review.innerHTML='<div class="review"><div class="eyebrow" id="sourceKind"></div><h3 id="remoteTitle"></h3><p id="remoteStats"></p><p id="openingView"></p><p id="host" class="muted"></p><div id="remoteWarnings"></div><div class="row actions"><button class="primary" id="streamStory">'+icon('eye')+'Stream story</button><button id="offlineStory">'+icon('export')+'Make offline copy</button></div></div>';
    put('sourceKind',useSource?'CyCIF source · GitHub':kind);
    put('remoteTitle',String(d.Title||d.Name||d.Stories?.[0]?.Name||p.image.Description||'Minerva story'));
-   put('remoteStats',p.w.toLocaleString()+' × '+p.h.toLocaleString()+' px'+(p.d.Rotation?' · '+p.d.Rotation+'°':'')+' · '+p.cc.length+' layers · '+p.wps.length+' waypoints');
+   put('remoteStats',p.w.toLocaleString()+' × '+p.h.toLocaleString()+' px'+(p.d.Rotation?' · '+p.d.Rotation+'°':'')+' · '+p.cc.length+' layers · '+p.wps.length+(p.wps.length===1?' waypoint':' waypoints'));
    put('openingView',openingSummary(opening,p));
    put('host','Tiles from '+src.base.origin+' · '+tileCount(p).toLocaleString()+' files at full resolution');
    const warnings=[];
@@ -2032,11 +2297,13 @@ function wireURL(){
    $('offlineStory').onclick=()=>offlinePanel(src,d,false,opening);
   }catch(error){
    if(job.signal.aborted)return;
-   review.replaceChildren();problem(error);
-   if(fallback&&!useSource&&!file){
+   const message=error instanceof TypeError?'Invalid configuration or image path. Choose a published single-image Minerva exhibit.':error.message;
+   review.replaceChildren();put('error',stage+'.\n'+message);
+   if(offerSource){
     review.innerHTML='<p>Try the corresponding public configuration on GitHub. Only the study and slide names are sent. Your view stays local.</p><button id="cycifSource">Use CyCIF source on GitHub</button>';
     $('cycifSource').onclick=()=>inspect(true);
    }
+   $('error').scrollIntoView({block:'nearest'});
   }finally{
    if(requestJob===job){requestJob=null;btn.disabled=false}
   }
@@ -2052,6 +2319,54 @@ async function downloadRaster(source,key,signal){
    await new Promise(resolve=>setTimeout(resolve,500*2**attempt));
   }
  }
+}
+// Shared by the standalone viewer and the local Library. The caller owns
+// cancellation and the verified tile cache for the lifetime of the dialog.
+async function downloadPyramid(source,manifestData,from,verified,signal,progress){
+ const p=source.p,count=tileCount(p,from);
+ check(Number.isInteger(from)&&from>=0&&from<=p.m&&count<65000,'Choose a smaller resolution.');
+ for(const [key,tile] of verified)if(tile.level<from)verified.delete(key);
+ let done=0,total=0;
+ const entries=new Map(),d=clone(manifestData),image=d.Images[0],factor=2**from;
+ d.MosaicDownsample=(d.MosaicDownsample||1)*factor;
+ image.Width=Math.ceil(p.w/factor);image.Height=Math.ceil(p.h/factor);image.MaxLevel=p.m-from;
+ if(d.PixelsPerMicron>0)d.PixelsPerMicron/=factor;
+ delete d.MosaicExtensions;
+ function* keys(){
+  for(let z=p.m;z>=from;z--)for(const c of p.cc){
+   const nx=Math.ceil(p.w/(p.u*2**z)),ny=Math.ceil(p.h/(p.v*2**z));
+   for(let y=0;y<ny;y++)for(let x=0;x<nx;x++)
+    yield [c.p+'/'+z+'_'+x+'_'+y,c.p+'/'+(z-from)+'_'+x+'_'+y+'.'+source.formats.get(c.p),z];
+  }
+ }
+ const tasks=keys();
+ async function worker(){
+  for(const [key,dest,level] of tasks){
+   if(signal.aborted)return;
+   let value=verified.get(key)?.value;
+   if(!value){
+    try{
+     value=await downloadRaster(source,key,signal);
+     if(signal.aborted)return;
+     const bitmap=await createImageBitmap(value).catch(()=>{throw Error('A tile could not be decoded. Check the source images.')});
+     const valid=bitmap.width<=p.u&&bitmap.height<=p.v;
+     bitmap.close();
+     check(valid,'A tile is larger than the dimensions specified by the exhibit.');
+    }catch(e){if(!signal.aborted)e.tileKey=key;throw e}
+   }
+   if(signal.aborted)return;
+   total+=value.size;
+   check(total<=ZIP_LIMIT,'Download exceeded 1 GB. Select a lower resolution.');
+   verified.set(key,{value,level});
+   entries.set(dest,value);progress(++done,count,total);
+  }
+ }
+ await Promise.all(Array.from({length:4},worker));
+ signal.throwIfAborted();
+ check(entries.size===count,'Incomplete download. Select a smaller resolution or use a local exhibit.');
+ const rebuilt=[...verified.keys()].filter(key=>source.rebuilt.has(key)).length;
+ if(rebuilt)d.MosaicReducedTiles=rebuilt;
+ return {d,entries,rebuilt,total};
 }
 function offlinePanel(source,manifestData,exportAfter,opening=null){
  const p=source.p;
@@ -2079,61 +2394,27 @@ function offlinePanel(source,manifestData,exportAfter,opening=null){
    if(!approved)return;
   }
   const job=newJob(),from=Number(picker.value),count=tileCount(p,from);
-  for(const [key,tile] of verified)if(tile.level<from)verified.delete(key);
   btn.disabled=picker.disabled=true;bar.hidden=false;bar.value=0;bar.max=count;
   put('transferText','Downloading…');put('error','');
-  let done=0,total=0,failedKey='';
   try{
-   const entries=new Map(),d=clone(manifestData),image=d.Images[0],factor=2**from;
-   d.MosaicDownsample=(d.MosaicDownsample||1)*factor;
-   image.Width=Math.ceil(p.w/factor);image.Height=Math.ceil(p.h/factor);image.MaxLevel=p.m-from;
-   if(d.PixelsPerMicron>0)d.PixelsPerMicron/=factor;
-   delete d.MosaicExtensions;
-   function* keys(){
-    for(let z=p.m;z>=from;z--)for(const c of p.cc){
-     const nx=Math.ceil(p.w/(p.u*2**z)),ny=Math.ceil(p.h/(p.v*2**z));
-     for(let y=0;y<ny;y++)for(let x=0;x<nx;x++)
-      yield [c.p+'/'+z+'_'+x+'_'+y,c.p+'/'+(z-from)+'_'+x+'_'+y+'.'+source.formats.get(c.p),z];
-    }
-   }
-   const tasks=keys();
-   async function worker(){
-    for(const [key,dest,level] of tasks){
-     if(job.signal.aborted)return;
-     let value=verified.get(key)?.value;
-     if(!value){
-      try{
-       value=await downloadRaster(source,key,job.signal);
-       if(job.signal.aborted)return;
-       const bitmap=await createImageBitmap(value).catch(()=>{throw Error('A tile could not be decoded. Check the source images.')});
-       const valid=bitmap.width<=p.u&&bitmap.height<=p.v;
-       bitmap.close();
-       check(valid,'A tile is larger than the dimensions specified by the exhibit.');
-      }catch(e){failedKey=key;throw e}
-     }
-     if(job.signal.aborted)return;
-     total+=value.size;
-     check(total<=ZIP_LIMIT,'Download exceeded 1 GB. Select a lower resolution.');
-     verified.set(key,{value,level});
-     entries.set(dest,value);bar.value=++done;
-     put('transferText',done.toLocaleString()+' of '+count.toLocaleString()+' tiles · '+(total/1e6).toFixed(1)+' MB');
-    }
-   }
-   await Promise.all(Array.from({length:4},worker));
+   const {d,entries,rebuilt}=await downloadPyramid(source,manifestData,from,verified,job.signal,(done,count,total)=>{
+    bar.value=done;
+    put('transferText',done.toLocaleString()+' of '+count.toLocaleString()+' tiles · '+(total/1e6).toFixed(1)+' MB');
+   });
    if(job.signal.aborted)return;
-   check(entries.size===count,'Incomplete download. Select a smaller resolution or use a local exhibit.');
    requestJob=null;
    const selected=exportAfter?index:null;
    start(d,entries,false,null,approved,opening);
    if(selected!==null&&index!==selected)visit(selected);
    changed=true;
    if(exportAfter)$('export').click();
-   else say('Offline copy ready. Use Export story to save it.');
+   else say(rebuilt?'Offline copy ready. '+rebuilt+' preview tiles rebuilt from finer source tiles.':'Offline copy ready. Use Export story to save it.');
   }catch(e){
    if(job.signal.aborted)return;
-   stopJob();problem(e);bar.hidden=true;btn.disabled=picker.disabled=false;
+   stopJob();put('error','Offline copy failed.\n'+e.message);bar.hidden=true;btn.disabled=picker.disabled=false;
    btn.textContent='Retry download';
-   put('transferText','Your previous story is unchanged. '+verified.size.toLocaleString()+' tiles saved for retry in this dialog. Retry or select a lower resolution.'+(failedKey?' Failed tile: '+failedKey:''));
+   put('transferText','Your previous story is unchanged. '+verified.size.toLocaleString()+' tiles saved for retry in this dialog. Retry or select a lower resolution.'+(e.tileKey?' Failed tile: '+e.tileKey:''));
+   $('error').scrollIntoView({block:'nearest'});
   }
  };
 }
@@ -2310,6 +2591,11 @@ $('export').onclick=()=>studio('outputs');
 $('fromURL').onclick=()=>studio('url');
 $('dlg').addEventListener('cancel',stopJob);
 $('close').onclick=()=>{stopJob();$('dlg').close()};
+$('tileError').onclick=()=>{
+ if(!remote)return;
+ modal('Image tiles unavailable','<p id="tileFailure"></p><p>Close this dialog and use the retry icon in the footer to reload missing tiles.</p>');
+ put('tileFailure',remote.error||'A tile could not be decoded. Check the image files on '+remote.base.origin+'.');
+};
 $('retry').onclick=()=>{
  for(const [key,record] of cache)if(record.state<0)cache.delete(key);
  redraw();
@@ -2466,7 +2752,8 @@ function comparisonUI(){
  $('compare').classList.toggle('on',on);
  $('pairControls').hidden=$('mixEditor').hidden=!on;
  $('matchPoint').hidden=true;
- const container=$(on?'slotA':'groupHome');
+ const container=$(on?'slotA':focused()?'dockGroup':'groupHome');
+ $('dockGroup').hidden=on;
  if($('groups').parentNode!==container)container.append($('groups'));
  $('groups').setAttribute('aria-label',on?'Left channel group':'Channel group');
  if(on){
@@ -3179,7 +3466,7 @@ videoButton.onclick=videoOptions;
 window.addEventListener('pagehide',()=>finishVideo('Page closed.'));
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&movie?.started)finishVideo('Stopped when Mosaic was hidden.')});
 
-resize();new ResizeObserver(resize).observe(canvas);
+resize();new ResizeObserver(()=>resize()).observe(canvas);
 try{
  const opening=minervaOpening(boot.exhibit,location.hash);
  start(boot.exhibit,boot.assets,boot.linked,null,false,opening);delete boot.assets;delete boot.exhibit}catch(e){problem(e)}
