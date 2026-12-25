@@ -30,10 +30,26 @@ def normalized(s):
     return '/'.join(p for p in parts if p not in ('', '.'))
 
 
+def set_rotation(d, degrees):
+    """Apply an absolute story angle while keeping Minerva arrows on the tissue."""
+    check(math.isfinite(degrees), 'Invalid image rotation.')
+    for story in d.get('Stories', []):
+        for wp in story.get('Waypoints', []):
+            previous = wp.pop('MosaicRotation', d.get('Rotation', 0))
+            delta = degrees % 360 - float(previous) % 360
+            for arrow in wp.get('Arrows', []):
+                arrow['Angle'] = (float(arrow.get('Angle') or 0) + delta) % 360
+    d['Rotation'] = degrees
+
+
 def collect(d, folder):
     check(len(d.get('Images', [])) == 1 and d.get('Groups'),
           'Expected exhibit.json with one image and at least one group.')
     check(math.isfinite(float(d.get('Rotation', 0))), 'Invalid image rotation.')
+    for story in d.get('Stories', []):
+        for wp in story.get('Waypoints', []):
+            value = wp.get('MosaicRotation', 0)
+            check(type(value) in (int, float) and math.isfinite(value), 'Invalid waypoint rotation.')
     image = d['Images'][0]
     folder = folder.resolve()
     root = normalized(image.get('Path', ''))
@@ -223,6 +239,8 @@ def main():
     parser.add_argument('input', type=Path, help='Published Minerva folder, ZIP, exhibit.json, or grayscale CYX OME-TIFF')
     parser.add_argument('output', type=Path, help='New .html or .zip file')
     parser.add_argument('--title')
+    parser.add_argument('--rotation', type=float, metavar='DEGREES',
+                        help='Set all views to this clockwise angle, overriding individual rotations')
     parser.add_argument('--story', type=Path, help='Minerva Author .story.json matching the input TIFF')
     parser.add_argument('--region', type=int, nargs=4, metavar=('X', 'Y', 'WIDTH', 'HEIGHT'),
                         help='Crop in full-resolution pixels before building the display pyramid')
@@ -255,6 +273,8 @@ def main():
                     d['Title'] = args.title
                 if args.mpp is not None:
                     d['PixelsPerMicron'] = 1/args.mpp if args.mpp else 0
+            if args.rotation is not None:
+                set_rotation(d, args.rotation)
             package(d, root, args.output)
         print('Saved', args.output)
     except (OSError, ValueError, KeyError, ImportError, TypeError, zipfile.BadZipFile, ET.ParseError) as e:

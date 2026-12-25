@@ -1,4 +1,4 @@
-# Mosaic 1.6.0
+# Mosaic 1.7.0
 
 Mosaic is an offline-capable viewer and story editor for multiplex tissue imaging. Explore an image, mix fluorescence channels, annotate regions and distribute a guided tour as one HTML file or a ZIP of image tiles. Recipients can open either format without a server or a Python installation.
 
@@ -9,6 +9,15 @@ Mosaic is an offline-capable viewer and story editor for multiplex tissue imagin
 **[Start the interactive XT344 tutorial](https://jrlin1001.github.io/mosaic-viewer/)** to explore a kidney xenograft, compare markers and save your own waypoint. The tutorial includes a 5 MB Mosaic preview with eight views. [Offline instructions](tutorial/).
 
 Read [How Mosaic Viewer works](docs/Mosaic-Viewer-1.4.1.md) for the rendering logic, offline storage and code map.
+
+## Rotate the image while building a story
+
+1. For a new OME-TIFF or aligned image stack, enter **Rotation (° clockwise)** during setup. An imported Minerva story starts with its published orientation.
+2. Choose **Rotate image** beside **Fit**. Drag the slider or enter an angle such as `−12.5°` (type `-12.5`). Positive angles rotate clockwise. Press **[** or **]** to turn by 90°. **Reset 0°** shows the original image axes.
+3. **Save to waypoint** changes only that waypoint’s angle. To keep the previous view and create a new one, rotate and use **+** beside Story. **Apply to all** replaces every saved angle. The target beside Next restores the saved view after a temporary turn.
+4. **Export story** saves the changes. HTML, ZIP, autoplay and video use the saved orientations. Drawing coordinates and raw image pixels stay unchanged.
+
+[Try it on XT344](https://jrlin1001.github.io/mosaic-viewer/XT344.html). The initial orientation is −137°. Use **Fit** after turning to see the whole section.
 
 ## Record a story as video
 
@@ -84,7 +93,7 @@ To convert a grayscale CYX or YX OME-TIFF, install the optional dependencies fir
 python -m pip install -r tools/requirements.txt
 python tools/mosaic.py slide.ome.tif slide.zip --select 1,3,7,12 --names Hoechst,Pan-CK,CD45,CD31
 python tools/mosaic.py slide.ome.tif project.zip --story project.story.json
-python tools/mosaic.py slide.ome.tif region.html --region 1000 2000 2048 1536
+python tools/mosaic.py slide.ome.tif region.html --region 1000 2000 2048 1536 --rotation -12.5
 ```
 
 Use a new output filename each time. For detailed instructions, see the [user guide](docs/User-Guide.txt).

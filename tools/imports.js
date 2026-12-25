@@ -182,10 +182,11 @@ async function buildOME(source,plan,region,limits,title,mpp,progress){
  changed=true;say('Story ready. Save waypoints, then export HTML or ZIP.');
 }
 
+const initialRotationField='<label>Rotation (° clockwise)<input type="number" step="any" id="initialRotation" value="0" required></label>';
 function showSetup(source,project){
  const plan=project?authorPlan(project,source):null;
  const common='<label>Story title<input type="text" id="storyName"></label><div class="row"><label class="grow">Pixel size (µm)<input type="number" min="0" step="any" id="spacing" placeholder="Uncalibrated"></label><div id="sizeSummary" class="muted"></div></div>';
- const channelForm='<div class="row spread"><strong>Channels</strong><div class="row"><button id="allPlanes">All</button><button id="noPlanes">None</button></div></div><div id="planes"></div>'+
+ const channelForm=initialRotationField+'<div class="row spread"><strong>Channels</strong><div class="row"><button id="allPlanes">All</button><button id="noPlanes">None</button></div></div><div id="planes"></div>'+
   '<details id="limits"><summary>Region and contrast</summary><p class="muted">Enter a pixel region relative to the upper left of the full image. Contrast uses per-channel percentiles.</p><div class="numbers">'+
   ['X','Y','Width','Height','Low %','High %'].map((t,i)=>'<label>'+t+'<input type="number" id="value'+i+'" step="any" min="0"></label>').join('')+'</div></details>';
  modal(project?'Convert Minerva project':'Build from OME-TIFF',common+
@@ -228,7 +229,9 @@ function showSetup(source,project){
     const [x,y,w,h,lo,hi]=Array.from({length:6},(_,i)=>$('value'+i).valueAsNumber);
     check([x,y,w,h].every(Number.isSafeInteger)&&x>=0&&y>=0&&w>0&&h>0&&x+w<=source.w&&y+h<=source.h,'Choose a region inside the image using whole pixels.');
     check(lo>=0&&hi<=100&&hi>lo,'Percentiles must satisfy 0 ≤ low < high ≤ 100.');
-    region={x,y,w,h};limits=[lo,hi];details={jobs,groups:[]};
+    const rotation=$('initialRotation').valueAsNumber;
+    check(Number.isFinite(rotation),'Enter a rotation in degrees.');
+    region={x,y,w,h};limits=[lo,hi];details={jobs,groups:[],rotation};
     for(let k=0;k<jobs.length;k+=4){
      const panel=jobs.slice(k,k+4);
      details.groups.push({Name:'Panel '+(k/4+1),Channels:panel.map(j=>j.label),Colors:panel.map(j=>j.color)})

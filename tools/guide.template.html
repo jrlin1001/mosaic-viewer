@@ -105,8 +105,9 @@ dl{display:block}dd{margin:4px 0 15px}.reference h2{font-size:28px}
 <h2>Find a field of view</h2>
 <ol><li>Drag the tissue to pan. Scroll over a gland or use the zoom buttons to look closer.</li>
 <li>Click <strong>Next</strong> in the viewer. Each saved view, or <strong>waypoint</strong>, pairs a field with a caption and channel settings.</li>
+<li>Choose <strong>Rotate image</strong> beside Fit. Try the slider or type a clockwise angle. <strong>Save to waypoint</strong> keeps this angle for the current view. <strong>Apply to all</strong> replaces every saved angle.</li>
 <li>Move away, then click the target beside Next to restore the waypoint.</li></ol>
-<div class="tools"><button data-tool="in">Zoom in</button><button data-tool="fit">Fit image</button><button data-tool="restore">Restore view</button></div>
+<div class="tools"><button data-tool="in">Zoom in</button><button data-tool="fit">Fit image</button><button data-tool="rotate">Rotate image</button><button data-tool="restore">Restore view</button></div>
 <p class="hint">Use these buttons to control the live viewer. Click inside the image before using keyboard shortcuts.</p>
 </article>
 <article hidden id="channels" data-label="Channels">
@@ -173,6 +174,7 @@ dl{display:block}dd{margin:4px 0 15px}.reference h2{font-size:28px}
 <dl>
 <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Move between waypoints. At the end, the right arrow restarts the tour.</dd>
 <dt><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></dt><dd>Zoom in, zoom out or fit the whole image. Click the percentage button for a 1:1 view in CSS pixels.</dd>
+<dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>Rotate 90° counterclockwise or clockwise.</dd>
 <dt><kbd>V</kbd> <kbd>R</kbd> <kbd>A</kbd> <kbd>P</kbd></dt><dd>Choose pan, rectangle, arrow or freehand polygon ROI. Drawing returns to pan mode after each mark.</dd>
 <dt><kbd>F</kbd></dt><dd>Hide or show the Story and Channels panel. On a phone, scroll below the image to find the panel.</dd>
 <dt><kbd>Space</kbd> <kbd>Esc</kbd></dt><dd>Start or pause playback with Space. Escape pauses playback and returns to pan mode. Click the image first.</dd>
@@ -208,7 +210,7 @@ dl{display:block}dd{margin:4px 0 15px}.reference h2{font-size:28px}
 </details>
 </section>
 </main>
-<footer class="wrap"><span>Mosaic Viewer 1.6.0 &nbsp; / &nbsp; <a href="https://github.com/jrlin1001/mosaic-viewer/blob/main/docs/Mosaic-Viewer-1.4.1.md">Technical documentation</a></span><a href="#top">Back to top ↑</a></footer>
+<footer class="wrap"><span>Mosaic Viewer 1.7.0 &nbsp; / &nbsp; <a href="https://github.com/jrlin1001/mosaic-viewer/blob/main/docs/Mosaic-Viewer-1.4.1.md">Technical documentation</a></span><a href="#top">Back to top ↑</a></footer>
 <script>
 const demoHTML=__DEMO__;
 const el=id=>document.getElementById(id),frame=el('demo'),pages=Array.from(document.querySelectorAll('article'));

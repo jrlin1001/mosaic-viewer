@@ -97,7 +97,7 @@ function waypointUI(root){
  }
  steps.forEach((s,i)=>{
   const name=s.Name||'Waypoint '+(i+1);
-  const row=catalogRow(index===i,name,s.Group+' · '+(s.MosaicFit||!s.Zoom?'Fit image':Number(s.Zoom).toFixed(2)+' zoom'),()=>{visit(i);$('dlg').close()});
+  const row=catalogRow(index===i,name,(+savedDegrees(s).toFixed(6))+'° · '+s.Group+' · '+(s.MosaicFit||!s.Zoom?'Fit image':Number(s.Zoom).toFixed(2)+' zoom'),()=>{visit(i);$('dlg').close()});
   const n=document.createElement('span');n.className='number';n.textContent=pad(i+1);row.prepend(n);
   action(row,'up','Move up '+name,()=>move(i,-1),i===0);
   action(row,'down','Move down '+name,()=>move(i,1),i===steps.length-1);

@@ -54,6 +54,9 @@ def check(browser, folder):
     page.fill("#interval", "1")
     page.check("#loop")
     page.click("#next")
+    page.click("#rotate")
+    page.fill("#rotationInput", "27.5")
+    page.click("#saveAngle")
     page.click("#record")
     page.click("#startVideo")
     page.wait_for_function("()=>!!movie?.started")
@@ -63,6 +66,7 @@ def check(browser, folder):
     }""")
     for i, count in enumerate([0, 0, 3, 2, 1, 3, 3, 0]):
         page.wait_for_function("i=>index===i && !waiting && !dirty && movie?.lastDraw===drawID", arg=i)
+        assert page.evaluate("viewDegrees") == (27.5 if i == 1 else -137)
         assert page.evaluate("!missing && showMarks && marks.length===%d" % count)
     page.wait_for_selector("#saveVideo")
     assert "All waypoints recorded" in page.inner_text("#videoInfo")

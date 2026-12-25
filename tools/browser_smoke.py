@@ -50,6 +50,7 @@ def run(tmp,pw):
         assert page.input_value('#spacing')=='0.5'
         page.locator('.plane input[type=checkbox]').nth(1).uncheck()
         page.fill('#storyName','Converted markers')
+        page.fill('#initialRotation','-22.5')
         page.click('#limits summary')
         for i,v in enumerate([50,10,611,523]):page.fill('#value'+str(i),str(v))
         page.click('#buildStory')
@@ -57,6 +58,7 @@ def run(tmp,pw):
         assert page.evaluate('channels.map(c=>c.name)')==['DNA','CD45']
         assert page.evaluate('[width,height,maxLevel,ex.PixelsPerMicron]')==[611,523,1,2]
         assert page.evaluate('files.size')==10
+        assert page.evaluate('ex.Rotation===-22.5 && viewDegrees===-22.5')
         assert page.evaluate("ctx.getImageData(canvas.width/2,canvas.height/2,1,1).data[0]")>0
         print('TIFF passed',mode,big,dtype,flush=True)
     page.click('#add');page.fill('#name','ROI review');page.click('#save');ready()
@@ -64,6 +66,7 @@ def run(tmp,pw):
     open_view(tmp/'field.html')
     page.click('#next');ready()
     assert page.inner_text('#storyTitle')=='ROI review'
+    assert page.evaluate('viewDegrees===-22.5')
     page.click('#open');page.click('#pickAuthor')
     upload('#authorJSON',project);upload('#authorTIFF',tif)
     page.click('#pair');active('#buildStory');page.click('#buildStory');ready()

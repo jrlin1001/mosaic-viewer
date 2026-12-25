@@ -32,6 +32,12 @@ Level zero contains the highest resolution. Tile paths follow `Images[0].Path/Ch
 
 Waypoints use Minerva Pan, Zoom, Group, Overlays and Arrows. Coordinates use image height as one unit. Rotation is a clockwise viewport angle in degrees. The viewer maps screen input back to the original axes, requests tiles within the inverse-rotated viewport bounds, and rotates the composited image in one pass. MosaicLayers records channel visibility, gain and color. MosaicGains stores group brightness. MosaicTail preserves arrow geometry. MosaicFit requests a fit-to-window view. MosaicStart is an optional zero-based opening waypoint index in the exported sequence. An explicit Minerva hash at startup takes precedence. MosaicPlayback stores the interval in whole seconds (`seconds`, 1–600, default 5) and whether the tour repeats (`loop`, default false). Playback starts only on user input. Other viewers may ignore these extra fields.
 
+## Rotation
+
+The project’s Minerva `Rotation` field sets the clockwise angle in degrees. A finite numeric `MosaicRotation` on a waypoint overrides it, including zero. Loading a waypoint sets the angle before calculating fit, pan, zoom and arrow geometry. Fit mode follows the bounding rectangle of the rotated section. Zoomed views keep their center and zoom within the viewer’s scale limits.
+
+**Save to waypoint** updates the angle independently of other edits. **Apply to all** sets the absolute project angle and removes individual overrides. The CLI offers the same global operation with `--rotation DEGREES`. These operations adjust Minerva screen-space arrow angles by the change in rotation. Arrow tips, explicit tails, rectangles, polygons and source tiles stay in image coordinates. Other viewers may ignore waypoint overrides.
+
 ## Recording
 
 The story recorder copies a fully painted image into a 1920 × 1080 canvas and scales the bar by the same factor. It holds the last frame while tiles load. A timer keeps static frames flowing to the encoder. The existing playback scheduler gives the last waypoint a full interval and ignores Loop during a recorded tour. A manual navigation switches the tour to manual capture. A hidden page or a modal stops recording. The separate tab mode uses getDisplayMedia and rejects screens and windows.
@@ -63,6 +69,7 @@ python tools/studio_smoke.py
 python tools/links_smoke.py
 python tools/playback_smoke.py
 python tools/polygon_smoke.py
+python tools/rotation_smoke.py
 python tools/video_smoke.py
 ```
 

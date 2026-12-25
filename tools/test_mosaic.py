@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from zipfile import ZipFile
 from types import SimpleNamespace
-from mosaic import package, convert
+from mosaic import package, convert, set_rotation
 
 
 class PackageTests(TestCase):
@@ -55,6 +55,20 @@ class PackageTests(TestCase):
         with ZipFile(target) as f:
             self.assertEqual(json.loads(f.read('exhibit.json'))['Rotation'], -12.5)
         self.data['Rotation'] = 'Infinity'
+        with self.assertRaisesRegex(ValueError, 'rotation'):
+            package(self.data, self.root, self.root/'invalid.zip')
+
+    def test_rotation_override(self):
+        views = [dict(Arrows=[dict(Angle=30)]),
+                 dict(MosaicRotation=45, Arrows=[dict(Angle=120)])]
+        self.data.update(Rotation=-90, Stories=[dict(Waypoints=views)])
+        set_rotation(self.data, -20.5)
+        self.assertEqual(self.data['Rotation'], -20.5)
+        self.assertNotIn('MosaicRotation', views[1])
+        self.assertEqual([v['Arrows'][0]['Angle'] for v in views], [99.5, 54.5])
+        with self.assertRaisesRegex(ValueError, 'rotation'):
+            set_rotation(self.data, float('nan'))
+        views[0]['MosaicRotation'] = 'bad'
         with self.assertRaisesRegex(ValueError, 'rotation'):
             package(self.data, self.root, self.root/'invalid.zip')
 

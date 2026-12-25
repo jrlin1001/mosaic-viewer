@@ -1,4 +1,4 @@
-MOSAIC 1.6.0  |  Offline multiplex image stories
+MOSAIC 1.7.0  |  Offline multiplex image stories
 ==============================================
 
 START HERE
@@ -36,6 +36,20 @@ EXPLORE
   excluding the controls, scale bar and side panel. Browsers can block PNG
   capture on a linked local file. Use Open to select the extracted folder
   to give the browser access to the images and enable capture.
+
+ROTATE THE IMAGE
+
+* Enter a starting angle when creating a story from OME-TIFF or aligned
+  images. Minerva imports keep the original orientation.
+* Select Rotate image beside Fit. Use the slider or enter degrees. Positive
+  turns are clockwise. Press [ or ] for a quarter turn. Reset 0° restores
+  the source image axes. Fit shows the entire rotated section.
+* Closing the panel leaves the new angle in view. Restore returns to the
+  saved waypoint. Save to waypoint changes only its angle. To keep a new
+  field, channels or marks as well, use the pencil or + beside Story.
+  Apply to all replaces all waypoint angles with the current angle.
+* Export the story before closing the viewer. Autoplay and recorded tours
+  use saved angles. Rotation leaves the original image data unchanged.
 
 RECORD VIDEO
 
