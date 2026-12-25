@@ -85,8 +85,13 @@ def write_checked(stream, start, data):
 
 def undo_pending(owner, db, item):
     path = ordinary(Path(item['source']))
-    owner.local(path)
-    row = db.execute('SELECT * FROM images WHERE id=?',(item['image'],)).fetchone()
+    if item['image'].startswith('shared-'):
+        from profiles import shared_path
+        require(shared_path(owner.s,item['image'])==path,'Shared master moved. Recovery paused.')
+        row = dict(path=str(path),stamp=item['stamp'])
+    else:
+        owner.local(path)
+        row = db.execute('SELECT * FROM images WHERE id=?',(item['image'],)).fetchone()
     start, old, new = item['offset'], item['prior'], item['patch']
     info = json.loads(old.rstrip(b' ')+b'}')['mosaicSave']
     check_info(info)
@@ -112,6 +117,8 @@ def recover(owner, key=None):
     with owner.cat.connection() as db:
         db.execute('BEGIN IMMEDIATE')
         for item in db.execute('SELECT * FROM pending_settings').fetchall():
+            if key is None and owner.s.live.collaborator and not item['image'].startswith('shared-'):
+                continue
             if key is None or key==item['image']:
                 try:
                     undo_pending(owner,db,item)

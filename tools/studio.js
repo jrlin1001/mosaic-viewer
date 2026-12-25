@@ -89,7 +89,7 @@ function waypointUI(root){
  '<div class="catalog" id="catalog"></div><div class="row actions"><button id="editHere">'+icon('pen')+'Edit current</button><button id="duplicate">'+icon('copy')+'Duplicate</button></div>';
  $('captureHere').onclick=()=>edit(true);$('editHere').onclick=()=>edit(false);
  $('duplicate').onclick=()=>{
-  const copy=clone(steps[index]);copy.Name=(copy.Name||'Waypoint')+' copy';
+  const copy=clone(steps[index]);copy.MosaicViewId=revisionID();copy.Name=(copy.Name||'Waypoint')+' copy';
   steps.splice(index+1,0,copy);changed=true;visit(index+1);studio('waypoints');
  };
  function move(i,delta){

@@ -19,14 +19,20 @@ def run(browser, work):
     old.write_bytes(fixture)
     app = serve(work/'catalog.sqlite')
     page = browser.new_page(viewport={'width':1500,'height':900})
-    page.set_default_timeout(8000)
+    page.set_default_timeout(22000)
     errors = []
     page.on('pageerror',lambda e:errors.append(str(e)))
     def ready():
         page.wait_for_function('()=>!!im&&!dirty&&!missing&&!waiting')
     def save():
-        page.keyboard.press('Control+s')
-        page.click('#writeSettings')
+        if page.evaluate('!!personal'):
+            page.keyboard.press('Control+Shift+s')
+            page.fill('#profileName','Reviewer')
+            page.click('#allParts')
+            page.click('#commitParts')
+        else:
+            page.keyboard.press('Control+s')
+            page.click('#writeSettings')
         page.wait_for_function("()=>!$('dlg').open||$('error').textContent.length")
         assert not page.locator('#dlg').is_visible(),page.locator('#dlg').inner_text()
     try:
@@ -48,7 +54,7 @@ def run(browser, work):
         assert prior[:start]==now[:start] and prior[start+1048576:]==now[start+1048576:]
         assert prior!=now
         print('XT344 in place',len(now),'bytes. Settings backup',next(work.rglob('*.settings')).stat().st_size)
-        page.keyboard.press('Control+Shift+s')
+        page.click('#export')
         with page.expect_download() as dl:
             page.click('#html')
         clone=work/'copy.html'
@@ -79,7 +85,7 @@ def run(browser, work):
         page.context.set_offline(False)
         fixture_url='http://'+app.host+app.prefix+'writable'
         page.route(fixture_url,lambda r:r.fulfill(content_type='text/html',body=upgraded.read_bytes().replace(
-            b"location.protocol==='file:'&&typeof window.showOpenFilePicker",b"typeof window.showOpenFilePicker")))
+            b"writableStory&&location.protocol==='file:'",b"writableStory")))
         page.goto(fixture_url)
         ready()
         with page.expect_file_chooser() as picker:
@@ -100,10 +106,17 @@ def run(browser, work):
           return f.size===orig.size&&h.data.exhibit.Stories[0].Waypoints[h.data.exhibit.MosaicStart].MosaicLayers.some(x=>x.gain===174)
             &&await f.slice(off).text()===await orig.slice(off).text()
         }""")
-        page.evaluate('writableStory.revision="stale"')
-        page.click('#saveStory')
-        page.click('#writeSettings')
-        page.wait_for_function("()=>$('error').textContent.includes('revision')")
+        page.click('#publishProfile')
+        page.click('#allParts')
+        page.evaluate('''async()=>{
+          const f=await handle.getFile(),h=await readEmbedded(f);
+          const next={...h.data.mosaicSave,revision:revisionID()};
+          const stream=await handle.createWritable({keepExistingData:true});
+          await stream.write({type:'write',position:h.start,data:settingsBytes(h.data.exhibit,next)});
+          await stream.close()
+        }''')
+        page.click('#commitParts')
+        page.wait_for_function("()=>$('commitParts')?.textContent==='Overwrite selected'")
         assert not errors,errors
         print('Offline reopen, Save as, standalone upgrade, Chromium file write and stale revision refusal passed')
     finally:

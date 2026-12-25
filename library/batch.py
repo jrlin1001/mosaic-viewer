@@ -106,7 +106,8 @@ class Rendering:
     def local(self, path):
         root = self.s.storage.dropbox
         require(not (root and path.is_relative_to(root)) and ASSETS.casefold() not in
-                [p.casefold() for p in path.parts] and not (path.parent/'mosaic-library.json').exists(),
+                [p.casefold() for p in path.parts] and not (path.parent/'mosaic-library.json').exists()
+                and not (path.parent.name=='Stories' and (path.parent.parent/'mosaic-shared.json').exists()),
                 'Shared file protected. Choose Create local copies.')
         require(path.stat().st_nlink==1, 'Hard-linked file. Choose Create local copies.')
 

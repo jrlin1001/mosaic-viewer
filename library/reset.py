@@ -77,6 +77,8 @@ def apply(storage, mode):
                 db.execute('DELETE FROM membership')
                 db.execute('DELETE FROM images')
                 db.execute('DELETE FROM nodes')
+                db.execute('DELETE FROM personal_views')
+                db.execute('DELETE FROM viewer_identity')
                 db.execute('DELETE FROM pending_settings')
                 db.execute('DELETE FROM render_history')
                 db.execute('DELETE FROM retired_assets')

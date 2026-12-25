@@ -1,4 +1,4 @@
-MOSAIC COLLABORATOR 0.8.0  |  WINDOWS x64
+MOSAIC COLLABORATOR 0.9.0  |  WINDOWS x64
 
 1. Accept the publisher's Dropbox invitation. In Dropbox desktop, make
    the shared folder available offline and wait for sync to finish.
@@ -6,10 +6,13 @@ MOSAIC COLLABORATOR 0.8.0  |  WINDOWS x64
    Double-click "Start Mosaic Library.cmd" and keep its window open.
    If needed, paste the printed local address into Chrome or Edge.
 3. Click Shared library > Browse. Select the folder that contains
-   mosaic-shared.json, one level above Mosaic.assets. Select Save folder,
+   mosaic-shared.json, in the team folder. Select Save folder,
    then Follow library. No import is needed.
 4. Browse projects, folders and datasets. Double-click a story to open.
-   The shared view is read-only. Save as saves your own copy.
+   Local saves personal settings privately. Choose Master to review the
+   shared settings. Use Update master only if the publisher enabled team
+   editing and you have edit access to the folder. Choose categories with
+   care. Selected categories are replaced. See docs/Collaboration.md.
 5. Mosaic checks for changes every 30 seconds while the launcher runs.
    Sync now checks the local folder. Dropbox may still be downloading.
    If a story is missing, keep Dropbox running and check Manage sync.
@@ -22,5 +25,5 @@ see new settings. No manual import or rendering update is needed.
 
 Your personal catalog stays under %LOCALAPPDATA%\MosaicCollaborator.
 Never copy a SQLite database into Dropbox. Open only trusted stories.
-This edition disables publishing. Your Dropbox permissions control who
+Only the publisher manages the hierarchy. Your Dropbox permissions control who
 can change the shared files outside Mosaic.

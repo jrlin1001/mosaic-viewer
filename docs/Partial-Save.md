@@ -2,27 +2,9 @@
 
 Mosaic Library 0.8.0 and Viewer 2.2.0 keep the viewer, display settings and image tiles in one offline HTML file. Settings include channel groups, saved channel mixes, waypoints, text, ROIs, zoom, rotation, lens, comparison and playback preferences. The display tiles remain the same.
 
-## Which command should I use?
+## Save controls in Library 0.9 and Viewer 2.3
 
-| Starting point | Action | Result |
-| --- | --- | --- |
-| A local Library HTML | Open in Mosaic, then **Save** or **Ctrl+S** | Update the same file. Every dataset link sees the change. |
-| An older Library HTML | Confirm **Upgrade and save** | Library backs up the original and replaces it once. |
-| Several older stories | Select them in **My library → Rendering → Upgrade HTML…** | Review paths and confirm. Already upgraded and protected files are skipped. |
-| An older standalone HTML | In Viewer 2.2 select **Open → Upgrade Mosaic HTML** | Download a separate upgraded HTML. Open the new file for future edits. |
-| A downloaded Viewer 2.2 HTML | **Save**, confirm settings and grant access to that same file | A supported browser updates the settings. The browser may internally copy the whole file. |
-| A web preview, shared story, new project, ZIP or linked exhibit | **Save as** or **Ctrl+Shift+S** | Export a separate copy. To embed tiles in linked projects, open the extracted folder first. |
-| A published project | Edit the publisher’s local original in Library | The publisher creates a complete shared copy. Allow time for Dropbox sync. |
-
-Use Command in place of Ctrl on macOS. Only open trusted HTML. Use the regular Library edition for local editing and publishing. Keep the catalog, launcher and originals outside the configured Dropbox folder. The shared view is read-only. Editing an indexed original outside Library changes its timestamp and may require **Check files → Relink file**.
-
-## Save a channel mix
-
-1. Adjust brightness, color and visibility. Use the pencil to update a waypoint before navigating away.
-2. Choose **Save**. Leave **Update this waypoint with the current view** checked to include your current mix, position and annotations. Clear it to retain that waypoint’s previously saved view.
-3. Check **Open at this waypoint** to start here on the next open. Clear it for the first waypoint.
-4. Confirm the save, then reopen the same HTML to verify it. Use **Save as** first if you want a separate version. Standalone Viewer does not create automatic backups.
-5. To reuse settings, choose **Copy to Library**, select local destinations in Library, and choose **Apply rendering…**. Review the matches. Upgraded originals use partial saves. A legacy destination still requires a full file rewrite until upgraded.
+See [Personal and master settings](Collaboration.md) for the current controls. Ctrl+S saves locally and Ctrl+Shift+S opens Update master. Older Viewer 2.2 files retain their original controls when opened outside Library. Use Open → Upgrade Mosaic HTML to create a new standalone copy. Upgrade older files in Library with Rendering → Upgrade HTML.
 
 ## Limits and recovery
 

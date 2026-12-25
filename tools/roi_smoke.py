@@ -95,7 +95,10 @@ def test_viewer(browser, tmp):
     assert len(features) == 4 and features[0]['geometry']['isEllipse']
     assert features[0]['properties']['classification']['color'] == [17, 136, 255]
     for filename in files.values():
-        page.goto((tmp/'start.html').as_uri())
+        # Each format is imported into an independent, empty local view.
+        empty=tmp/(filename+'-blank.html')
+        empty.write_bytes((tmp/'start.html').read_bytes())
+        page.goto(empty.as_uri())
         ready()
         page.click('#roiManager')
         page.set_input_files('#roiFile', tmp/filename)

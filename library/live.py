@@ -1,4 +1,4 @@
-"""One publisher, read-only followers. Only the manifest and immutable assets sync."""
+"""One hierarchy publisher with optional editable HTML masters."""
 from datetime import datetime, timezone
 from hashlib import sha256
 import json
@@ -17,6 +17,7 @@ from sharing import connected, retry_locked
 MANIFEST = 'mosaic-shared.json'
 ASSETS = 'Mosaic.assets'
 FORMAT = 'mosaic-shared/1'
+WORKSPACE = 'mosaic-shared/2'
 MAX_JSON = 16_000_000
 INTERVAL = 30
 
@@ -38,7 +39,11 @@ def valid_id(value):
 
 def validate(doc):
     """Never resolve paths supplied in JSON. Only verified digest names are used."""
-    require(isinstance(doc, dict) and doc.get('format') == FORMAT)
+    require(isinstance(doc, dict) and doc.get('format') in (FORMAT,WORKSPACE))
+    if doc['format']==WORKSPACE:
+        require(isinstance(doc['editable'],bool))
+    else:
+        require(not doc.get('editable'))
     require(valid_id(doc['library']) and valid_id(doc['writer']))
     require(type(doc['revision']) is int and doc['revision'] > 0)
     require(isinstance(doc['nodes'], list) and isinstance(doc['stories'], list))
@@ -63,6 +68,10 @@ def validate(doc):
         key, links = entry['id'], entry['datasets']
         require(valid_id(key) and key not in images)
         images.add(key)
+        if 'master' in entry:
+            require(doc['format']==WORKSPACE and re.fullmatch('[0-9a-f]{32}',entry['master']))
+        elif doc.get('editable'):
+            raise ValueError('Missing master identifier.')
         require(isinstance(links,list) and links and len(links)==len(set(links)))
         require(all(valid_id(d) and d in nodes and nodes[d]['kind']=='dataset' for d in links))
         require(label(entry['title'])==entry['title'])
@@ -104,7 +113,16 @@ def asset_path(root, digest, ext):
     return folder/(digest+ext)
 
 
-def install(data, path, *, manifest=False, create=False):
+def story_path(root, item):
+    if 'master' not in item:
+        return asset_path(root,item['asset'],'.html')
+    require(valid_id(item['id']))
+    folder = root/'Stories'
+    require(folder.resolve()==folder and not folder.is_symlink(), 'Choose an ordinary Stories directory.')
+    return folder/(item['id']+'.html')
+
+
+def install(data, path, *, manifest=False, create=False, expected=None):
     """Close and flush each small temporary file before replacing its final name."""
     if not manifest and path.exists():
         return
@@ -117,7 +135,7 @@ def install(data, path, *, manifest=False, create=False):
                     while chunk := src.read(1024*1024):
                         digest.update(chunk)
                         stream.write(chunk)
-                require(digest.hexdigest()==path.stem, 'Story changed while copying. Sync again.')
+                require(digest.hexdigest()==(expected or path.stem), 'Story changed while copying. Sync again.')
             else:
                 stream.write(data)
             stream.flush()
@@ -225,19 +243,65 @@ class Live:
         self.hashes[path] = token, result
         return result
 
+    def master_digest(self, path, story_id):
+        # Bind all bytes except the precisely bounded, editable settings area.
+        from partial import read_prefix
+        from rendering import header
+        stat = ordinary(path).stat()
+        require(stat.st_nlink==1, 'Shared masters cannot be hard links.')
+        token = (story_id,stat.st_size,stat.st_mtime_ns,stat.st_ctime_ns,stat.st_ino)
+        previous = self.hashes.get(path)
+        if previous and previous[0]==token:
+            return previous[1]
+        start,_,doc = header(path,settings=True)
+        require(doc.get('mosaicSave',{}).get('id')==story_id, 'A different story replaced the master.')
+        read_prefix(path,start,doc)
+        h = sha256()
+        with path.open('rb') as f:
+            h.update(f.read(start))
+            f.seek(start+doc['mosaicSave']['room'])
+            while chunk := f.read(1024*1024):
+                h.update(chunk)
+        self.hashes[path] = token,h.hexdigest()
+        return h.hexdigest()
+
+    def seed_master(self,root,story,src):
+        from rendering import header
+        doc = header(src,settings=True)[2]
+        require('mosaicSave' in doc, 'Select local stories in Rendering → Upgrade HTML before enabling shared editing.')
+        story['master'] = doc['mosaicSave']['id']
+        dest = story_path(root,story)
+        dest.parent.mkdir(exist_ok=True)
+        story['asset'] = self.master_digest(src,story['master'])
+        if not dest.exists():
+            install(src,dest,create=True,expected=self.fingerprint(src,story=True))
+        require(self.master_digest(dest,story['master'])==story['asset'],
+                'A different master already exists. Keep its edits and add the new image as a separate record.')
+
     def build(self, root, config, old):
         nodes, rows, self.skipped = selection(self.cat, config['projects'])
         data = dict(format=FORMAT, library=config['library'], writer=self.writer,
                     revision=config['revision']+1, nodes=nodes, stories=[])
         files = {}
+        existing = {s['id']:s for s in (old or {}).get('stories',[])}
+        if config.get('editable') or (old and old['format']==WORKSPACE):
+            data.update(format=WORKSPACE,editable=bool(config.get('editable')))
         for row in rows:
             src = Path(row['path'])
-            require(status(row)=='Available', f"Review or relink {row['title']} in Check files before syncing.")
+            previous = existing.get(row['id'],{})
+            require('master' in previous or status(row)=='Available', f"Review or relink {row['title']} in Check files before syncing.")
             story = dict(id=row['id'], title=row['title'], datasets=row['datasets'], bytes=row['bytes'],
                          details=row['details'], tags=row['tags'] if config['tags'] else '',
                          notes=row['notes'] if config['notes'] else '', preview=None)
-            story['asset'] = self.fingerprint(src,story=True)
-            files[asset_path(root,story['asset'],'.html')] = src
+            if 'master' in previous:
+                # Never reseed a master from the publisher's personal original.
+                for k in ('asset','bytes','master'):
+                    story[k] = previous[k]
+            elif config.get('editable'):
+                self.seed_master(root,story,src)
+            else:
+                story['asset'] = self.fingerprint(src,story=True)
+                files[asset_path(root,story['asset'],'.html')] = src
             if row['thumb']:
                 story['preview'] = sha256(row['thumb']).hexdigest()
                 files[asset_path(root,story['preview'],'.jpg')] = row['thumb']
@@ -257,13 +321,15 @@ class Live:
                 digest = item[key]
                 if not digest:
                     continue
-                path = asset_path(root,digest,ext)
+                path = story_path(root,item) if key=='asset' else asset_path(root,digest,ext)
                 if not path.exists():
                     raise ValueError(f"Waiting for Dropbox to deliver {item['title']}. The previous view is still available.")
                 if key=='asset':
                     require(path.stat().st_size==item['bytes'], 'Waiting for the complete story file.')
                     stamps[item['id']] = path.stat().st_mtime_ns
-                require(self.fingerprint(path,story=key=='asset')==digest,
+                actual = (self.master_digest(path,item['master']) if key=='asset' and 'master' in item
+                          else self.fingerprint(path,story=key=='asset'))
+                require(actual==digest,
                         'A shared file failed its integrity check. Wait for Dropbox or ask the publisher to restore it.')
         return stamps
 
@@ -292,6 +358,7 @@ class Live:
             require(read_manifest(root)==current,'Manifest changed during publication. Check for a second publisher.')
             install(encoded(doc),root/MANIFEST,manifest=True,create=current is None)
         updated = dict(config,library=doc['library'], revision=doc['revision'], count=len(doc['stories']))
+        updated['editable'] = doc.get('editable',False)
         if configuring or previous!=doc or updated!=config:
             self.save(updated,doc)
         self.stamps = stamps
@@ -327,7 +394,7 @@ class Live:
                     require(args.get('confirm') is True, 'Confirm automatic publication first.')
                     if config:
                         require(config['root']==str(root) and previous==current,'Sync conflict. Resolve it before changing publication.')
-                    config = dict(role=action,root=str(root),projects=projects,tags=args.get('tags') is True,
+                    config = dict(role=action,root=str(root),projects=projects,editable=args.get('editable') is True,tags=args.get('tags') is True,
                                   notes=args.get('notes') is True,library=current['library'] if current else str(uuid4()),
                                   revision=current['revision'] if current else 0)
                     previous=current
@@ -369,15 +436,15 @@ class Live:
         root=Path(config['root'])
         images=[]
         for e in doc['stories']:
-            path=asset_path(root,e['asset'],'.html')
+            path=story_path(root,e)
             row=dict(id='shared-'+e['id'],path=str(path),title=e['title'],tags=e['tags'],notes=e['notes'],
                      kind='Mosaic HTML',datasets=e['datasets'],details=e['details'],bytes=e['bytes'],
                      preview=bool(e['preview']),added='',stamp=self.stamps.get(e['id'],0))
-            if not row['stamp'] and path.exists():
+            if (not row['stamp'] or 'master' in e) and path.exists():
                 # The previous complete revision remains usable after a restart
                 # while a newer revision is still arriving.
                 try:
-                    if self.fingerprint(path,story=True)==e['asset']:
+                    if (self.master_digest(path,e['master']) if 'master' in e else self.fingerprint(path,story=True))==e['asset']:
                         row['stamp']=path.stat().st_mtime_ns
                 except (ValueError, OSError):
                     pass
@@ -391,11 +458,12 @@ class Live:
         e=next((e for e in doc['stories'] if 'shared-'+e['id']==key),None)
         require(e,'Story is no longer shared. Refresh the library.')
         root=Path(config['root'])
-        path=asset_path(root,e['asset'],'.html')
-        require(self.fingerprint(path,story=True)==e['asset'],'Shared file changed. Wait for synchronization.')
+        path=story_path(root,e)
+        require((self.master_digest(path,e['master']) if 'master' in e else self.fingerprint(path,story=True))==e['asset'],'Shared file changed. Wait for synchronization.')
         thumb=None
         if e['preview']:
             file=asset_path(root,e['preview'],'.jpg')
             if file.exists() and self.fingerprint(file)==e['preview']:
                 thumb=file.read_bytes()
-        return dict(id=key,path=str(path),bytes=e['bytes'],stamp=path.stat().st_mtime_ns,kind='Mosaic HTML',thumb=thumb)
+        return dict(id=key,path=str(path),bytes=e['bytes'],stamp=path.stat().st_mtime_ns,kind='Mosaic HTML',
+                    thumb=thumb,editable=bool(doc.get('editable') and 'master' in e),library=doc['library'])

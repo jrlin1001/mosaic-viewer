@@ -1,20 +1,18 @@
-# Mosaic 2.2.0
+# Mosaic 2.3.0
 
 Mosaic is an offline-capable viewer and story editor for multiplex tissue imaging. Explore an image, mix fluorescence channels, annotate regions and distribute a guided tour as one HTML file or a ZIP of image tiles. Recipients can open either format without a server or a Python installation.
 
-## Save settings in place
+## Personal and master settings
 
-Open a local, embedded HTML and press **Ctrl+S** or **Cmd+S**. Confirm the current view and opening waypoint. Mosaic Library saves settings directly inside the story and backs them up locally. In a standalone browser, grant access to the same file if prompted. Use **Save as** for a separate copy.
+[Set up collaborative editing](docs/Collaboration.md) in Library or open a downloaded Viewer 2.3 HTML. **Local** automatically saves your personal settings. **Master** previews the official HTML. **Mix** chooses categories independently and **Compare** shows both versions with a linked camera. Press **Ctrl+S** for a local save. **Ctrl+Shift+S** opens **Update master** for an explicit, selective update. **Save as** creates a separate copy.
 
-To convert an older HTML once, use **Upgrade and save** in Library, select multiple files under **Rendering → Upgrade HTML…**, or choose **Open → Upgrade Mosaic HTML** in Viewer 2.2 to download an upgraded copy. [How partial saves, backups and Dropbox publication work](docs/Partial-Save.md).
+## Mosaic Library 0.9.0 · Local catalog and Dropbox sharing
 
-## Mosaic Library 0.8.0 · Local catalog and Dropbox sharing
-
-Run `python library/server.py` from a checkout with Python 3.10+ or use **Start Mosaic Library.cmd** on Windows. [Mosaic Library](library/README.md) organizes projects, folders and datasets in a local SQLite catalog. Use [From URL](library/README.md#fetch-a-minerva-story) to preview a Minerva story and save it directly to a dataset. Choose where to keep the catalog and new offline stories in **Settings**. Link existing OME-TIFFs, Mosaic HTML stories, published ZIPs and local exhibits without copying originals. Use [Import folder](library/README.md#import-a-folder-of-html-stories) to scan HTML stories, mirror subfolders as datasets and review duplicate and error reports. Select multiple images and drag them to a dataset, copy links, move entire folders or undo recent organization changes. Open a record in Mosaic and use **Save** to keep edits in a local HTML. No catalog is required to view a standalone story.
+Run `python library/server.py` from a checkout with Python 3.10+ or use **Start Mosaic Library.cmd** on Windows. [Mosaic Library](library/README.md) organizes projects, folders and datasets in a local SQLite catalog. Use [From URL](library/README.md#fetch-a-minerva-story) to preview a Minerva story and save it directly to a dataset. Choose where to keep the catalog and new offline stories in **Settings**. Link existing OME-TIFFs, Mosaic HTML stories, published ZIPs and local exhibits without copying originals. Use [Import folder](library/README.md#import-a-folder-of-html-stories) to scan HTML stories, mirror subfolders as datasets and review duplicate and error reports. Select multiple images and drag them to a dataset, copy links, move entire folders or undo recent organization changes. Open a record in Mosaic and use **Update master** to keep edits in a local HTML. No catalog is required to view a standalone story.
 
 **[Batch rendering](library/README.md#batch-rendering)** copies channel groups, colors and brightness from a reference HTML or live viewer mix to one or more stories. Review marker matches, then save independent copies or update the original HTML with verified local backups. Published projects sync automatically.
 
-**[Shared Library Mode](library/README.md#shared-library-mode)** keeps selected projects, folders, datasets, metadata and new HTML stories in sync through one Dropbox manifest. One publisher manages the collection. Collaborators follow a read-only view using separate local SQLite catalogs.
+**[Shared Library Mode](library/README.md#shared-library-mode)** keeps selected projects, folders, datasets, metadata and new HTML stories in sync through one Dropbox manifest. One publisher manages the collection. Each user keeps a local SQLite catalog. Publishers can opt into shared master editing.
 
 [Share stories with Dropbox](library/README.md#share-stories-with-dropbox) through a synced desktop folder. Review new HTML files, import datasets or publish a searchable snapshot that recipients can open offline. Each workstation keeps its own catalog.
 

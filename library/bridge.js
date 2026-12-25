@@ -19,8 +19,24 @@
    body:JSON.stringify({id:imageId,stamp:item.stamp,details,data:thumb.toDataURL('image/jpeg',.82).split(',')[1]})});
   previewDone(response.ok)
  }
+ // A personal mix must never become a catalog thumbnail or shared preview.
+ function masterPreview(){
+  if(previewFrame||imageId.startsWith('shared-'))return;
+  const frame=document.createElement('iframe');
+  frame.style.cssText='position:fixed;left:0;top:0;width:1080px;height:580px;opacity:0;pointer-events:none;z-index:-1';
+  frame.tabIndex=-1;frame.title='Updating master preview';
+  function finish(){
+   window.removeEventListener('message',done);clearTimeout(timer);frame.remove()
+  }
+  function done(e){
+   if(e.source===frame.contentWindow&&e.origin===location.origin&&e.data?.preview===imageId)finish()
+  }
+  const timer=setTimeout(finish,45000);
+  window.addEventListener('message',done);
+  frame.src='preview-frame';document.body.append(frame)
+ }
  const watcher=imageId.startsWith('shared-')?null:setInterval(()=>{
-  if(seq){clearInterval(watcher);preview().catch(()=>previewDone(false))}
+  if(seq){clearInterval(watcher);if(previewFrame||item.kind!=='Mosaic HTML')preview().catch(()=>previewDone(false))}
  },450);
  if(item.kind==='Exhibit')return;
  try{
@@ -61,7 +77,30 @@
     }
     map.set(name,{size,blocks});
    }
+   const profiles=async(action,args)=>{
+    const response=await fetch('../../profiles',{method:'POST',headers:{'Content-Type':'application/json'},
+     body:JSON.stringify({action,id:imageId,story:writableStory.id,...args})});
+    if(!response.ok)throw Error(await response.text());
+    const r=await response.json();
+    if(r.stamp)item.stamp=r.stamp;
+    if(action==='update'&&!r.conflict)masterPreview();
+    return r
+   };
    start(data.exhibit,map);
+   if(!item.hasPreview&&!previewFrame&&!imageId.startsWith('shared-')){
+    // Capture only the unmodified master before restoring private settings.
+    const deadline=performance.now()+5000;
+    document.querySelector('main').inert=true;
+    try{
+     while((dirty||waiting)&&performance.now()<deadline)await new Promise(r=>setTimeout(r,40));
+     if(!dirty&&!waiting)await preview().catch(()=>{});
+     else masterPreview()
+    }finally{document.querySelector('main').inert=false}
+   }
+   if(data.mosaicSave&&!previewFrame){
+    writableStory=data.mosaicSave;
+    await enableProfiles(profiles,true)
+   }
    if(item.rendering&&!previewFrame){
     writableStory=data.mosaicSave||null;
     librarySave=async(exhibit,upgrade)=>{
@@ -70,13 +109,14 @@
      if(!response.ok)throw Error(await response.text());
      const result=await response.json();
      item.stamp=result.stamp;writableStory=result.info;
-     setTimeout(()=>preview().catch(()=>previewDone(false)),450);
+     if(upgrade)await enableProfiles(profiles,true);
+     masterPreview();
      return result.bytesWritten
     };
     // Added after the export shell was captured. No catalog API in exported HTML.
     const copy=document.createElement('button');
     copy.textContent='Copy to Library';copy.title='Copy live rendering settings for use on other stories';
-    copy.id='copyRendering';copy.style.cssText='width:100%;margin:10px 0;font-size:13px';
+    copy.id='copyRendering';copy.className='libraryCopy';copy.style.cssText='width:100%;margin:10px 0;font-size:13px';
     $('channelPanel').append(copy);
     copy.onclick=async()=>{
      if(seq!==1)return say('Reopen the original Library story first.');

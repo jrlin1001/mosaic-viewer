@@ -1,4 +1,4 @@
-MOSAIC 2.2.0  |  Offline multiplex image stories
+MOSAIC 2.3.0  |  Offline multiplex image stories
 ==============================================
 
 START HERE
@@ -179,16 +179,11 @@ MAKE A STORY WITHOUT INSTALLING SOFTWARE
    another after it. Save the waypoint before navigating away. A waypoint
    stores the field, magnification, channel settings, text and annotations.
    Navigation discards unsaved adjustments to the current field.
-5. Choose Save (Ctrl+S or Cmd+S) to update an embedded local HTML.
-   Grant access to that same file when prompted. Library writes settings
-   in place. A standalone browser may copy the file internally. Choose
-   Save as for a new copy or when direct file access is unavailable.
-   For older embedded files choose Open > Upgrade Mosaic HTML in the
-   new Viewer, then open the downloaded copy. Library also offers a
-   one-time Upgrade and save with a backup of the original file.
-   Choose whether to open at the current waypoint or the first one.
-   Clear the update checkbox to keep the saved view unchanged after
-   exploring. Review the downloaded copy.
+5. Local saves personal settings automatically. Press Ctrl+S to save
+   immediately. Master previews the official HTML. Mix lets you choose
+   sources by category. Compare aligns the two views side by side.
+   Use Update master (Ctrl+Shift+S) to replace selected categories.
+   Use Save as to export an independent file. See docs/Collaboration.md.
 
 REGIONS OF INTEREST
 

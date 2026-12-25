@@ -33,6 +33,7 @@ async function pollLive(first=false){
   status.textContent=next.busy?'Syncing…':next.error?'Check sync':(next.role==='publish'?'Publishing':'Following')+' · r'+next.revision;
   status.title=describeSync(next);status.classList.toggle('syncError',!!next.error);
   $('liveCaption').textContent=describeSync(next);
+  $('liveAccess').textContent=next.editable?'Shared editing':'Read only';
   $('syncNow').disabled=next.busy;
   if(!next.role&&sharedMode)return switchLibrary(false);
   if((first||firstComplete)&&next.role==='follow'&&next.revision&&!dialog.open)return switchLibrary(true);
@@ -115,11 +116,13 @@ async function liveSettings(){
   const tags=shareOption('liveTags','Include tags',current.tags);
   const notes=shareOption('liveNotes','Include notes and saved source URLs',current.notes);
   const consent=shareOption('liveConsent','Automatically share current and future HTML stories in the selected projects.');
-  fields.push(all,choices,report,tags,notes,
+  const edit=shareOption('liveEdit','Allow contributors to update master settings',current.editable);
+  fields.push(all,choices,report,tags,notes,edit,
+   node('p','Shared editing requires Library 0.9 on every computer. Upgrade older HTML first. A master in Stories becomes the shared original. Edit it from Shared library. Later changes to personal originals stay private. Turning editing off keeps these masters and blocks new shared edits.'),
    node('p','Every 30 seconds Mosaic shares names, dataset links, titles, image details, previews and complete stories. Anyone with folder access may receive them. Removing a link leaves previously shared files in Dropbox.'),consent);
   form('Shared library',fields,current.role?'Update sharing':'Start publishing',()=>{
    if(!selected().length||!consent.firstChild.checked)throw Error('Choose projects and confirm automatic sharing.');
-   return liveAction({action:'publish',path:info.dropbox,projects:selected(),tags:tags.firstChild.checked,notes:notes.firstChild.checked,confirm:true});
+   return liveAction({action:'publish',path:info.dropbox,projects:selected(),editable:edit.firstChild.checked,tags:tags.firstChild.checked,notes:notes.firstChild.checked,confirm:true});
   });
  }catch(e){notify(e.message)}
 }

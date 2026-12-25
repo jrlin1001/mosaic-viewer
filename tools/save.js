@@ -38,7 +38,7 @@ async function readEmbedded(file){
 }
 async function upgradeFile(file){
  const {data,end}=await readEmbedded(file);
- requireThat(!data.mosaicSave,'This file already supports partial saves. Open it directly to edit.');
+ // Existing 2.2 files can also be repackaged with the new standalone viewer.
  parse(data.exhibit);
  const [before,after]=shell.split('__'+'PAYLOAD__');
  const parts=[before,portablePayload(data.exhibit,data.tiles,data.blockSize)];

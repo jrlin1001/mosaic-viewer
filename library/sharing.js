@@ -59,7 +59,7 @@ $('dropbox').onclick=async()=>{
   const panel=node('div','','sharePanel'),status=node('p','Checking local folder…');
   status.setAttribute('role','status');
   const edit=button(info.collaborator?'Change folder':'Change folder or permissions',()=>{dialog.close();connectShare(info)},'quiet','sliders');
-  panel.append(node('strong',info.publish?'Publishing enabled':'Read-only access in Mosaic'),node('p',info.dropbox),status,edit);
+  panel.append(node('strong',info.publish?'Publishing enabled':'Following shared projects'),node('p',info.dropbox),status,edit);
   const fields=[panel,button('Set up Shared library',()=>{dialog.close();liveSettings()},'','project'),node('p','Review standalone HTML files and skip duplicates before adding them to your local catalog. Dropbox may download online-only files during the scan.')];
   if(info.publish&&nodes.length){
    const choice=destinations(nodes,byId.has(place)?place:nodes[0].id,false,'Publish a project, folder or dataset','shareCollection');

@@ -1,17 +1,18 @@
-MOSAIC LIBRARY 0.8.0  |  WINDOWS x64
+MOSAIC LIBRARY 0.9.0  |  WINDOWS x64
 
 1. Extract the entire ZIP into a permanent folder on your computer.
 2. Double-click "Start Mosaic Library.cmd". Keep the console window open.
    If needed, paste the printed local address into Chrome or Edge.
 3. Select Load examples to try CRC01 and XT344. Or create a project,
    select Dataset, and choose Add images to link files on your computer.
-4. Select an image and choose Open in Mosaic. Use Save (Ctrl+S) to
-   update a local HTML, or Save as for a separate copy. Confirm Upgrade
-   and save once for older files. New exports already support partial saves.
+4. Open an image. Local saves personal settings automatically. Press
+   Ctrl+S before closing. Master previews the official settings. Select
+   Update master to write checked categories to the HTML. Save as creates
+   an independent copy. See docs/Collaboration.md for detailed instructions.
 5. Close Mosaic tabs and press Ctrl+C in the launcher window to stop.
 
 Upgrading from an earlier release? Back up the catalog and close the old launcher.
-Extract 0.8.0 separately. It reuses your local catalog. Keep the old sample
+Extract 0.9.0 separately. It reuses your local catalog. Keep the old sample
 files or relink those records to the new examples.
 
 One-time upgrade (regular edition)
@@ -37,11 +38,13 @@ Shared Library Mode (one publisher)
    a dedicated team folder in Dropbox desktop. Only use approved data.
 2. Choose Shared library > Browse. Pick the team folder. Enable publishing
    and Save folder. Already connected? Verify the destination in Dropbox.
-3. Choose projects, review tags and notes, confirm automatic sharing, and
+3. Choose projects. To enable team editing, check Allow contributors to
+   update master settings. Review tags and notes, confirm sharing, and
    select Start publishing. New stories in those projects sync automatically.
-   Use My library to make changes. Select new projects in Manage sync.
+   Edit shared masters from Shared library. Select new projects in Manage sync.
 4. Wait for Dropbox to sync. Share the folder containing mosaic-shared.json
-   and Mosaic.assets with view-only access. Send collaborators their own ZIP.
+   and its subfolders. Give editors write access and readers view-only
+   access. Send collaborators the 0.9 ZIP separately.
 5. Collaborators choose the same synced folder in Shared library and select
    Follow library. Both launchers check for changes every 30 seconds.
    Use standalone Mosaic HTML stories up to 300 MB. Stop sync leaves shared
@@ -54,7 +57,7 @@ type RESET and confirm. Source files and shared Dropbox stories stay intact.
 Each reset saves a backup. Follow RESTORE.txt in that backup to recover.
 
 Retrying a Dropbox publication after WinError 32? Close the old launcher,
-start 0.8.0 and publish the same collection again. Keep the catalog local.
+start 0.9.0 and publish the same collection again. Keep the catalog local.
 Wait for Snapshot created and Dropbox sync before sharing the new folder.
 
 Manual Dropbox imports and dated snapshots (optional)
