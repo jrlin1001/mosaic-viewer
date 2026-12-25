@@ -1,4 +1,4 @@
-# Mosaic 1.8.0
+# Mosaic 1.9.0
 
 Mosaic is an offline-capable viewer and story editor for multiplex tissue imaging. Explore an image, mix fluorescence channels, annotate regions and distribute a guided tour as one HTML file or a ZIP of image tiles. Recipients can open either format without a server or a Python installation.
 
@@ -37,13 +37,14 @@ Story video runs locally without screen sharing or sound. It includes the visibl
 
 [Try the playback lesson](https://jrlin1001.github.io/mosaic-viewer/guide/#playback). Recording ends when the page is hidden, a dialog opens or the clip reaches about 500 MB. An interactive HTML or ZIP export retains editable waypoints and channel data.
 
-## Draw a freehand region of interest (ROI)
+## Draw, classify and exchange regions of interest
 
-1. Zoom in and select the polygon icon or press **P**. Drag around a structure with a mouse, pen or finger. The dashed line previews the closing edge.
-2. Release to close the outline. Press **Esc** while tracing to cancel. Select **P** again for another ROI. **Undo** removes the last mark and the eye toggles all annotations.
-3. Before changing waypoints, use the pencil to update the current waypoint or **+** beside Story to add one. Select **Save waypoint**, then **Export story** to keep the editable annotations in HTML or ZIP. The camera saves a PNG of the visible view.
+1. Choose a category beneath the image toolbar. Open **ROIs → + Category** to create your own label and color.
+2. Press **C** and drag from the center for a circle, **E** and drag between opposite corners for an oval, **R** for a rectangle or **P** to trace a polygon. Release to finish. **Esc** cancels the current drawing.
+3. In **ROIs**, name each region, change its category, locate it or remove it. **Save waypoint** before navigating and **Export story** to keep an editable HTML or ZIP copy.
+4. Use **Import file** to preview CSV, GeoJSON or QuPath annotation GeoJSON and append regions to this view. Export the current view or all waypoints. Verify the pixel origin and downsampling when using a cropped or reduced image.
 
-[Try the annotation lesson](https://jrlin1001.github.io/mosaic-viewer/guide/#annotate). Polygons are visual annotations stored in Mosaic waypoint data. They are not segmentation masks. Previously exported standalone HTML files keep their original viewer.
+[Try the annotation lesson](https://jrlin1001.github.io/mosaic-viewer/guide/#annotate) · [QuPath workflow, CSV example and coordinates](docs/ROIs.md). Older standalone files keep their original viewer.
 
 ## Try the bundled colorectal example
 

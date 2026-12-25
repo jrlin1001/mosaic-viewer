@@ -398,6 +398,7 @@ function offlinePanel(source,manifestData,exportAfter,opening=null){
   let done=0,total=0,failedKey='';
   try{
    const entries=new Map(),d=clone(manifestData),image=d.Images[0],factor=2**from;
+   d.MosaicDownsample=(d.MosaicDownsample||1)*factor;
    image.Width=Math.ceil(p.w/factor);image.Height=Math.ceil(p.h/factor);image.MaxLevel=p.m-from;
    if(d.PixelsPerMicron>0)d.PixelsPerMicron/=factor;
    delete d.MosaicExtensions;

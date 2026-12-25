@@ -110,6 +110,28 @@ dialog label{display:block;color:#dcdcea;margin:14px 0;font-size:13px}.option{wi
 #lensControls output{text-align:right;font-variant-numeric:tabular-nums}
 #lensControls input{--color:#6be6d0;background:#45595a}
 #lensControls p{font-size:12px;color:#b6cece;margin-top:10px}
+#roiBar{top:68px;left:17px;padding:3px 5px;gap:4px}
+.roiDot{display:inline-block;flex:none;width:11px;height:11px;border-radius:50%;margin:0 3px}
+#roiCategory{width:126px;margin:0;background:none;border:0;font-size:13px;padding:6px 3px}
+#roiCategory option{background:var(--panel)}
+#roiManager{font-size:13px;color:#daccff;padding:5px 9px;gap:6px}
+#roiTotal{font-variant-numeric:tabular-nums}
+#dlg:has(#roiEditor){max-width:min(565px,96vw)}
+#roiEditor select,#roiEditor input{margin:0}
+#roiEditor .row{gap:7px;margin:9px 0}
+#roiEditor select{min-width:0}
+#roiEditor button:not(.icon){font-size:13px;padding:8px}
+#roiEditor input[type=color]{flex:none;width:30px;height:30px;border:2px solid #ffffff50}
+#roiEditor .numbers{margin-top:10px}
+#roiExports button{flex:1}
+#areaList{max-height:26vh;overflow:auto;scrollbar-width:thin;color:var(--muted);font-size:13px}
+#areaList .row{gap:4px}
+#areaList input,#areaList select{padding:6px;color:var(--ink)}
+#areaList .icon{width:26px}
+#roiPreview{background:#252837;border-radius:8px;padding:10px}
+@media(max-width:760px){#roiBar{top:50px;left:8px}}
+@media(max-width:390px){#tools .icon{width:27px}#tools{gap:0}#roiEditor #roiExports{flex-wrap:wrap}#roiEditor #roiExports button:last-child{flex-basis:100%}#roiEditor button:not(.icon){padding:7px 4px}#dlg:has(#roiEditor){padding:14px}}
+@media(max-width:350px){#tools .icon{width:25px}#utils{top:8px}}
 /*__STUDIO_CSS__*/
 </style></head>
 <body>
@@ -130,11 +152,17 @@ dialog label{display:block;color:#dcdcea;margin:14px 0;font-size:13px}.option{wi
 <div class="bar" id="tools">
 <button class="icon on" id="pan" data-i="hand" title="Pan (V)"></button>
 <button class="icon" id="box" data-i="box" title="Draw rectangle (R)"></button>
+<button class="icon" id="circle" data-i="circle" title="Circle from center (C)"></button>
+<button class="icon" id="ellipse" data-i="ellipse" title="Oval from corners (E)"></button>
 <button class="icon" id="polygon" data-i="polygon" title="Freehand polygon ROI (P)"></button>
 <button class="icon" id="arrow" data-i="arrow" title="Draw arrow (A)"></button>
 <div class="pipe"></div>
 <button class="icon" id="undo" data-i="undo" title="Undo last annotation"></button>
 <button class="icon" id="marks" data-i="eye" title="Show or hide annotations"></button>
+</div>
+<div class="bar" id="roiBar">
+<span id="roiSwatch" class="roiDot"></span><select id="roiCategory" aria-label="ROI category for drawing"></select>
+<button id="roiManager" title="Manage, import or export regions of interest">ROIs <span id="roiTotal">0</span></button>
 </div>
 <div class="bar" id="utils">
 <button class="icon" id="snap" data-i="camera" title="Save current view as PNG"></button>
@@ -217,6 +245,8 @@ if(boot.tiles){
 }
 const shell='<!doctype html>\n'+document.documentElement.outerHTML;
 const icons={
+ circle:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0Z',
+ ellipse:'M22 12a10 6 0 1 1-20 0 10 6 0 1 1 20 0Z',
  lens:'M20 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0ZM12 2v16m6-2 5 6',
  rotate:'M21 4v6h-6M21 10a9 9 0 1 0-1 7',
  video:'M3 5h12v14H3zM15 10l6-4v12l-6-4Z',stop:'M5 5h14v14H5Z',
@@ -305,9 +335,9 @@ function parse(exhibit){
   requireThat(!wp.Pan||[wp.Pan[0],wp.Pan[1]].every(Number.isFinite),'Invalid waypoint position.');
   requireThat((wp.Arrows||[]).every(a=>Array.isArray(a.Point)&&a.Point.length===2&&a.Point.every(Number.isFinite))
     &&(wp.Overlays||[]).every(o=>[o.x,o.y,o.width,o.height].every(Number.isFinite)),'Invalid annotations.');
-  if(wp.MosaicPolygons!==undefined)requireThat(Array.isArray(wp.MosaicPolygons)&&wp.MosaicPolygons.every(ring=>
-   Array.isArray(ring)&&ring.length>=3&&ring.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite))),
+  if(wp.MosaicPolygons!==undefined)requireThat(Array.isArray(wp.MosaicPolygons)&&wp.MosaicPolygons.every(validRing),
    'Invalid polygon ROI. Each outline needs at least three coordinate pairs.');
+  checkAreas(wp);
   if(wp.MosaicLayers)requireThat(Array.isArray(wp.MosaicLayers)&&wp.MosaicLayers.length===cc.length,'Invalid channel settings.');
  }
  return {d,image,w,h,u,v,m,cc,sets,wps};
@@ -331,6 +361,7 @@ function start(d,assets,relative=false,stream=null,replaceApproved=false,opening
  put('status',remote?'Streaming':'Offline');$('status').classList.toggle('live',!!remote);
  $('status').title=remote?'Tiles from '+remote.base.origin:'Local images';
  ({d:ex,image:im,w:width,h:height,u:tw,v:th,m:maxLevel,cc:channels,sets:groups,wps:steps}=p);
+ initAreas();
  const seconds=ex.MosaicPlayback?.seconds;
  interval.value=Number.isInteger(seconds)&&seconds>=1&&seconds<=600?seconds:5;
  loop.checked=ex.MosaicPlayback?.loop===true;
@@ -515,32 +546,13 @@ function paint(){
  $('scale').innerHTML=Number(d.toPrecision(3))+(ppm?' µm':' px')+'<div style="width:'+d*scale*(ppm||1)+'px"></div>';
 }
 function drawMark(m){
- if(m.type==='polygon'){
-  const [[x,y]]=m.points;
-  ctx.save();ctx.lineJoin=ctx.lineCap='round';ctx.lineWidth=2;
-  ctx.strokeStyle='#ffe261';ctx.fillStyle='rgba(255,226,97,.10)';
-  ctx.beginPath();ctx.moveTo(sx(x*height),sy(y*height));
-  for(let i=1;i<m.points.length;i++){
-   const [u,v]=m.points[i];ctx.lineTo(sx(u*height),sy(v*height))
-  }
-  if(m!==draft)ctx.closePath();
-  ctx.fill('evenodd');ctx.shadowColor='#000';ctx.shadowBlur=3;ctx.stroke();
-  if(m===draft){
-   const [u,v]=m.points[m.points.length-1];
-   ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(sx(u*height),sy(v*height));
-   ctx.lineTo(sx(x*height),sy(y*height));ctx.stroke()
-  }
-  ctx.restore();return
- }
+ if(isArea(m))return drawArea(m);
  const x=sx(m.x*height),y=sy(m.y*height),u=sx(m.u*height),v=sy(m.v*height);
  ctx.save();ctx.shadowColor='#000';ctx.shadowBlur=4;ctx.strokeStyle='white';ctx.lineWidth=2;ctx.fillStyle='white';
- if(m.type==='box'){ctx.setLineDash([7,4]);ctx.strokeRect(x,y,u-x,v-y)}
- else{
-  const a=Math.atan2(v-y,u-x);
-  if(!m.hide){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.stroke();ctx.beginPath();ctx.moveTo(u,v);
-  ctx.lineTo(u-16*Math.cos(a-.36),v-16*Math.sin(a-.36));ctx.lineTo(u-16*Math.cos(a+.36),v-16*Math.sin(a+.36));ctx.fill()}
-  if(m.text){ctx.translate(x,y);ctx.rotate(-angle);ctx.font='600 14px Arial';ctx.fillText(m.text,0,-5)}
- }
+ const a=Math.atan2(v-y,u-x);
+ if(!m.hide){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.stroke();ctx.beginPath();ctx.moveTo(u,v);
+ ctx.lineTo(u-16*Math.cos(a-.36),v-16*Math.sin(a-.36));ctx.lineTo(u-16*Math.cos(a+.36),v-16*Math.sin(a+.36));ctx.fill()}
+ if(m.text){ctx.translate(x,y);ctx.rotate(-angle);ctx.font='600 14px Arial';ctx.fillText(m.text,0,-5)}
  ctx.restore()
 }
 function home(){const [w,h]=rotatedBounds(width,height);return Math.min(W/w,H/h)}
@@ -668,7 +680,7 @@ function storyUI(){
   b.onclick=()=>visit(i);$('rail').append(b)
  });
  $('prev').disabled=index===0;$('next').innerHTML=index===steps.length-1?'Restart '+icon('reset'):'Next '+icon('right');
- $('undo').disabled=!marks.length;
+ $('undo').disabled=!marks.length;put('roiTotal',marks.filter(isArea).length);
 }
 let openAtCurrent=false;
 function visit(i,overrides,automatic=false){
@@ -677,15 +689,14 @@ function visit(i,overrides,automatic=false){
  loadLens(w.Lensing);toggleRotation(false);setRotation(savedDegrees(w));
  if(w.MosaicFit||!w.Pan||!(+w.Zoom>0))fit();
  else{fitMode=false;cx=w.Pan[0]*height;cy=w.Pan[1]*height;scale=W*w.Zoom/height;constrain()}
- marks=(w.Overlays||[]).map(o=>({type:'box',x:o.x,y:o.y,u:o.x+o.width,v:o.y+o.height}));
+ marks=areaMarks(w);
  for(let a of w.Arrows||[]){
   const [u,v]=a.Point,b=(+a.Angle||0)*Math.PI/180-angle,len=66/scale/height;
   marks.push({type:'arrow',u,v,x:a.MosaicTail?.[0]??u-len*Math.cos(b),y:a.MosaicTail?.[1]??v-len*Math.sin(b),text:a.Text,hide:a.HideArrow})
  }
- for(const points of w.MosaicPolygons||[])marks.push({type:'polygon',points:clone(points)});
  // Restore drawing order for Undo, falling back to grouped legacy annotations.
  if(Array.isArray(w.MosaicMarkOrder)&&w.MosaicMarkOrder.length===marks.length){
-  const byType=new Map(['box','arrow','polygon'].map(t=>[t,marks.filter(m=>m.type===t).reverse()]));
+  const byType=new Map([...roiTypes,'arrow'].map(t=>[t,marks.filter(m=>m.type===t).reverse()]));
   const ordered=w.MosaicMarkOrder.map(t=>byType.get(t)?.pop());
   if(ordered.every(Boolean))marks=ordered
  }
@@ -694,18 +705,19 @@ function visit(i,overrides,automatic=false){
 function capture(){
  return {Lensing:lens?clone(lens):undefined,MosaicRotation:viewDegrees===signedDegrees(ex.Rotation)?undefined:viewDegrees,
  Group:groups[group].name,Zoom:scale*height/W,Pan:[cx/height,cy/height],MosaicFit:fitMode,MosaicLayers:clone(layers),
- MosaicPolygons:marks.filter(m=>m.type==='polygon').map(m=>clone(m.points)),
+ ...areaFields(),
  MosaicMarkOrder:marks.map(m=>m.type),
- Overlays:marks.filter(m=>m.type==='box').map(m=>({x:Math.min(m.x,m.u),y:Math.min(m.y,m.v),width:Math.abs(m.x-m.u),height:Math.abs(m.y-m.v)})),
  Arrows:marks.filter(m=>m.type==='arrow').map(m=>({Point:[m.u,m.v],Angle:(Math.atan2(m.v-m.y,m.u-m.x)+angle)*180/Math.PI,Text:m.text||'',HideArrow:!!m.hide,MosaicTail:[m.x,m.y]}))}
 }
 let draft=null,drag=null;
-const drawingTools=['pan','box','polygon','arrow'];
+const drawingTools=['pan','box','ellipse','circle','polygon','arrow'];
 function setTool(t){
  tool=t;draft=drag=null;
  for(const id of drawingTools){$(id).classList.toggle('on',id===t);$(id).setAttribute('aria-pressed',id===t)}
  canvas.style.cursor=t==='pan'?'grab':'crosshair';
  if(t!=='pan')toggleMarks(true);
+ if(t==='circle')say('Drag from the center to the edge. Esc cancels.');
+ if(t==='ellipse')say('Drag between opposite corners of the oval. Esc cancels.');
  if(t==='polygon')say('Trace a region and release to close it. Esc cancels.');
  redraw()
 }
@@ -749,13 +761,13 @@ canvas.ondblclick=e=>{if(tool==='pan'&&!lensHit(e))zoom(2,e.offsetX,e.offsetY)};
 canvas.onpointerdown=e=>{
  if(e.button||drag)return;
  const [x,y]=point(e);
- if(tool==='polygon'&&(x<0||x>width||y<0||y>height)){say('Start the outline inside the image.');return}
+ if(!['pan','arrow'].includes(tool)&&(x<0||x>width||y<0||y>height)){say('Start the ROI inside the image.');return}
  pausePlayback();canvas.setPointerCapture(e.pointerId);
  if(beginLensDrag(e))return;
- drag={id:e.pointerId,x:e.offsetX,y:e.offsetY,cx,cy};
+ drag={id:e.pointerId,x:e.offsetX,y:e.offsetY,cx,cy,a:x/height,b:y/height};
  if(tool==='pan')canvas.style.cursor='grabbing';
- else if(tool==='polygon'){toggleMarks(true);draft={type:tool,points:[[x/height,y/height]]}}
- else draft={type:tool,x:x/height,y:y/height,u:x/height,v:y/height}
+ else if(tool==='polygon'){toggleMarks(true);draft={type:tool,category:activeCategory,points:[[x/height,y/height]]}}
+ else draft={type:tool==='circle'?'ellipse':tool,category:activeCategory,x:x/height,y:y/height,u:x/height,v:y/height}
 };
 canvas.onpointermove=e=>{
  let [x,y]=point(e);
@@ -773,11 +785,12 @@ canvas.onpointermove=e=>{
   fitMode=false;cx=drag.cx-dx/scale;cy=drag.cy-dy/scale;constrain()
  }
  else if(tool==='polygon'){traceROI(x,y);redraw()}
+ else if(draft&&isArea(draft)){moveArea(x,y);redraw()}
  else if(draft){draft.u=x/height;draft.v=y/height;redraw()}
 };
 canvas.onpointerup=e=>{
  if(drag?.id!==e.pointerId)return;
- if(draft&&(tool==='polygon'?finishROI(e):Math.hypot(e.offsetX-drag.x,e.offsetY-drag.y)>4)){
+ if(draft&&(tool==='polygon'?finishROI(e):isArea(draft)?finishArea(e):Math.hypot(e.offsetX-drag.x,e.offsetY-drag.y)>4)){
   marks.push(draft);say('Use Edit or + to save this annotation in a waypoint.');storyUI()
  }else if(tool==='polygon')say('Trace a larger region to create an ROI.');
  setTool('pan')
@@ -791,7 +804,7 @@ document.onkeydown=e=>{
   e.preventDefault();if(!e.repeat)playButton.click();return
  }
  if(e.key==='Escape')pausePlayback();
- const key={'[':'turnLeft',']':'turnRight',ArrowRight:'next',ArrowLeft:'prev','+':'in','=':'in','-':'out','0':'fit',f:'full',l:'lens',v:'pan',r:'box',a:'arrow',p:'polygon',Escape:'pan'}[e.key];
+ const key={'[':'turnLeft',']':'turnRight',ArrowRight:'next',ArrowLeft:'prev','+':'in','=':'in','-':'out','0':'fit',f:'full',l:'lens',v:'pan',r:'box',c:'circle',e:'ellipse',a:'arrow',p:'polygon',Escape:'pan'}[e.key];
  if(key){e.preventDefault();$(key).click()}
 };
 function edit(add){
@@ -808,7 +821,7 @@ function edit(add){
 }
 $('add').onclick=()=>edit(true);$('edit').onclick=()=>edit(false);
 $('help').onclick=()=>{
- modal('About this image','<div id="helptext"><p id="about"></p><p class="muted" id="credit"></p><h3>Explore</h3><p>Drag to pan, scroll to zoom, or press 0 to fit. Use ← and → for waypoints. Autoplay shows each loaded view for 1–600 seconds. Select Loop to repeat. Press Escape to pause. Choose Record video to save the tour as MP4 or WebM. Clear Play all saved waypoints once to record a manual walkthrough. Change a channel color by clicking its swatch. The slider changes brightness.</p><h3>Author</h3><p>Press L or choose Lens beside Channels to compare a second group in the same field. In Pan mode drag inside the lens to move it or drag its rim to resize. Save the lens with the waypoint. Use Rotate beside Fit to set an angle. Press [ or ] for quarter turns. Save to waypoint updates just its angle. Apply to all replaces all waypoint angles. Drag a box (R) or an arrow (A) from tail to tip. For a freehand region of interest, press P and drag around the boundary. Release to close the polygon or press Esc to cancel. Undo removes the last mark. Save before changing waypoints. Use Studio to organize waypoints, rename groups and edit project settings. Choose From URL for a public Minerva story. Use the pencil to update a waypoint or + to add one. The + beside Channels saves a new group from visible channels. Export before closing. Changes are held in memory.</p><p class="muted">Mosaic 1.8.0 • Independent viewer for display images. Single-image stories only. Masks, linked plots, audio and rich formatting are omitted. Brightness is for visualization only.</p></div>');
+ modal('About this image','<div id="helptext"><p id="about"></p><p class="muted" id="credit"></p><h3>Explore</h3><p>Drag to pan, scroll to zoom, or press 0 to fit. Use ← and → for waypoints. Autoplay shows each loaded view for 1–600 seconds. Select Loop to repeat. Press Escape to pause. Choose Record video to save the tour as MP4 or WebM. Clear Play all saved waypoints once to record a manual walkthrough. Change a channel color by clicking its swatch. The slider changes brightness.</p><h3>Author</h3><p>Press L or choose Lens beside Channels to compare a second group in the same field. In Pan mode drag inside the lens to move it or drag its rim to resize. Save the lens with the waypoint. Use Rotate beside Fit to set an angle. Press [ or ] for quarter turns. Save to waypoint updates just its angle. Apply to all replaces all waypoint angles. Choose a category before drawing an area. Drag a circle from its center (C), an oval from opposite corners (E), a box (R) or an arrow (A). Open ROIs to manage categories and import or export CSV, GeoJSON or QuPath GeoJSON. For a freehand region of interest, press P and drag around the boundary. Release to close the polygon or press Esc to cancel. Undo removes the last mark. Save before changing waypoints. Use Studio to organize waypoints, rename groups and edit project settings. Choose From URL for a public Minerva story. Use the pencil to update a waypoint or + to add one. The + beside Channels saves a new group from visible channels. Export before closing. Changes are held in memory.</p><p class="muted">Mosaic 1.9.0 • Independent viewer for display images. Single-image stories only. Masks, linked plots, audio and rich formatting are omitted. Brightness is for visualization only.</p></div>');
  put('about',plain(ex.Header)||im.Description||ex.Title);put('credit',ex.Credit||'')
 };
 function option(id,k,title,sub){return '<button class="option" id="'+id+'">'+icon(k)+'<span>'+title+'<small>'+sub+'</small></span></button>'}
@@ -942,6 +955,7 @@ async function deliver(kind){
 /*__REMOTE__*/
 /*__STUDIO__*/
 /*__LENS__*/
+/*__ROI__*/
 /*__VIDEO__*/
 resize();new ResizeObserver(resize).observe(canvas);
 try{

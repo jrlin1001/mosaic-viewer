@@ -6,6 +6,7 @@
 | --- | --- |
 | `tools/viewer.html` | Editable HTML, CSS and JavaScript template |
 | `tools/studio.js` and `tools/studio.css` | Project, source, waypoint, group and export panels |
+| `tools/roi.js` | Area overlays, category palette, ROI editing and CSV/GeoJSON/QuPath exchange |
 | `tools/lens.js` | Comparison controls, pointer handling, clipped rendering and lens metadata |
 | `tools/video.js` | Story composition, optional tab capture, MediaRecorder and clip download |
 | `tools/video_smoke.py` | Offline XT344 video, manual recording and tab sharing tests |
@@ -76,6 +77,7 @@ python tools/studio_smoke.py
 python tools/links_smoke.py
 python tools/playback_smoke.py
 python tools/polygon_smoke.py
+python tools/roi_smoke.py
 python tools/rotation_smoke.py
 python tools/lens_smoke.py
 python tools/video_smoke.py
@@ -93,9 +95,13 @@ The video test uses real browser encoding on the embedded XT344 preview and chec
 
 The playback suite checks timing, pause, navigation, looping and saved HTML and ZIP settings. For a separate ZIP boundary test, run `python tools/large_zip_smoke.py` with several GB of free disk and memory. It imports exactly 1 GB of padded JPEG tiles, checks rejection at one byte over, verifies the exported ZIP checksums, then opens the export in a fresh offline browser.
 
-## Freehand ROI annotations
+## Area annotations
 
-Each waypoint can store `MosaicPolygons`, an array of outlines. Each outline contains at least three `[x, y]` pairs measured from the top left of the unrotated image. Divide **both** pixel coordinates by image height, as with waypoint overlays. The final edge back to the first point is implicit. The viewer applies the same pan, zoom and rotation as the image. The optional `MosaicMarkOrder` array lists mark types in drawing order so Undo works across boxes, arrows and polygons after reopening.
+Read [ROI exchange](ROIs.md) for the file schema. The project stores the category palette as `MosaicCategories`, a list of name and color pairs. Source mapping uses `MosaicRegion.x`, `MosaicRegion.y` and `MosaicDownsample`. Cropping and reduction occur before the display rotation.
+
+Rectangles use Minerva `Overlays`. Circles and ovals use `MosaicEllipses` with two opposite corners (x, y and u, v). The parallel arrays in `MosaicRegionInfo` store each shape’s name and category by type and index, plus any polygon holes. Legacy regions default to Unclassified.
+
+Each waypoint can store `MosaicPolygons`, an array of outlines. Each outline contains at least three `[x, y]` pairs measured from the top left of the unrotated image. Divide **both** pixel coordinates by image height, as with waypoint overlays. The final edge back to the first point is implicit. The viewer applies the same pan, zoom and rotation as the image. The optional `MosaicMarkOrder` array lists mark types in drawing order so Undo works across boxes, ellipses, arrows and polygons after reopening.
 
 These fields extend Mosaic stories. Other Minerva readers may ignore them. The camera renders visible outlines into the PNG. HTML, ZIP and story settings preserve the coordinates.
 

@@ -18,6 +18,7 @@ def build():
     for dim in ('Width', 'Height'):
         image[dim] = (image[dim] + 1) // 2
     image['MaxLevel'] -= 1
+    data['MosaicDownsample'] = data.get('MosaicDownsample', 1) * 2
     data['Header'] += ' Tutorial preview at half the bundled example dimensions.'
     with TemporaryDirectory() as temp:
         work = Path(temp)

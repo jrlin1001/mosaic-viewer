@@ -1,4 +1,4 @@
-MOSAIC 1.8.0  |  Offline multiplex image stories
+MOSAIC 1.9.0  |  Offline multiplex image stories
 ==============================================
 
 START HERE
@@ -160,6 +160,19 @@ MAKE A STORY WITHOUT INSTALLING SOFTWARE
    Clear the update checkbox to keep the saved view unchanged after
    exploring. Review the downloaded copy.
 
+REGIONS OF INTEREST
+
+Choose a category below the drawing tools. Use C to draw a circle from
+its center or E for an oval between opposite corners. The category also
+applies to rectangles and polygons. Open ROIs to add a custom category,
+change its color, label each region, locate it or remove it.
+
+Use ROIs > Import file to preview Mosaic CSV, GeoJSON or QuPath annotation
+GeoJSON. Check Pixel coordinates for the crop origin and downsample factor.
+Add to current view appends the regions. Save the waypoint before leaving.
+Export regions from this view or check Export all waypoints. Arrows stay
+in the story. See docs/ROIs.md for a sample CSV and QuPath instructions.
+
 DISTRIBUTE
 
 * Single HTML embeds the viewer and all image tiles. Send that one file.
@@ -246,7 +259,7 @@ framing or arrow styling are possible across viewers and aspect ratios.
 Stories are flattened into a single waypoint sequence. Narrative is displayed
 as plain text. This version omits masks, custom plots, audio, multi-
 image layouts and arbitrary scripts. Mosaic-specific JSON
-fields store editable brightness, colors, arrow tails, polygons, fit and opening view. Round
+fields store editable brightness, colors, arrow tails, regions, categories, fit and opening view. Round
 tripping those fields through upstream Minerva software is not guaranteed.
 Keep the original export. The viewer reports missing visible tiles in the
 footer. Check every waypoint before sharing a package.
