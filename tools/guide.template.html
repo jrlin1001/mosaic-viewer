@@ -114,8 +114,9 @@ dl{display:block}dd{margin:4px 0 15px}.reference h2{font-size:28px}
 <h2>Compare markers</h2>
 <ol><li>Choose <strong>Tissue overview</strong> under Channels. Toggle the eye beside Pan-CK and watch the teal signal change.</li>
 <li>Adjust a slider or select a color dot. Open <strong>More channels</strong> for additional markers.</li>
-<li>Switch to <strong>H&amp;E</strong> without moving the field. Compare gland boundaries, then switch back.</li></ol>
-<div class="tools"><button data-group="Tissue overview">Tissue overview</button><button data-group="H&E">H&amp;E</button><button data-tool="newGroup">Save group</button></div>
+<li>Switch to <strong>H&amp;E</strong> without moving the field. Compare gland boundaries, then switch back.</li>
+<li>Choose <strong>Lens</strong> or press <kbd>L</kbd>. Drag inside the circle to move H&amp;E over fluorescence. Drag its rim to resize, or blend both views with Opacity.</li></ol>
+<div class="tools"><button data-group="Tissue overview">Tissue overview</button><button data-group="H&E">H&amp;E</button><button data-tool="lens">Toggle lens</button><button data-tool="newGroup">Save group</button></div>
 <p class="hint">Use + beside Channels to name a mix. Changing groups resets unsaved display adjustments.</p>
 </article>
 <article hidden id="annotate" data-label="Annotate">
@@ -192,7 +193,7 @@ dl{display:block}dd{margin:4px 0 15px}.reference h2{font-size:28px}
 <dt>Public URL</dt><dd>Use <strong>From URL</strong> and <strong>Fetch story</strong>. Confirm the specimen, tile host and opening view. Choose Stream story for online browsing or Make offline copy to fetch all layers at a selected resolution.</dd>
 </dl>
 <p>During streaming, use <strong>Export story</strong> and <strong>Download for offline use</strong>. Retry interrupted transfers in the same dialog to reuse verified tiles. Export the result before closing the tab. If a host blocks cross-origin reads, request a local package.</p>
-<p>Try the <a href="https://jrlin1001.github.io/mosaic-viewer/" target="_blank" rel="noopener">XT344 kidney xenograft walkthrough</a> for a complete example. Masks, lenses, plots and multi-image layouts have limited or no support in this version.</p>
+<p>Try the <a href="https://jrlin1001.github.io/mosaic-viewer/" target="_blank" rel="noopener">XT344 kidney xenograft walkthrough</a> for a complete example. Masks, plots and multi-image layouts have limited or no support in this version.</p>
 </details>
 <details><summary>Choose a format for sharing</summary>
 <dl>
@@ -210,7 +211,7 @@ dl{display:block}dd{margin:4px 0 15px}.reference h2{font-size:28px}
 </details>
 </section>
 </main>
-<footer class="wrap"><span>Mosaic Viewer 1.7.0 &nbsp; / &nbsp; <a href="https://github.com/jrlin1001/mosaic-viewer/blob/main/docs/Mosaic-Viewer-1.4.1.md">Technical documentation</a></span><a href="#top">Back to top ↑</a></footer>
+<footer class="wrap"><span>Mosaic Viewer 1.8.0 &nbsp; / &nbsp; <a href="https://github.com/jrlin1001/mosaic-viewer/blob/main/docs/Mosaic-Viewer-1.4.1.md">Technical documentation</a></span><a href="#top">Back to top ↑</a></footer>
 <script>
 const demoHTML=__DEMO__;
 const el=id=>document.getElementById(id),frame=el('demo'),pages=Array.from(document.querySelectorAll('article'));
@@ -255,7 +256,7 @@ document.querySelectorAll('.tools button').forEach(button=>button.onclick=()=>{
  if(!d?.getElementById('view')){info.textContent='Wait for the example to finish loading.';return}
  if(d.querySelector('dialog[open]')){info.textContent='Close the current viewer dialog before using another control.';frame.scrollIntoView({block:'nearest'});return}
  const t=button.dataset.tool;
- if((button.dataset.group||t==='autoplay'||t==='next'||t==='restore')&&d.querySelector('aside').hidden)d.getElementById('full').click();
+ if((button.dataset.group||t==='autoplay'||t==='lens'||t==='next'||t==='restore')&&d.querySelector('aside').hidden)d.getElementById('full').click();
  if(button.dataset.group){
   const g=d.getElementById('groups');
   const choice=Array.from(g.options).find(o=>o.text===button.dataset.group);

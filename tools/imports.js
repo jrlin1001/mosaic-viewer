@@ -279,7 +279,7 @@ function published(d,assets,hash){
  let warnings=[];
  if(opening)warnings.push(openingSummary(opening,p));
  if(map.size!==expected)warnings.push('Found '+map.size+' tiles for '+expected+' expected positions. Sparse or incomplete levels may show blank regions.');
- if(d.Masks?.length||p.wps.some(w=>w.Lensing||Object.keys(w).some(k=>k.startsWith('Vis'))))warnings.push('Masks, lenses and plots are omitted.');
+ if(d.Masks?.length||p.wps.some(w=>Object.keys(w).some(k=>k.startsWith('Vis'))))warnings.push('Masks and plots are omitted.');
  if(d.Stories?.length>1)warnings.push('Stories will play as one sequence.');
  modal('Import Minerva story','<label>Story title<input type="text" id="importTitle"></label><p id="importCount"></p><p class="muted" id="importDetails"></p><p id="warnings"></p><button class="primary" id="importNow">Open in Mosaic</button>');
  $('importTitle').value=d.Title||d.Name||d.Stories?.[0]?.Name||p.image.Description||'Imported story';

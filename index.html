@@ -102,6 +102,14 @@ dialog label{display:block;color:#dcdcea;margin:14px 0;font-size:13px}.option{wi
  #rotationPanel{top:100%;bottom:auto;max-height:42dvh;left:50%;transform:translateX(-50%)}
 }
 @media(max-width:370px){#scale{bottom:54px}}
+#lens{padding:5px 9px;gap:5px;font-size:13px}
+#lens.on{color:#98efde;background:#143734;border-color:#2c7369}
+#lensControls{padding:10px 12px 12px;border:1px solid #355151;border-radius:10px;background:#172427;margin-bottom:10px}
+#lensControls select{margin:0;flex:1;min-width:0;padding:6px}
+#lensControls label{display:grid;grid-template-columns:50px 1fr 48px;align-items:center;gap:10px;margin-top:11px;font-size:13px}
+#lensControls output{text-align:right;font-variant-numeric:tabular-nums}
+#lensControls input{--color:#6be6d0;background:#45595a}
+#lensControls p{font-size:12px;color:#b6cece;margin-top:10px}
 #status.live:before{background:#f5b457}
 #studio{background:#2b263c;color:#cdc0ff;border-color:#51456c}
 #studio:hover{background:#41355b}
@@ -261,8 +269,14 @@ dialog label{display:block;color:#dcdcea;margin:14px 0;font-size:13px}.option{wi
 </div>
 </section>
 <section>
-<div class="row spread"><h2 class="row" data-i="layers">Channels</h2><div class="row" style="gap:3px"><button class="icon" id="reset" data-i="reset" title="Reset channel group"></button><button class="icon" id="newGroup" data-i="plus" title="Save visible channels as a new group"></button></div></div>
+<div class="row spread"><h2 class="row" data-i="layers">Channels</h2><div class="row" style="gap:3px"><button id="lens" data-i="lens" aria-controls="lensControls" aria-pressed="false" title="Toggle comparison lens (L)">Lens</button><button class="icon" id="reset" data-i="reset" title="Reset channel group"></button><button class="icon" id="newGroup" data-i="plus" title="Save visible channels as a new group"></button></div></div>
 <select id="groups" aria-label="Channel group"></select>
+<div id="lensControls" hidden>
+<div class="row"><strong>Lens</strong><select id="lensGroup" aria-label="Lens channel group"></select><button id="centerLens" class="icon" data-i="return" title="Center lens"></button></div>
+<label>Radius<input id="lensRadius" type="range" min="60" max="600" step="1"><output id="radiusValue" for="lensRadius"></output></label>
+<label>Opacity<input id="lensOpacity" type="range" min="0" max="100" step="1"><output id="opacityValue" for="lensOpacity"></output></label>
+<p>Drag inside to move, the rim to resize, or outside to pan. Use the pencil or + to save the view.</p>
+</div>
 <div id="layers"></div>
 <details id="others"><summary></summary><div id="extra"></div></details>
 </section>
@@ -518,6 +532,7 @@ if(boot.tiles){
 }
 const shell='<!doctype html>\n'+document.documentElement.outerHTML;
 const icons={
+ lens:'M20 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0ZM12 2v16m6-2 5 6',
  rotate:'M21 4v6h-6M21 10a9 9 0 1 0-1 7',
  video:'M3 5h12v14H3zM15 10l6-4v12l-6-4Z',stop:'M5 5h14v14H5Z',
  play:'M6 4v16l13-8Z',pause:'M5 4h4v16H5ZM15 4h4v16h-4Z',
@@ -592,7 +607,7 @@ function parse(exhibit){
   requireThat(ids.length,'Empty channel group.');return {name:g.Name,ids,colors,gains:g.MosaicGains}
  });
  const wps=(d.Stories||[]).flatMap(s=>s.Waypoints||[]);
- if(!wps.length)wps.push({Name:'Overview',Description:d.Header||'',Group:d.FirstGroup||d.DefaultGroup||gs[0].Name,MosaicFit:!d.FirstViewport,...d.FirstViewport});
+ if(!wps.length)wps.push({Name:'Overview',Description:d.Header||'',Lensing:d.Lensing,Group:d.FirstGroup||d.DefaultGroup||gs[0].Name,MosaicFit:!d.FirstViewport,...d.FirstViewport});
  for(let wp of wps){
   // Early Minerva stories use a single Overlay, with -100 for no selection.
   if(wp.Overlay&&!wp.Overlays){
@@ -635,7 +650,7 @@ function start(d,assets,relative=false,stream=null,replaceApproved=false,opening
  interval.value=Number.isInteger(seconds)&&seconds>=1&&seconds<=600?seconds:5;
  loop.checked=ex.MosaicPlayback?.loop===true;
  ex.Title=String(ex.Title||ex.Name||ex.Stories?.[0]?.Name||im.Description||'Untitled story');
- canvas.width=canvas.width;scratch.width=1;plane.width=1;
+ canvas.width=canvas.width;scratch.width=1;plane.width=1;lensPlane.width=1;lens=null;previousLens=null;
  files=map;linked=relative;seq++;cache.clear();changed=false;
  put('title',ex.Title);document.title=ex.Title+' • Mosaic';put('sample',im.Description||im.Name||'Image');put('dims',width.toLocaleString()+' × '+height.toLocaleString()+' px');
  $('groups').replaceChildren(...groups.map((g,i)=>new Option(g.name,i)));
@@ -646,7 +661,8 @@ function start(d,assets,relative=false,stream=null,replaceApproved=false,opening
  const saved=Number.isInteger(ex.MosaicStart)&&steps[ex.MosaicStart]?ex.MosaicStart:0;
  openAtCurrent=!!opening||Number.isInteger(ex.MosaicStart);
  visit(opening?.index??saved,opening?.view);
- if(ex.Masks?.length||steps.some(w=>w.Lensing||Object.keys(w).some(k=>k.startsWith('Vis'))))say('Masks, lenses and linked plots are omitted. See image information.');
+ if(steps.some(w=>w.Lensing?.Group&&!groups.some(g=>g.name===w.Lensing.Group)))say('A lens references a missing channel group and was skipped.');
+ else if(ex.Masks?.length||steps.some(w=>Object.keys(w).some(k=>k.startsWith('Vis'))))say('Masks and linked plots are omitted. See image information.');
  return true;
 }
 function redraw(){if(!dirty){dirty=true;requestAnimationFrame(paint)}}
@@ -754,8 +770,6 @@ function paint(){
  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#07080c';ctx.fillRect(0,0,canvas.width,canvas.height);
  const z=clamp(Math.floor(Math.log2(1/(scale*ratio))+.36),0,maxLevel),unit=2**z,dx=tw*unit,dy=th*unit;
  const [spanX,spanY]=rotatedBounds(W,H);
- const x0=Math.max(0,Math.floor((cx-spanX/2/scale)/dx)),x1=Math.ceil(Math.min(width,cx+spanX/2/scale)/dx);
- const y0=Math.max(0,Math.floor((cy-spanY/2/scale)/dy)),y1=Math.ceil(Math.min(height,cy+spanY/2/scale)/dy);
  const X=x=>Math.round(sx(x)*ratio),Y=y=>Math.round(sy(y)*ratio);
  // Composite visible tiles before rotating once to avoid seams along tile edges.
  let dest=ctx,left=0,top=0;
@@ -769,34 +783,40 @@ function paint(){
   dest=plane.getContext('2d',{alpha:false});
   dest.setTransform(1,0,0,1,-left,-top);
  }else if(plane.width>1)plane.width=1;
- dest.fillStyle='#000';dest.fillRect(X(0),Y(0),X(width)-X(0),Y(height)-Y(0));
- dest.globalCompositeOperation='lighter';
- layers.forEach((l,i)=>{
-  if(!l.on||!l.gain)return;
-  const c=channels[i];
-  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
-   const key=path(c.p,z+'_'+x+'_'+y),r=tile(key);
-   if(!r.state){waiting++;continue}
-   if(r.state<0){missing++;continue}
-   const a=X(x*dx),b=Y(y*dy),w=X(Math.min((x+1)*dx,width))-a,h=Y(Math.min((y+1)*dy,height))-b;
-   if(!w||!h)continue;
-   const im=r.img,pw=Math.min(im.naturalWidth,Math.ceil(width/unit)-x*tw),ph=Math.min(im.naturalHeight,Math.ceil(height/unit)-y*th);
-   let source=im;
-   if(!c.rgb){
-    if(scratch.width!==pw)scratch.width=pw;if(scratch.height!==ph)scratch.height=ph;
-    buf.globalCompositeOperation='copy';buf.drawImage(im,0,0);
-    buf.globalCompositeOperation='multiply';buf.fillStyle=l.color;buf.fillRect(0,0,pw,ph);source=scratch;
+ function composite(dest,mix,centerX,centerY,spanX,spanY){
+  const x0=Math.max(0,Math.floor((centerX-spanX/2/scale)/dx)),x1=Math.ceil(Math.min(width,centerX+spanX/2/scale)/dx);
+  const y0=Math.max(0,Math.floor((centerY-spanY/2/scale)/dy)),y1=Math.ceil(Math.min(height,centerY+spanY/2/scale)/dy);
+  dest.fillStyle='#000';dest.fillRect(X(0),Y(0),X(width)-X(0),Y(height)-Y(0));
+  dest.globalCompositeOperation='lighter';
+  mix.forEach((l,i)=>{
+   if(!l.on||!l.gain)return;
+   const c=channels[i];
+   for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
+    const key=path(c.p,z+'_'+x+'_'+y),r=tile(key);
+    if(!r.state){waiting++;continue}
+    if(r.state<0){missing++;continue}
+    const a=X(x*dx),b=Y(y*dy),w=X(Math.min((x+1)*dx,width))-a,h=Y(Math.min((y+1)*dy,height))-b;
+    if(!w||!h)continue;
+    const im=r.img,pw=Math.min(im.naturalWidth,Math.ceil(width/unit)-x*tw),ph=Math.min(im.naturalHeight,Math.ceil(height/unit)-y*th);
+    let source=im;
+    if(!c.rgb){
+     if(scratch.width!==pw)scratch.width=pw;if(scratch.height!==ph)scratch.height=ph;
+     buf.globalCompositeOperation='copy';buf.drawImage(im,0,0);
+     buf.globalCompositeOperation='multiply';buf.fillStyle=l.color;buf.fillRect(0,0,pw,ph);source=scratch;
+    }
+    for(let alpha=l.gain/100;alpha>0;alpha-=1){dest.globalAlpha=Math.min(1,alpha);dest.drawImage(source,0,0,pw,ph,a,b,w,h)}
    }
-   for(let alpha=l.gain/100;alpha>0;alpha-=1){dest.globalAlpha=Math.min(1,alpha);dest.drawImage(source,0,0,pw,ph,a,b,w,h)}
-  }
- });
+  });
+  dest.globalCompositeOperation='source-over';dest.globalAlpha=1;
+ }
+ composite(dest,layers,cx,cy,spanX,spanY);
+ if(angle){rotateView(ratio);ctx.drawImage(plane,left,top)}
+ if(lens)paintLens(ratio,composite);
  let size=0;
  for(const [k,r] of [...cache].reverse()){
   size+=r.img.naturalWidth*r.img.naturalHeight*4;
   if((size>155e6||cache.size>450)&&r.frame!==drawID)cache.delete(k)
  }
- dest.globalCompositeOperation='source-over';dest.globalAlpha=1;
- if(angle){rotateView(ratio);ctx.drawImage(plane,left,top)}
  ctx.setTransform(ratio,0,0,ratio,0,0);
  if(angle)rotateView(1);
  if(showMarks){for(let m of marks)drawMark(m);if(draft)drawMark(draft)}
@@ -857,6 +877,8 @@ function defaultLayers(g){
 }
 function useGroup(n,custom){
  group=n;$('groups').value=n;layers=defaultLayers(groups[n]);
+ if(lens?.Group===groups[n].name)lens=null;
+ lensUI();
  if(custom)layers=custom.map((l,i)=>({on:!!l?.on,gain:clamp(+l?.gain||0,0,200),color:hex(l?.color,i)}));
  $('others').open=layers.some((l,i)=>l.on&&!groups[n].ids.includes(i));channelUI();redraw()
 }
@@ -967,7 +989,7 @@ let openAtCurrent=false;
 function visit(i,overrides,automatic=false){
  if(!automatic)pausePlayback();
  index=i;const w=overrides?{...steps[i],...overrides}:steps[i];useGroup(groups.findIndex(g=>g.name===w.Group),w.MosaicLayers);
- toggleRotation(false);setRotation(savedDegrees(w));
+ loadLens(w.Lensing);toggleRotation(false);setRotation(savedDegrees(w));
  if(w.MosaicFit||!w.Pan||!(+w.Zoom>0))fit();
  else{fitMode=false;cx=w.Pan[0]*height;cy=w.Pan[1]*height;scale=W*w.Zoom/height;constrain()}
  marks=(w.Overlays||[]).map(o=>({type:'box',x:o.x,y:o.y,u:o.x+o.width,v:o.y+o.height}));
@@ -985,7 +1007,7 @@ function visit(i,overrides,automatic=false){
  setTool('pan');toggleMarks(true);storyUI();redraw()
 }
 function capture(){
- return {MosaicRotation:viewDegrees===signedDegrees(ex.Rotation)?undefined:viewDegrees,
+ return {Lensing:lens?clone(lens):undefined,MosaicRotation:viewDegrees===signedDegrees(ex.Rotation)?undefined:viewDegrees,
  Group:groups[group].name,Zoom:scale*height/W,Pan:[cx/height,cy/height],MosaicFit:fitMode,MosaicLayers:clone(layers),
  MosaicPolygons:marks.filter(m=>m.type==='polygon').map(m=>clone(m.points)),
  MosaicMarkOrder:marks.map(m=>m.type),
@@ -1038,12 +1060,13 @@ function finishROI(e){
  return points.length>=3&&Math.abs(twiceArea)*px*px>=24
 }
 canvas.onwheel=e=>{pausePlayback();e.preventDefault();if(!drag)zoom(Math.exp(-clamp(e.deltaY*(e.deltaMode?16:1),-220,220)*.002),e.offsetX,e.offsetY)};
-canvas.ondblclick=e=>{if(tool==='pan')zoom(2,e.offsetX,e.offsetY)};
+canvas.ondblclick=e=>{if(tool==='pan'&&!lensHit(e))zoom(2,e.offsetX,e.offsetY)};
 canvas.onpointerdown=e=>{
  if(e.button||drag)return;
  const [x,y]=point(e);
  if(tool==='polygon'&&(x<0||x>width||y<0||y>height)){say('Start the outline inside the image.');return}
  pausePlayback();canvas.setPointerCapture(e.pointerId);
+ if(beginLensDrag(e))return;
  drag={id:e.pointerId,x:e.offsetX,y:e.offsetY,cx,cy};
  if(tool==='pan')canvas.style.cursor='grabbing';
  else if(tool==='polygon'){toggleMarks(true);draft={type:tool,points:[[x/height,y/height]]}}
@@ -1052,7 +1075,14 @@ canvas.onpointerdown=e=>{
 canvas.onpointermove=e=>{
  let [x,y]=point(e);
  put('coords',x>=0&&x<width&&y>=0&&y<height?'X '+Math.floor(x)+'   Y '+Math.floor(y):'');
- if(drag?.id!==e.pointerId)return;
+ if(drag?.id!==e.pointerId){
+  if(!drag&&tool==='pan'){
+   const hit=lensHit(e);
+   canvas.style.cursor=hit==='move'?'move':hit==='resize'?'nwse-resize':'grab';
+  }
+  return;
+ }
+ if(drag.lens){moveLens(e);return}
  if(tool==='pan'){
   const [dx,dy]=unrotate(e.offsetX-drag.x,e.offsetY-drag.y);
   fitMode=false;cx=drag.cx-dx/scale;cy=drag.cy-dy/scale;constrain()
@@ -1071,16 +1101,16 @@ canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(drag?.id===e.pointerId
 document.onkeydown=e=>{
  if(e.key==='Escape'&&!$('rotationPanel').hidden){$('closeRotation').click();return}
  if($('dlg').open||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
- if(draft&&e.key!=='Escape'){e.preventDefault();return}
+ if(drag&&e.key!=='Escape'){e.preventDefault();return}
  if(e.key===' '&&e.target.tagName!=='BUTTON'){
   e.preventDefault();if(!e.repeat)playButton.click();return
  }
  if(e.key==='Escape')pausePlayback();
- const key={'[':'turnLeft',']':'turnRight',ArrowRight:'next',ArrowLeft:'prev','+':'in','=':'in','-':'out','0':'fit',f:'full',v:'pan',r:'box',a:'arrow',p:'polygon',Escape:'pan'}[e.key];
+ const key={'[':'turnLeft',']':'turnRight',ArrowRight:'next',ArrowLeft:'prev','+':'in','=':'in','-':'out','0':'fit',f:'full',l:'lens',v:'pan',r:'box',a:'arrow',p:'polygon',Escape:'pan'}[e.key];
  if(key){e.preventDefault();$(key).click()}
 };
 function edit(add){
- modal(add?'Add waypoint':'Edit waypoint','<label>Title<input type="text" id="name"></label><label>Narrative<textarea id="note" rows="4"></textarea></label>'+(add?'<p>Capture this field, rotation, channel mix and annotations after the current waypoint.</p>':'<label><input type="checkbox" id="update" checked> Replace saved view, rotation, channels and annotations</label>')+'<div class="row"><button id="del" class="danger" hidden>Delete</button><div class="grow"></div><button id="save" class="primary">Save waypoint</button></div>');
+ modal(add?'Add waypoint':'Edit waypoint','<label>Title<input type="text" id="name"></label><label>Narrative<textarea id="note" rows="4"></textarea></label>'+(add?'<p>Capture this field, rotation, channel mix, lens and annotations after the current waypoint.</p>':'<label><input type="checkbox" id="update" checked> Replace saved view, rotation, channels, lens and annotations</label>')+'<div class="row"><button id="del" class="danger" hidden>Delete</button><div class="grow"></div><button id="save" class="primary">Save waypoint</button></div>');
  const old=steps[index];$('name').value=add?'':old.Name||'';$('note').value=add?'':old.Description||'';$('name').focus();
  $('del').hidden=add||steps.length<2;
  $('del').onclick=()=>{if(!confirm('Delete this waypoint?'))return;steps.splice(index,1);changed=true;$('dlg').close();visit(Math.min(index,steps.length-1))};
@@ -1093,7 +1123,7 @@ function edit(add){
 }
 $('add').onclick=()=>edit(true);$('edit').onclick=()=>edit(false);
 $('help').onclick=()=>{
- modal('About this image','<div id="helptext"><p id="about"></p><p class="muted" id="credit"></p><h3>Explore</h3><p>Drag to pan, scroll to zoom, or press 0 to fit. Use ← and → for waypoints. Autoplay shows each loaded view for 1–600 seconds. Select Loop to repeat. Press Escape to pause. Choose Record video to save the tour as MP4 or WebM. Clear Play all saved waypoints once to record a manual walkthrough. Change a channel color by clicking its swatch. The slider changes brightness.</p><h3>Author</h3><p>Use Rotate beside Fit to set an angle. Press [ or ] for quarter turns. Save to waypoint updates just its angle. Apply to all replaces all waypoint angles. Drag a box (R) or an arrow (A) from tail to tip. For a freehand region of interest, press P and drag around the boundary. Release to close the polygon or press Esc to cancel. Undo removes the last mark. Save before changing waypoints. Use Studio to organize waypoints, rename groups and edit project settings. Choose From URL for a public Minerva story. Use the pencil to update a waypoint or + to add one. The + beside Channels saves a new group from visible channels. Export before closing. Changes are held in memory.</p><p class="muted">Mosaic 1.7.0 • Independent viewer for display images. Single-image stories only. Masks, linked plots, lenses, audio and rich formatting are omitted. Brightness is for visualization only.</p></div>');
+ modal('About this image','<div id="helptext"><p id="about"></p><p class="muted" id="credit"></p><h3>Explore</h3><p>Drag to pan, scroll to zoom, or press 0 to fit. Use ← and → for waypoints. Autoplay shows each loaded view for 1–600 seconds. Select Loop to repeat. Press Escape to pause. Choose Record video to save the tour as MP4 or WebM. Clear Play all saved waypoints once to record a manual walkthrough. Change a channel color by clicking its swatch. The slider changes brightness.</p><h3>Author</h3><p>Press L or choose Lens beside Channels to compare a second group in the same field. In Pan mode drag inside the lens to move it or drag its rim to resize. Save the lens with the waypoint. Use Rotate beside Fit to set an angle. Press [ or ] for quarter turns. Save to waypoint updates just its angle. Apply to all replaces all waypoint angles. Drag a box (R) or an arrow (A) from tail to tip. For a freehand region of interest, press P and drag around the boundary. Release to close the polygon or press Esc to cancel. Undo removes the last mark. Save before changing waypoints. Use Studio to organize waypoints, rename groups and edit project settings. Choose From URL for a public Minerva story. Use the pencil to update a waypoint or + to add one. The + beside Channels saves a new group from visible channels. Export before closing. Changes are held in memory.</p><p class="muted">Mosaic 1.8.0 • Independent viewer for display images. Single-image stories only. Masks, linked plots, audio and rich formatting are omitted. Brightness is for visualization only.</p></div>');
  put('about',plain(ex.Header)||im.Description||ex.Title);put('credit',ex.Credit||'')
 };
 function option(id,k,title,sub){return '<button class="option" id="'+id+'">'+icon(k)+'<span>'+title+'<small>'+sub+'</small></span></button>'}
@@ -1378,7 +1408,7 @@ function published(d,assets,hash){
  let warnings=[];
  if(opening)warnings.push(openingSummary(opening,p));
  if(map.size!==expected)warnings.push('Found '+map.size+' tiles for '+expected+' expected positions. Sparse or incomplete levels may show blank regions.');
- if(d.Masks?.length||p.wps.some(w=>w.Lensing||Object.keys(w).some(k=>k.startsWith('Vis'))))warnings.push('Masks, lenses and plots are omitted.');
+ if(d.Masks?.length||p.wps.some(w=>Object.keys(w).some(k=>k.startsWith('Vis'))))warnings.push('Masks and plots are omitted.');
  if(d.Stories?.length>1)warnings.push('Stories will play as one sequence.');
  modal('Import Minerva story','<label>Story title<input type="text" id="importTitle"></label><p id="importCount"></p><p class="muted" id="importDetails"></p><p id="warnings"></p><button class="primary" id="importNow">Open in Mosaic</button>');
  $('importTitle').value=d.Title||d.Name||d.Stories?.[0]?.Name||p.image.Description||'Imported story';
@@ -1678,7 +1708,7 @@ function embeddedExhibit(html){
 // Apply the URL as a temporary view, leaving the authored waypoint untouched.
 function minervaOpening(d,hash){
  const params=new URLSearchParams(hash.slice(1).replace(/#|%23/gi,'&'));
- if(!['s','w','g','v','a','o','m','p'].some(k=>params.has(k)))return null;
+ if(!['s','w','g','v','a','o','m','p','r'].some(k=>params.has(k)))return null;
  const ignored=[],view={};
  const integer=(key,fallback)=>{
   if(!params.has(key))return fallback;
@@ -1692,7 +1722,7 @@ function minervaOpening(d,hash){
   if(w!==0)ignored.push('waypoint');
   if(stories.length){
    const group=[d.FirstGroup,d.DefaultGroup].find(n=>n&&d.Groups.some(c=>c.Name===n))||d.Groups[0]?.Name;
-   const intro={Name:'Introduction',Description:d.Header,Group:group,Arrows:d.FirstArrows,
+   const intro={Name:'Introduction',Description:d.Header,Group:group,Arrows:d.FirstArrows,Lensing:d.Lensing,
     Zoom:d.FirstViewport?.Zoom,Pan:d.FirstViewport?.Pan};
    d.Title=d.Title||d.Name||stories[0].Name||d.Images[0].Description||'Minerva story';
    d.Stories=[{Name:'Introduction',Waypoints:[intro]},...d.Stories];
@@ -1700,6 +1730,12 @@ function minervaOpening(d,hash){
  }else if(stories[s-1]?.Waypoints[w]){
   index=stories.slice(0,s-1).reduce((n,t)=>n+t.Waypoints.length,0)+w;
  }else if(params.has('s')||params.has('w'))ignored.push('story or waypoint');
+ const lens=(d.Stories||[]).flatMap(s=>s.Waypoints||[])[index]?.Lensing;
+ if(lens?.Group&&params.has('r')){
+  const rad=integer('r',0);
+  if(rad>=60&&rad<=600)view.Lensing={...lens,Rad:rad};
+  else ignored.push('lens radius');
+ }
  if(params.has('g')){
   if(d.Groups?.[g]){view.Group=d.Groups[g].Name;view.MosaicLayers=null}
   else ignored.push('channel group');
@@ -1890,6 +1926,7 @@ function openingSummary(opening,p){
  const w={...p.wps[opening.index],...opening.view};
  return 'Opens at '+(w.Name||'waypoint '+(opening.index+1))+' · '+w.Group+
   (opening.view.Zoom?' · zoom '+opening.view.Zoom:'')+
+  (w.Lensing?.Group&&w.Group!==w.Lensing.Group?' · '+w.Lensing.Group+' lens':'')+
   (opening.ignored.length?'. Ignored link settings — '+opening.ignored.join(', ')+'.':'');
 }
 function wireURL(){
@@ -1930,7 +1967,7 @@ function wireURL(){
    put('host','Tiles from '+src.base.origin+' · '+tileCount(p).toLocaleString()+' files at full resolution');
    const warnings=[];
    if(src.base.origin!==url.origin)warnings.push('The tiles are served by a different host. Check the address before loading.');
-   if(d.Masks?.length||p.wps.some(w=>w.Lensing||Object.keys(w).some(k=>k.startsWith('Vis'))))warnings.push('Masks, lenses and plots are omitted.');
+   if(d.Masks?.length||p.wps.some(w=>Object.keys(w).some(k=>k.startsWith('Vis'))))warnings.push('Masks and plots are omitted.');
    put('remoteWarnings',warnings.join(' '));
    $('streamStory').onclick=()=>{try{start(d,null,false,src,false,opening)}catch(e){problem(e)}};
    $('offlineStory').onclick=()=>offlinePanel(src,d,false,opening);
@@ -2162,16 +2199,20 @@ function mixUI(root){
   const sw=document.createElement('div');sw.className='swatches';
   for(const col of g.colors){const dot=document.createElement('span');dot.style.background=col;sw.append(dot)}
   row.firstChild.append(sw);
-  const uses=steps.filter(s=>s.Group===g.name).length;
+  const uses=steps.filter(s=>s.Group===g.name||s.Lensing?.Group===g.name).length;
   action(row,'pen','Rename '+g.name,()=>{
    modal('Rename group','<label>Group name<input type="text" id="rename"></label><p id="references"></p><button id="applyName" class="primary">Rename group</button>');
    $('rename').value=g.name;put('references',uses+' saved waypoints use this group. Their references will be updated.');
    $('applyName').onclick=()=>{
     const name=$('rename').value.trim();
     if(!name||groups.some((other,j)=>i!==j&&other.name===name))return put('error','Enter a unique name.');
-    for(const wp of steps)if(wp.Group===g.name)wp.Group=name;
+    for(const wp of steps){
+     if(wp.Group===g.name)wp.Group=name;
+     if(wp.Lensing?.Group===g.name)wp.Lensing.Group=name;
+    }
+    for(const value of [lens,previousLens,ex.Lensing])if(value?.Group===g.name)value.Group=name;
     for(const key of ['DefaultGroup','FirstGroup'])if(ex[key]===g.name)ex[key]=name;
-    ex.Groups[i].Name=g.name=name;$('groups').options[i].text=name;changed=true;studio('mixes');
+    ex.Groups[i].Name=g.name=name;$('groups').options[i].text=name;lensUI();changed=true;studio('mixes');
    }
   });
   action(row,'trash',uses?'Used by '+uses+' waypoints':'Delete '+g.name,()=>{
@@ -2181,8 +2222,8 @@ function mixUI(root){
    // Rebuild option values so they always address the corresponding group.
    Array.from($('groups').options).forEach((o,j)=>o.value=j);
    if(i===group)useGroup(0);else if(i<group){group--;$('groups').value=group}
-   changed=true;studio('mixes');
-  },!!uses||groups.length===1||!!ex.Groups[i].Path);
+   lensUI();changed=true;studio('mixes');
+  },!!uses||lens?.Group===g.name||groups.length===1||!!ex.Groups[i].Path);
  });
 }
 function exportUI(root){
@@ -2212,6 +2253,118 @@ $('retry').onclick=()=>{
  for(const [key,record] of cache)if(record.state<0)cache.delete(key);
  redraw();
 };
+
+// Minerva stores Group and Rad. Mosaic adds viewport-relative position and opacity.
+let lens=null,previousLens=null;
+const lensPlane=document.createElement('canvas');
+
+function lensSettings(value){
+ if(!value||!groups.some(g=>g.name===value.Group)||value.Group===groups[group].name)return null;
+ const [x,y]=Array.isArray(value.MosaicCenter)?value.MosaicCenter:[];
+ const radius=Number(value.Rad);
+ return {Group:value.Group,Rad:Number.isFinite(radius)&&radius>0?clamp(Math.round(radius),60,600):150,
+  MosaicOpacity:Number.isFinite(value.MosaicOpacity)?clamp(value.MosaicOpacity,0,1):1,
+  MosaicCenter:[x,y].map(v=>Number.isFinite(v)?clamp(v,0,1):.5)};
+}
+
+function lensUI(){
+ $('lens').disabled=groups.length<2;
+ $('lens').title=groups.length<2?'Save a second channel group to compare views.':'Toggle comparison lens (L)';
+ $('lens').setAttribute('aria-pressed',String(!!lens));
+ $('lens').classList.toggle('on',!!lens);
+ $('lensControls').hidden=!lens;
+ if(!lens){lensPlane.width=1;return}
+ $('lensGroup').replaceChildren(...groups.filter(g=>g!==groups[group]).map(g=>new Option(g.name,g.name)));
+ $('lensGroup').value=lens.Group;
+ lensValues();
+}
+function lensValues(){
+ $('lensRadius').value=lens.Rad;
+ $('lensOpacity').value=Math.round(lens.MosaicOpacity*100);
+ put('radiusValue',lens.Rad+' px');put('opacityValue',$('lensOpacity').value+'%');
+}
+function loadLens(value){
+ lens=lensSettings(value);previousLens=null;lensUI();
+}
+$('lens').onclick=()=>{
+ pausePlayback();
+ if(lens){previousLens=lens;lens=null}
+ else{
+  const choices=groups.filter(g=>g!==groups[group]);
+  const other=choices.find(g=>/^H&E$/i.test(g.name))||choices[0];
+  lens=lensSettings(previousLens)||lensSettings({Group:other.name});
+ }
+ lensUI();redraw();
+};
+$('lensGroup').onchange=e=>{pausePlayback();lens.Group=e.target.value;redraw()};
+$('lensRadius').oninput=e=>{pausePlayback();lens.Rad=e.target.valueAsNumber;lensValues();redraw()};
+$('lensOpacity').oninput=e=>{pausePlayback();lens.MosaicOpacity=e.target.valueAsNumber/100;lensValues();redraw()};
+$('centerLens').onclick=()=>{pausePlayback();lens.MosaicCenter=[.5,.5];redraw()};
+
+function lensCircle(){
+ const [x,y]=lens.MosaicCenter;
+ return {x:x*W,y:y*H,r:Math.min(lens.Rad,Math.min(W,H)*.46)};
+}
+function lensHit(e){
+ if(!lens||tool!=='pan')return null;
+ const {x,y,r}=lensCircle(),d=Math.hypot(e.offsetX-x,e.offsetY-y);
+ return Math.abs(d-r)<=10?'resize':d<r?'move':null;
+}
+function beginLensDrag(e){
+ const mode=lensHit(e);
+ if(!mode)return false;
+ const {x,y,r}=lensCircle();
+ drag={id:e.pointerId,lens:mode,x:e.offsetX-x,y:e.offsetY-y,r};
+ canvas.style.cursor=mode==='move'?'grabbing':'nwse-resize';
+ return true;
+}
+function moveLens(e){
+ if(drag.lens==='move'){
+  lens.MosaicCenter=[clamp((e.offsetX-drag.x)/W,0,1),clamp((e.offsetY-drag.y)/H,0,1)];
+ }else{
+  const {x,y}=lensCircle();
+  const delta=Math.hypot(e.offsetX-x,e.offsetY-y)-Math.hypot(drag.x,drag.y);
+  lens.Rad=clamp(Math.round(drag.r+delta),60,600);
+  lensValues();
+ }
+ redraw();
+}
+
+// The inverse-rotated circle has the same radius. Composite only its bounding
+// square, using the base image's tile grid, rounding, scale and color pipeline.
+function paintLens(ratio,composite){
+ const {x,y,r}=lensCircle();
+ const [u,v]=unrotate(x-W/2,y-H/2);
+ const left=Math.floor((W/2+u-r)*ratio)-1,top=Math.floor((H/2+v-r)*ratio)-1;
+ const side=Math.ceil(2*r*ratio)+3;
+ if(lensPlane.width!==side||lensPlane.height!==side)lensPlane.width=lensPlane.height=side;
+ const layer=lensPlane.getContext('2d');
+ layer.setTransform(1,0,0,1,-left,-top);
+ layer.clearRect(left,top,side,side);
+ const before=waiting+missing;
+ const other=groups.find(g=>g.name===lens.Group);
+ composite(layer,defaultLayers(other),cx+u/scale,cy+v/scale,2*r,2*r);
+ const ready=waiting+missing===before;
+ ctx.save();
+ ctx.setTransform(ratio,0,0,ratio,0,0);
+ ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);
+ if(ready){
+  ctx.save();ctx.clip();ctx.globalAlpha=lens.MosaicOpacity;
+  if(angle)rotateView(1);
+  ctx.drawImage(lensPlane,left/ratio,top/ratio,side/ratio,side/ratio);
+  ctx.restore();
+ }
+ ctx.lineWidth=4;ctx.strokeStyle='#10111bcc';ctx.stroke();
+ ctx.lineWidth=2;ctx.strokeStyle='#6be6d0';ctx.stroke();
+ const label=ready?lens.Group+(lens.MosaicOpacity<1?' · '+Math.round(lens.MosaicOpacity*100)+'%':''):
+  (missing?'Lens unavailable':'Loading lens…');
+ ctx.font='600 13px Arial, sans-serif';ctx.textBaseline='middle';
+ const w=Math.min(W-4,220,ctx.measureText(label).width+20);
+ const tx=clamp(x-w/2,2,W-w-2),ty=y-r>28?y-r-27:Math.min(H-26,y+r+4);
+ ctx.fillStyle='#10111bea';ctx.fillRect(tx,ty,w,23);
+ ctx.fillStyle='#98efde';ctx.fillText(label,tx+10,ty+12,Math.max(1,w-20));
+ ctx.restore();
+}
 
 // The clean video uses a separate canvas, so the player and recorder controls
 // never cover the specimen. The image, overlays and scale come from one paint.

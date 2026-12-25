@@ -1,4 +1,4 @@
-# Mosaic 1.7.0
+# Mosaic 1.8.0
 
 Mosaic is an offline-capable viewer and story editor for multiplex tissue imaging. Explore an image, mix fluorescence channels, annotate regions and distribute a guided tour as one HTML file or a ZIP of image tiles. Recipients can open either format without a server or a Python installation.
 
@@ -9,6 +9,14 @@ Mosaic is an offline-capable viewer and story editor for multiplex tissue imagin
 **[Start the interactive XT344 tutorial](https://jrlin1001.github.io/mosaic-viewer/)** to explore a kidney xenograft, compare markers and save your own waypoint. The tutorial includes a 5 MB Mosaic preview with eight views. [Offline instructions](tutorial/).
 
 Read [How Mosaic Viewer works](docs/Mosaic-Viewer-1.4.1.md) for the rendering logic, offline storage and code map.
+
+## Compare registered images with a lens
+
+1. Open a story with two or more channel groups. Choose **Lens** beside Channels or press **L**. Mosaic offers H&E first when available. You can select any other saved group in the lens menu.
+2. In Pan mode, drag inside the circle to move it, drag the rim to resize it or drag outside to pan. Adjust **Opacity** to blend the views. Use the target in the lens panel to recenter the circle. Drawing tools still work inside it.
+3. Use the pencil to update the waypoint or **+** to add a comparison. Export HTML or ZIP to keep your work. Snapshots and video include the visible lens.
+
+[Try the Channels lesson](https://jrlin1001.github.io/mosaic-viewer/guide/#channels). To reproduce the [Orion CRC04 tumor budding view](https://labsyspharm.github.io/orion-crc/minerva-story/P37_S32-CRC04/index.html#s=1#w=7#g=6#m=-1#a=-100_-100#v=57.6399_1.5058_0.1615#o=-100_-100_1_1#p=Q#r=133), paste that full link into **From URL**, select **Fetch story**, then **Stream story**. The circle shows H&E over Tumor fluorescence at the same magnification. The link opens with a radius of 133 pixels. Restore returns to the authored view at 150 pixels. Use registered groups from the same tissue section. Mosaic assumes their coordinates already match.
 
 ## Rotate the image while building a story
 
@@ -106,7 +114,7 @@ Use a new output filename each time. For detailed instructions, see the [user gu
 | ZIP | Up to 1 GB of image tiles and fewer than 65,000 tiles in the browser. Extract before opening index.html. Use the Python packager for larger stories. |
 | exhibit.json | Story settings for an existing tile directory |
 
-Mosaic supports single-image Minerva exhibits, including slides with a saved rotation. Segmentation masks, plots, lenses and multi-image grids are outside this version. The TIFF converter creates contrast-adjusted 8-bit display tiles. Use original image data for quantitative analysis. Whole-slide performance has not been benchmarked.
+Mosaic supports single-image Minerva exhibits, including slides with a saved rotation. Segmentation masks, plots and multi-image grids are outside this version. The TIFF converter creates contrast-adjusted 8-bit display tiles. Use original image data for quantitative analysis. Whole-slide performance has not been benchmarked.
 
 **Before sharing**, review the full tile set, channel labels, notes and metadata. Hidden channels remain in exports. Keep confidential images and unreviewed exports out of version control.
 

@@ -21,9 +21,10 @@ Paste the entire URL. For example, the [PG shared view](https://www.cycif.org/da
 | `w` | Waypoint within the selected story, starting at 0. |
 | `g` | Channel group starting at 0, overriding the authored mix for the opening view. |
 | `v` | Zoom, x and y separated by underscores. Centers use image height as one unit. Mosaic constrains zoom to its supported range. |
+| `r` | Lens radius in screen pixels (60–600). This only overrides a lens already defined for the selected view. |
 | `a`, `o` | Arrow point or rectangle. The Minerva sentinel coordinates −100, −100 leave authored annotations in place. |
 
-Both repeated `#` and `&` separators work. Invalid selections are flagged in the preview. Mask selection, polygons, lenses and linked plots are unsupported. When you revisit a waypoint, its original settings return. To share the linked field, export before navigating away. Keep **Update this waypoint with the current view** and **Open the exported story at this waypoint** selected. Uncheck the former to retain the original view. Mosaic exports combine stories into one sequence, so story numbering can change. The selected opening waypoint is stored separately in the exported file.
+Both repeated `#` and `&` separators work. Invalid selections are flagged in the preview. A published waypoint with `Lensing.Group` displays another registered channel group in a draggable circle. Missing groups and comparisons with the same base group are skipped. URL mask selections, polygon fragments and linked plots are unsupported. When you revisit a waypoint, its original settings return. To share the linked field, export before navigating away. Keep **Update this waypoint with the current view** and **Open the exported story at this waypoint** selected. Uncheck the former to retain the original view. Mosaic exports combine stories into one sequence, so story numbering can change. The selected opening waypoint is stored separately in the exported file.
 
 ### If an HTML page is blocked
 
@@ -73,4 +74,4 @@ Local and URL ZIP imports allow up to 1 GB of expanded image tiles, fewer than 6
 
 ## Fidelity and privacy
 
-Mosaic supports one image with any finite rotation in degrees. The viewer rotates the image clockwise about the center of the view. Pan, arrows and rectangles stay anchored to source image coordinates. Fit uses the rotated outline. Export preserves the rotation without resampling the source tiles. Multiple stories play as a single sequence. Display text is plain. Masks, plots, lens effects, audio, externally linked plots and custom scripts are outside this conversion. Keep the original files. Review all text, names, metadata and hidden channels before distribution. Exporting an existing published exhibit can retain additional manifest fields.
+Mosaic supports one image with any finite rotation in degrees. The viewer rotates the image clockwise about the center of the view. Pan, arrows and rectangles stay anchored to source image coordinates. Fit uses the rotated outline. Export preserves the rotation without resampling the source tiles. Multiple stories play as a single sequence. Display text is plain. Masks, plots, audio, externally linked plots and custom scripts are outside this conversion. Keep the original files. Review all text, names, metadata and hidden channels before distribution. Exporting an existing published exhibit can retain additional manifest fields.

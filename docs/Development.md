@@ -6,6 +6,7 @@
 | --- | --- |
 | `tools/viewer.html` | Editable HTML, CSS and JavaScript template |
 | `tools/studio.js` and `tools/studio.css` | Project, source, waypoint, group and export panels |
+| `tools/lens.js` | Comparison controls, pointer handling, clipped rendering and lens metadata |
 | `tools/video.js` | Story composition, optional tab capture, MediaRecorder and clip download |
 | `tools/video_smoke.py` | Offline XT344 video, manual recording and tab sharing tests |
 | `tools/remote.js` | URL inspection, bounded tile streaming and offline transfers |
@@ -31,6 +32,12 @@ The packager inlines the codecs, import logic, Studio interface, styles and netw
 Level zero contains the highest resolution. Tile paths follow `Images[0].Path/Channels[i].Path/level_x_y.jpg`. Coarser levels halve the image dimensions. The viewer composites the visible tiles of each enabled plane in a canvas. RGB layers retain their source colors. The rendered output is for visual review.
 
 Waypoints use Minerva Pan, Zoom, Group, Overlays and Arrows. Coordinates use image height as one unit. Rotation is a clockwise viewport angle in degrees. The viewer maps screen input back to the original axes, requests tiles within the inverse-rotated viewport bounds, and rotates the composited image in one pass. MosaicLayers records channel visibility, gain and color. MosaicGains stores group brightness. MosaicTail preserves arrow geometry. MosaicFit requests a fit-to-window view. MosaicStart is an optional zero-based opening waypoint index in the exported sequence. An explicit Minerva hash at startup takes precedence. MosaicPlayback stores the interval in whole seconds (`seconds`, 1–600, default 5) and whether the tour repeats (`loop`, default false). Playback starts only on user input. Other viewers may ignore these extra fields.
+
+## Comparison lens
+
+A published Minerva waypoint can specify `"Lensing": {"Group": "H&E", "Rad": 150}`. The radius is in CSS pixels. A shared URL can override it with `#r=133` for the opening view. Mosaic saves `MosaicOpacity` (0–1) and `MosaicCenter` (fractional canvas x and y) inside Lensing. Other readers may ignore these two additions. The center stays fixed on screen while the tissue pans underneath. The visible radius is capped at 46% of the shorter viewport dimension.
+
+The lens uses the base canvas’s tile grid, color compositor and scale. Its inverse-rotated center determines which tiles to load from the second group. A scratch canvas holds the comparison square, which is clipped to a circle and blended over the base before drawing annotations. While comparison tiles load or fail, a status label replaces the group name and the base remains visible. Both tile sets participate in the ready checks for autoplay, snapshots and recording.
 
 ## Rotation
 
@@ -70,6 +77,7 @@ python tools/links_smoke.py
 python tools/playback_smoke.py
 python tools/polygon_smoke.py
 python tools/rotation_smoke.py
+python tools/lens_smoke.py
 python tools/video_smoke.py
 ```
 

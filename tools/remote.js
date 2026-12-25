@@ -80,7 +80,7 @@ function embeddedExhibit(html){
 // Apply the URL as a temporary view, leaving the authored waypoint untouched.
 function minervaOpening(d,hash){
  const params=new URLSearchParams(hash.slice(1).replace(/#|%23/gi,'&'));
- if(!['s','w','g','v','a','o','m','p'].some(k=>params.has(k)))return null;
+ if(!['s','w','g','v','a','o','m','p','r'].some(k=>params.has(k)))return null;
  const ignored=[],view={};
  const integer=(key,fallback)=>{
   if(!params.has(key))return fallback;
@@ -94,7 +94,7 @@ function minervaOpening(d,hash){
   if(w!==0)ignored.push('waypoint');
   if(stories.length){
    const group=[d.FirstGroup,d.DefaultGroup].find(n=>n&&d.Groups.some(c=>c.Name===n))||d.Groups[0]?.Name;
-   const intro={Name:'Introduction',Description:d.Header,Group:group,Arrows:d.FirstArrows,
+   const intro={Name:'Introduction',Description:d.Header,Group:group,Arrows:d.FirstArrows,Lensing:d.Lensing,
     Zoom:d.FirstViewport?.Zoom,Pan:d.FirstViewport?.Pan};
    d.Title=d.Title||d.Name||stories[0].Name||d.Images[0].Description||'Minerva story';
    d.Stories=[{Name:'Introduction',Waypoints:[intro]},...d.Stories];
@@ -102,6 +102,12 @@ function minervaOpening(d,hash){
  }else if(stories[s-1]?.Waypoints[w]){
   index=stories.slice(0,s-1).reduce((n,t)=>n+t.Waypoints.length,0)+w;
  }else if(params.has('s')||params.has('w'))ignored.push('story or waypoint');
+ const lens=(d.Stories||[]).flatMap(s=>s.Waypoints||[])[index]?.Lensing;
+ if(lens?.Group&&params.has('r')){
+  const rad=integer('r',0);
+  if(rad>=60&&rad<=600)view.Lensing={...lens,Rad:rad};
+  else ignored.push('lens radius');
+ }
  if(params.has('g')){
   if(d.Groups?.[g]){view.Group=d.Groups[g].Name;view.MosaicLayers=null}
   else ignored.push('channel group');
@@ -292,6 +298,7 @@ function openingSummary(opening,p){
  const w={...p.wps[opening.index],...opening.view};
  return 'Opens at '+(w.Name||'waypoint '+(opening.index+1))+' · '+w.Group+
   (opening.view.Zoom?' · zoom '+opening.view.Zoom:'')+
+  (w.Lensing?.Group&&w.Group!==w.Lensing.Group?' · '+w.Lensing.Group+' lens':'')+
   (opening.ignored.length?'. Ignored link settings — '+opening.ignored.join(', ')+'.':'');
 }
 function wireURL(){
@@ -332,7 +339,7 @@ function wireURL(){
    put('host','Tiles from '+src.base.origin+' · '+tileCount(p).toLocaleString()+' files at full resolution');
    const warnings=[];
    if(src.base.origin!==url.origin)warnings.push('The tiles are served by a different host. Check the address before loading.');
-   if(d.Masks?.length||p.wps.some(w=>w.Lensing||Object.keys(w).some(k=>k.startsWith('Vis'))))warnings.push('Masks, lenses and plots are omitted.');
+   if(d.Masks?.length||p.wps.some(w=>Object.keys(w).some(k=>k.startsWith('Vis'))))warnings.push('Masks and plots are omitted.');
    put('remoteWarnings',warnings.join(' '));
    $('streamStory').onclick=()=>{try{start(d,null,false,src,false,opening)}catch(e){problem(e)}};
    $('offlineStory').onclick=()=>offlinePanel(src,d,false,opening);

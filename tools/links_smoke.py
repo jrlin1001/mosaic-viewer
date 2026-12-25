@@ -130,6 +130,11 @@ def run(pw, tmp):
     assert page.evaluate("""d=>{
       const read=hash=>minervaOpening(structuredClone(d),hash);
       const bad=read('#s=90#w=2#g=80#v=NaN_0_1');
+      const example={Stories:[{Waypoints:[{Lensing:{Group:'H&E',Rad:150}}]}]};
+      const shared=minervaOpening(example,'#s=1#w=0#r=133');
+      const invalid=minervaOpening(example,'#s=1#w=0#r=50000');
+      if(shared.view.Lensing.Rad!==133||example.Stories[0].Waypoints[0].Lensing.Rad!==150||
+         invalid.view.Lensing||!invalid.ignored.includes('lens radius'))return false;
       const shapes=read('#a=0.1_0.2#o=0.2_0.3_0.4_0.5').view;
       const intro=structuredClone(d);
       minervaOpening(intro,'#s=0#w=0');

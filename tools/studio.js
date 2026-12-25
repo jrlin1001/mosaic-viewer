@@ -119,16 +119,20 @@ function mixUI(root){
   const sw=document.createElement('div');sw.className='swatches';
   for(const col of g.colors){const dot=document.createElement('span');dot.style.background=col;sw.append(dot)}
   row.firstChild.append(sw);
-  const uses=steps.filter(s=>s.Group===g.name).length;
+  const uses=steps.filter(s=>s.Group===g.name||s.Lensing?.Group===g.name).length;
   action(row,'pen','Rename '+g.name,()=>{
    modal('Rename group','<label>Group name<input type="text" id="rename"></label><p id="references"></p><button id="applyName" class="primary">Rename group</button>');
    $('rename').value=g.name;put('references',uses+' saved waypoints use this group. Their references will be updated.');
    $('applyName').onclick=()=>{
     const name=$('rename').value.trim();
     if(!name||groups.some((other,j)=>i!==j&&other.name===name))return put('error','Enter a unique name.');
-    for(const wp of steps)if(wp.Group===g.name)wp.Group=name;
+    for(const wp of steps){
+     if(wp.Group===g.name)wp.Group=name;
+     if(wp.Lensing?.Group===g.name)wp.Lensing.Group=name;
+    }
+    for(const value of [lens,previousLens,ex.Lensing])if(value?.Group===g.name)value.Group=name;
     for(const key of ['DefaultGroup','FirstGroup'])if(ex[key]===g.name)ex[key]=name;
-    ex.Groups[i].Name=g.name=name;$('groups').options[i].text=name;changed=true;studio('mixes');
+    ex.Groups[i].Name=g.name=name;$('groups').options[i].text=name;lensUI();changed=true;studio('mixes');
    }
   });
   action(row,'trash',uses?'Used by '+uses+' waypoints':'Delete '+g.name,()=>{
@@ -138,8 +142,8 @@ function mixUI(root){
    // Rebuild option values so they always address the corresponding group.
    Array.from($('groups').options).forEach((o,j)=>o.value=j);
    if(i===group)useGroup(0);else if(i<group){group--;$('groups').value=group}
-   changed=true;studio('mixes');
-  },!!uses||groups.length===1||!!ex.Groups[i].Path);
+   lensUI();changed=true;studio('mixes');
+  },!!uses||lens?.Group===g.name||groups.length===1||!!ex.Groups[i].Path);
  });
 }
 function exportUI(root){

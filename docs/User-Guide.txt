@@ -1,4 +1,4 @@
-MOSAIC 1.7.0  |  Offline multiplex image stories
+MOSAIC 1.8.0  |  Offline multiplex image stories
 ==============================================
 
 START HERE
@@ -36,6 +36,19 @@ EXPLORE
   excluding the controls, scale bar and side panel. Browsers can block PNG
   capture on a linked local file. Use Open to select the extracted folder
   to give the browser access to the images and enable capture.
+
+COMPARE WITH A LENS
+
+* Choose Lens beside Channels or press L. You need at least two groups.
+  Save a second channel mix with + beside Channels if needed. Select the
+  comparison group in the lens panel. Both groups share one registered
+  field, rotation and zoom.
+* In Pan mode, drag the center of the lens to move it, the rim to resize
+  it or the background to pan. Use Opacity to blend. Select the target
+  beside the lens group to recenter it. Press L again to hide it.
+* Use the pencil to update the current view or + beside Story to save a
+  new one. HTML and ZIP exports retain the lens. PNG and video show the
+  circle and its group label. Playback uses the saved lens settings.
 
 ROTATE THE IMAGE
 
@@ -231,7 +244,7 @@ width divided by visible image width in those units. Minor differences in
 framing or arrow styling are possible across viewers and aspect ratios.
 
 Stories are flattened into a single waypoint sequence. Narrative is displayed
-as plain text. This version omits masks, custom plots, lenses, audio, multi-
+as plain text. This version omits masks, custom plots, audio, multi-
 image layouts and arbitrary scripts. Mosaic-specific JSON
 fields store editable brightness, colors, arrow tails, polygons, fit and opening view. Round
 tripping those fields through upstream Minerva software is not guaranteed.
