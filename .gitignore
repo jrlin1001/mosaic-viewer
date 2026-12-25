@@ -23,3 +23,7 @@ exports/
 !/index.html
 
 node_modules/
+
+# Local Mosaic Library catalogs and SQLite journals
+*.sqlite
+*.sqlite-*

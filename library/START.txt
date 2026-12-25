@@ -1,0 +1,16 @@
+MOSAIC LIBRARY 0.1  |  WINDOWS x64
+
+1. Extract the entire ZIP into a permanent folder on your computer.
+2. Double-click "Start Mosaic Library.cmd". Keep the console window open.
+   If needed, paste the printed local address into Chrome or Edge.
+3. Select Load examples to try CRC01 and XT344. Or create a project,
+   select Dataset, and choose Add images to link files on your computer.
+4. Select an image and choose Open in Mosaic. In Mosaic, use Export story
+   to keep edits. To track an exported story, add the saved file to Library.
+5. Close Mosaic tabs and press Ctrl+C in the launcher window to stop.
+
+The catalog stays on this computer at %LOCALAPPDATA%\MosaicLibrary\catalog.sqlite.
+Back up catalog saves the index, notes and previews. Back up source files separately.
+Files stay where you put them. Keep drives mounted while viewing their images.
+Use one local editor at a time. No login or internet connection is required.
+See library/README.md for file limits, backup restoration and troubleshooting.

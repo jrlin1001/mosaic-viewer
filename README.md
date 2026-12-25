@@ -2,6 +2,10 @@
 
 Mosaic is an offline-capable viewer and story editor for multiplex tissue imaging. Explore an image, mix fluorescence channels, annotate regions and distribute a guided tour as one HTML file or a ZIP of image tiles. Recipients can open either format without a server or a Python installation.
 
+## Mosaic Library 0.1 · Optional local catalog
+
+Run `python library/server.py` from a checkout with Python 3.10+ or use **Start Mosaic Library.cmd** on Windows. [Mosaic Library](library/README.md) organizes projects, folders and datasets in a local SQLite catalog. Link existing OME-TIFFs, Mosaic HTML stories, published ZIPs and local exhibits without copying originals. Open a record in Mosaic and use **Export story** to keep viewer edits. No catalog is required to view a standalone story.
+
 ## Interactive tutorials
 
 **[Getting started with Mosaic Viewer](https://jrlin1001.github.io/mosaic-viewer/guide/)** covers the viewer in eight hands-on lessons. Compare fluorescence with H&E, annotate a field, build a tour, try autoplay, export a report and import your own images. The [self-contained guide](guide/index.html) also works offline. Download it and open it in a browser.

@@ -1,0 +1,50 @@
+"""Assemble a Windows x64 folder from the repository and a pinned CPython ZIP."""
+import json
+from hashlib import sha256
+from pathlib import Path
+import sys
+from zipfile import ZipFile, ZIP_DEFLATED
+
+ROOT = Path(__file__).resolve().parent.parent
+RUNTIME = 'ad4961a479dedbeb7c7d113253f8db1b1935586b73c27488712beec4f2c894e6'
+FILES = (
+    'Start Mosaic Library.cmd', 'index.html', 'exhibit.json', 'NOTICE.txt',
+    'tools/mosaic.py', 'tools/minerva.py', 'tutorial/XT344.html', 'examples/XT344.md',
+    'library/catalog.py', 'library/server.py', 'library/picker.py', 'library/bridge.js',
+    'library/index.html', 'library/app.js', 'library/style.css', 'library/crc.jpg',
+    'library/kidney.jpg', 'library/README.md',
+)
+
+
+def build(runtime, dest):
+    if sha256(runtime.read_bytes()).hexdigest() != RUNTIME:
+        raise ValueError('Expected the official CPython 3.14.3 Windows x64 embeddable ZIP.')
+    prefix = 'Mosaic Library/'
+    with ZipFile(runtime) as source, ZipFile(dest, 'x', ZIP_DEFLATED) as out:
+        for f in FILES:
+            if f.endswith('.cmd'):
+                out.writestr(prefix + f, (ROOT/f).read_text().replace('\n', '\r\n'))
+            else:
+                out.write(ROOT / f, prefix + f)
+        out.write(ROOT / 'library' / 'START.txt', prefix + 'START HERE.txt')
+        # Include only the published sample's tile paths, never scan local image folders.
+        data = json.loads((ROOT/'exhibit.json').read_text(encoding='utf8'))
+        image = data['Images'][0]
+        tw, th = image['TileSize']
+        for channel in data['Channels']:
+            for z in range(image['MaxLevel'] + 1):
+                for y in range((image['Height'] + (th << z) - 1) // (th << z)):
+                    for x in range((image['Width'] + (tw << z) - 1) // (tw << z)):
+                        tile = f"images/{channel['Path']}/{z}_{x}_{y}.jpg"
+                        out.write(ROOT / tile, prefix + tile)
+        for name in source.namelist():
+            content = source.read(name)
+            if name == 'python314._pth':
+                content += b'\r\n../library\r\n'
+            out.writestr(prefix+'runtime/'+name, content)
+
+
+if __name__ == '__main__':
+    if len(sys.argv) != 3:
+        raise SystemExit('Usage: python library/bundle.py <embedded-python.zip> <new-output.zip>')
+    build(Path(sys.argv[1]), Path(sys.argv[2]))

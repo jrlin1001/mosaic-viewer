@@ -1,0 +1,212 @@
+"""Offline browser launcher for one workstation. No third-party dependencies."""
+import argparse
+import base64
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import shutil
+import sqlite3
+import sys
+import tempfile
+import webbrowser
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import unquote, urlsplit
+
+from catalog import Catalog, status
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+sys.path.insert(0, str(ROOT / 'tools'))
+from mosaic import collect, encode
+
+STATIC = {'': ('index.html', 'text/html'), 'app.js': ('app.js', 'text/javascript'),
+          'style.css': ('style.css', 'text/css'), 'crc.jpg': ('crc.jpg', 'image/jpeg'),
+          'kidney.jpg': ('kidney.jpg', 'image/jpeg')}
+TYPES = {'.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp'}
+
+
+def browse():
+    if os.name == 'nt':
+        from picker import choose
+        return choose()
+    try:
+        from tkinter import Tk, filedialog
+        win = Tk()
+        win.withdraw()
+        try:
+            return list(filedialog.askopenfilenames(parent=win, title='Link to Mosaic Library'))
+        finally:
+            win.destroy()
+    except Exception as exc:
+        raise ValueError('Native picker unavailable. Paste full paths below.') from exc
+
+
+def viewer(row, server):
+    """Only use our trusted viewer. User stories supply data, never executable HTML."""
+    template = (ROOT / 'index.html').read_text(encoding='utf8')
+    start = template.index('>', template.index('<script id="payload"')) + 1
+    end = template.index('</script>', start)
+    p = Path(row['path'])
+    boot = {}
+    if row['kind'] == 'Exhibit':
+        if p.stat().st_size > 16_000_000:
+            raise ValueError('Exhibit manifest is too large.')
+        d = json.loads(p.read_text(encoding='utf-8-sig'))
+        tiles = collect(d, p.parent)
+        d['MosaicExtensions'] = {k: f.suffix[1:] for k, (_, f) in tiles.items()}
+        server.tiles[row['id']] = {name for name, _ in tiles.values()}
+        boot = {'exhibit': d, 'linked': True}
+    # The export shell is captured during the original script, before the bridge is parsed.
+    template = template[:start] + encode(boot) + template[end:]
+    hook = 'try{\n const opening=minervaOpening(boot.exhibit,location.hash);'
+    if hook not in template:
+        raise ValueError('Use the bundled Mosaic Viewer 2.0.0.')
+    template = template.replace(hook, 'if(boot.exhibit)'+hook)
+    info = dict(kind=row['kind'], name=p.name, size=row['bytes'], stamp=str(row['stamp']))
+    bridge = (HERE / 'bridge.js').read_text(encoding='utf8').replace('/*RECORD*/', encode(info))
+    return template.replace('</body></html>', '<script>'+bridge+'</script></body></html>')
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass  # Do not log session URLs or local paths.
+
+    def headers_for(self, kind, length, code=200, attachment=None):
+        self.send_response(code)
+        self.send_header('Content-Type', kind)
+        self.send_header('Content-Length', str(length))
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('X-Content-Type-Options', 'nosniff')
+        self.send_header('X-Frame-Options', 'DENY')
+        self.send_header('Referrer-Policy', 'no-referrer')
+        self.send_header('Cross-Origin-Resource-Policy', 'same-origin')
+        if attachment:
+            self.send_header('Content-Disposition', f'attachment; filename="{attachment}"')
+        self.end_headers()
+
+    def reply(self, data, kind='application/json', code=200):
+        if kind == 'application/json':
+            data = encode(data)
+        if isinstance(data, str):
+            data = data.encode('utf8')
+            kind += '; charset=utf-8'
+        self.headers_for(kind, len(data), code)
+        self.wfile.write(data)
+
+    def send_path(self, path, kind, attachment=None):
+        with path.open('rb') as f:
+            self.headers_for(kind, os.fstat(f.fileno()).st_size, attachment=attachment)
+            shutil.copyfileobj(f, self.wfile, length=256*1024)
+
+    def dispatch(self):
+        server = self.server
+        cat = server.catalog
+        path = unquote(urlsplit(self.path).path)
+        if self.headers.get('Host') != server.host or not path.startswith(server.prefix):
+            return self.reply('Not found', 'text/plain', 404)
+        route = path[len(server.prefix):]
+        if self.command == 'POST':
+            if (self.headers.get('Origin') != 'http://'+server.host or
+                    self.headers.get_content_type() != 'application/json'):
+                return self.reply('Request blocked', 'text/plain', 403)
+            length = int(self.headers.get('Content-Length', '0'))
+            if not 0 < length <= 512000:
+                raise ValueError('Request too large.')
+            args = json.loads(self.rfile.read(length))
+            if route == 'browse':
+                return self.reply(browse())
+            if route == 'examples':
+                result = []
+                for path, title, thumb in [('exhibit.json', 'CRC01 · Colorectal carcinoma', 'crc.jpg'),
+                                           ('tutorial/XT344.html', 'XT344 · Kidney xenograft', 'kidney.jpg')]:
+                    key, = cat.update('add', dict(paths=[str(ROOT / path)], dataset=args.get('dataset')))
+                    with cat.connection() as db:
+                        db.execute('UPDATE images SET thumb=?,title=? WHERE id=? AND thumb IS NULL',
+                                   ((HERE / thumb).read_bytes(), title, key))
+                    result.append(key)
+                return self.reply(result)
+            if route == 'preview':
+                data = base64.b64decode(args['data'], validate=True)
+                if not data.startswith(b'\xff\xd8') or len(data)>200000:
+                    raise ValueError('Invalid preview.')
+                with cat.connection() as db:
+                    db.execute('UPDATE images SET thumb=?,details=? WHERE id=? AND stamp=?',
+                               (data, args['details'][:2400], args['id'], args['stamp']))
+                return self.reply(True)
+            return self.reply(cat.update(route, args))
+        if route in STATIC:
+            file, kind = STATIC[route]
+            return self.send_path(HERE/file, kind)
+        if route == 'state':
+            return self.reply(cat.state())
+        if route == 'backup':
+            with tempfile.TemporaryDirectory() as folder:
+                dest = Path(folder)/'catalog.sqlite'
+                backup = sqlite3.connect(dest)
+                try:
+                    with cat.connection() as db:
+                        db.backup(backup)
+                finally:
+                    backup.close()
+                return self.send_path(dest, 'application/octet-stream', 'Mosaic-catalog.sqlite')
+        match = re.fullmatch(r'view/([a-z0-9-]+)/(.*)', route)
+        if match:
+            key, item = match.groups()
+            row = cat.image(key)
+            if item == 'thumbnail' and row['thumb']:
+                return self.reply(row['thumb'], 'image/jpeg')
+            if status(row) != 'Available':
+                raise ValueError('Source unavailable or changed. Refresh Library and relink the file.')
+            if not item:
+                return self.reply(viewer(row, server), 'text/html')
+            source = Path(row['path'])
+            if item == 'source' and row['kind'] != 'Exhibit':
+                return self.send_path(source, 'application/octet-stream')
+            if row['kind'] == 'Exhibit' and item in server.tiles.get(key, ()):
+                tile = (source.parent/item).resolve()
+                if tile.is_relative_to(source.parent) and tile.suffix.lower() in TYPES:
+                    return self.send_path(tile, TYPES[tile.suffix.lower()])
+        return self.reply('Not found', 'text/plain', 404)
+
+    def do_GET(self):
+        try:
+            self.dispatch()
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+        except sqlite3.IntegrityError:
+            self.reply('A record with this name or path already exists.', 'text/plain', 409)
+        except (ValueError, OSError, KeyError, TypeError, AttributeError, sqlite3.Error) as exc:
+            self.reply(str(exc), 'text/plain', 400)
+
+    do_POST = do_GET
+
+
+def make_server(database):
+    catalog = Catalog(database)
+    server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+    server.catalog = catalog
+    server.tiles = {}
+    server.host = '127.0.0.1:'+str(server.server_port)
+    server.prefix = '/'+secrets.token_urlsafe(24)+'/'
+    return server
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    base = Path(os.environ['LOCALAPPDATA'])/'MosaicLibrary' if os.name == 'nt' else Path.home()/'.mosaic-library'
+    parser.add_argument('--catalog', type=Path, default=base/'catalog.sqlite')
+    parser.add_argument('--no-browser', action='store_true')
+    args = parser.parse_args()
+    with make_server(args.catalog) as app:
+        url = 'http://'+app.host+app.prefix
+        print('Mosaic Library 0.1   |   Catalog:', args.catalog, flush=True)
+        print('Open in a browser on this computer:', url, flush=True)
+        print('Keep this window open. Press Ctrl+C to stop.', flush=True)
+        if not args.no_browser:
+            webbrowser.open(url)
+        try:
+            app.serve_forever()
+        except KeyboardInterrupt:
+            pass
