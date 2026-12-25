@@ -329,7 +329,7 @@ function roiPanel(){
     choice.onchange=()=>{m.category=choice.value;dot.style.background=categories.get(m.category);resetPreview();changed=true;redraw()};
     action(row,'return','Locate '+label.placeholder,()=>{
      const {x,y,u,v}=areaBounds(m),[w,h]=rotatedBounds((u-x)*height,(v-y)*height);
-     fitMode=false;cx=(x+u)*height/2;cy=(y+v)*height/2;scale=.74*Math.min(W/w,H/h);
+     fitMode=false;cx=(x+u)*height/2;cy=(y+v)*height/2;scale=.74*Math.min(paneWidth()/w,H/h);
      toggleMarks(true);constrain();$('dlg').close();
     });
     action(row,'trash','Remove '+label.placeholder,()=>{

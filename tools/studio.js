@@ -97,7 +97,7 @@ function waypointUI(root){
  }
  steps.forEach((s,i)=>{
   const name=s.Name||'Waypoint '+(i+1);
-  const row=catalogRow(index===i,name,(+savedDegrees(s).toFixed(6))+'° · '+s.Group+' · '+(s.MosaicFit||!s.Zoom?'Fit image':Number(s.Zoom).toFixed(2)+' zoom'),()=>{visit(i);$('dlg').close()});
+  const row=catalogRow(index===i,name,(+savedDegrees(s).toFixed(6))+'° · '+s.Group+(s.MosaicComparison?' / '+s.MosaicComparison.Group:'')+' · '+(s.MosaicFit||!s.Zoom?'Fit image':Number(s.Zoom).toFixed(2)+' zoom'),()=>{visit(i);$('dlg').close()});
   const n=document.createElement('span');n.className='number';n.textContent=pad(i+1);row.prepend(n);
   action(row,'up','Move up '+name,()=>move(i,-1),i===0);
   action(row,'down','Move down '+name,()=>move(i,1),i===steps.length-1);
@@ -115,11 +115,11 @@ function mixUI(root){
  '<div class="catalog" id="catalog"></div><button id="saveMix" class="primary">'+icon('plus')+'Save current mix</button>';
  $('saveMix').onclick=()=>$('newGroup').click();
  groups.forEach((g,i)=>{
-  const row=catalogRow(group===i,g.name,g.ids.map(id=>channels[id].name).join(' · '),()=>{useGroup(i);$('dlg').close()});
+  const row=catalogRow(group===i,g.name,g.ids.map(id=>channels[id].name).join(' · '),()=>{selectGroup(i,false);$('dlg').close()});
   const sw=document.createElement('div');sw.className='swatches';
   for(const col of g.colors){const dot=document.createElement('span');dot.style.background=col;sw.append(dot)}
   row.firstChild.append(sw);
-  const uses=steps.filter(s=>s.Group===g.name||s.Lensing?.Group===g.name).length;
+  const uses=steps.filter(s=>s.Group===g.name||s.Lensing?.Group===g.name||s.MosaicComparison?.Group===g.name).length;
   action(row,'pen','Rename '+g.name,()=>{
    modal('Rename group','<label>Group name<input type="text" id="rename"></label><p id="references"></p><button id="applyName" class="primary">Rename group</button>');
    $('rename').value=g.name;put('references',uses+' saved waypoints use this group. Their references will be updated.');
@@ -128,11 +128,12 @@ function mixUI(root){
     if(!name||groups.some((other,j)=>i!==j&&other.name===name))return put('error','Enter a unique name.');
     for(const wp of steps){
      if(wp.Group===g.name)wp.Group=name;
+     if(wp.MosaicComparison?.Group===g.name)wp.MosaicComparison.Group=name;
      if(wp.Lensing?.Group===g.name)wp.Lensing.Group=name;
     }
-    for(const value of [lens,previousLens,ex.Lensing])if(value?.Group===g.name)value.Group=name;
+    for(const value of [lens,previousLens,ex.Lensing,comparison])if(value?.Group===g.name)value.Group=name;
     for(const key of ['DefaultGroup','FirstGroup'])if(ex[key]===g.name)ex[key]=name;
-    ex.Groups[i].Name=g.name=name;$('groups').options[i].text=name;lensUI();changed=true;studio('mixes');
+    ex.Groups[i].Name=g.name=name;$('groups').options[i].text=name;lensUI();comparisonUI();changed=true;studio('mixes');
    }
   });
   action(row,'trash',uses?'Used by '+uses+' waypoints':'Delete '+g.name,()=>{
@@ -142,8 +143,8 @@ function mixUI(root){
    // Rebuild option values so they always address the corresponding group.
    Array.from($('groups').options).forEach((o,j)=>o.value=j);
    if(i===group)useGroup(0);else if(i<group){group--;$('groups').value=group}
-   lensUI();changed=true;studio('mixes');
-  },!!uses||lens?.Group===g.name||groups.length===1||!!ex.Groups[i].Path);
+   lensUI();comparisonUI();changed=true;studio('mixes');
+  },!!uses||comparison&&(group===i||comparison.Group===g.name)||lens?.Group===g.name||groups.length===1||!!ex.Groups[i].Path);
  });
 }
 function exportUI(root){

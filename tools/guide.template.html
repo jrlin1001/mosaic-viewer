@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#13131e">
-<meta name="description" content="Learn Mosaic Viewer through seven hands-on lessons with a working multiplex image. Explore channels, mark a field, create waypoints and export an offline story.">
+<meta name="description" content="Learn Mosaic Viewer through eight hands-on lessons with a working multiplex image. Explore channels, mark a field, create waypoints and export an offline story.">
 <link rel="canonical" href="https://jrlin1001.github.io/mosaic-viewer/guide/">
 <title>Getting started with Mosaic Viewer</title>
 <style>
@@ -119,6 +119,15 @@ dl{display:block}dd{margin:4px 0 15px}.reference h2{font-size:28px}
 <div class="tools"><button data-group="Tissue overview">Tissue overview</button><button data-group="H&E">H&amp;E</button><button data-tool="lens">Toggle lens</button><button data-tool="newGroup">Save group</button></div>
 <p class="hint">Use + beside Channels to name a mix. Changing groups resets unsaved display adjustments.</p>
 </article>
+<article hidden id="compare" data-label="Compare">
+<h2>Compare IF and H&amp;E</h2>
+<ol><li>Choose <strong>Show IF and H&amp;E</strong>. A shows fluorescence and B shows the registered H&amp;E image.</li>
+<li>Scroll over a gland to zoom. Drag in either pane. The crosshair in the other pane tracks the same tissue position.</li>
+<li>Try a different group above either pane or use the center arrows to swap them. Under Channels, choose <strong>A</strong> or <strong>B</strong> to adjust brightness independently.</li>
+<li>Draw an ROI in one pane and look for it in both. Save the waypoint to keep this comparison in your story.</li></ol>
+<div class="tools"><button data-pair="demo">Show IF and H&amp;E</button><button data-tool="compare">Toggle side by side</button><button data-tool="in">Zoom in</button><button data-tool="fit">Fit image</button></div>
+<p class="hint">Use <kbd>B</kbd> in the viewer to toggle the comparison. Both groups must share one registered image. Choosing Lens switches comparison modes.</p>
+</article>
 <article hidden id="annotate" data-label="Annotate">
 <h2>Draw and share ROIs</h2>
 <ol><li>Choose a category below the drawing tools. Open <strong>ROIs</strong> to add a category or change its color.</li>
@@ -175,6 +184,7 @@ dl{display:block}dd{margin:4px 0 15px}.reference h2{font-size:28px}
 <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Move between waypoints. At the end, the right arrow restarts the tour.</dd>
 <dt><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></dt><dd>Zoom in, zoom out or fit the whole image. Click the percentage button for a 1:1 view in CSS pixels.</dd>
 <dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>Rotate 90° counterclockwise or clockwise.</dd>
+<dt><kbd>B</kbd> <kbd>L</kbd></dt><dd>Compare two groups side by side or switch to the lens.</dd>
 <dt><kbd>C</kbd> <kbd>E</kbd></dt><dd>Draw a circle from the center or an oval between opposite corners.</dd>
 <dt><kbd>V</kbd> <kbd>R</kbd> <kbd>A</kbd> <kbd>P</kbd></dt><dd>Choose pan, rectangle, arrow or freehand polygon ROI. Drawing returns to pan mode after each mark.</dd>
 <dt><kbd>F</kbd></dt><dd>Hide or show the Story and Channels panel. On a phone, scroll below the image to find the panel.</dd>
@@ -211,7 +221,7 @@ dl{display:block}dd{margin:4px 0 15px}.reference h2{font-size:28px}
 </details>
 </section>
 </main>
-<footer class="wrap"><span>Mosaic Viewer 1.9.0 &nbsp; / &nbsp; <a href="https://github.com/jrlin1001/mosaic-viewer/blob/main/docs/Mosaic-Viewer-1.4.1.md">Technical documentation</a></span><a href="#top">Back to top ↑</a></footer>
+<footer class="wrap"><span>Mosaic Viewer 1.10.0 &nbsp; / &nbsp; <a href="https://github.com/jrlin1001/mosaic-viewer/blob/main/docs/Mosaic-Viewer-1.4.1.md">Technical documentation</a></span><a href="#top">Back to top ↑</a></footer>
 <script>
 const demoHTML=__DEMO__;
 const el=id=>document.getElementById(id),frame=el('demo'),pages=Array.from(document.querySelectorAll('article'));
@@ -257,7 +267,16 @@ document.querySelectorAll('.tools button').forEach(button=>button.onclick=()=>{
  if(d.querySelector('dialog[open]')){info.textContent='Close the current viewer dialog before using another control.';frame.scrollIntoView({block:'nearest'});return}
  const t=button.dataset.tool;
  if((button.dataset.group||t==='autoplay'||t==='lens'||t==='next'||t==='restore')&&d.querySelector('aside').hidden)d.getElementById('full').click();
- if(button.dataset.group){
+ if(button.dataset.pair){
+  const get=id=>d.getElementById(id),options=Array.from(get('groups').options);
+  const tissue=options.find(o=>o.text==='Tissue overview');
+  if(!tissue||!options.some(o=>o.text==='H&E')){info.textContent='Use Side by side in Channels to compare groups in your own image.';return}
+  if(!get('pairControls').hidden)get('closeCompare').click();
+  get('groups').value=tissue.value;get('groups').dispatchEvent(new Event('change'));
+  get('compare').click();get('compareGroup').value='H&E';get('compareGroup').dispatchEvent(new Event('change'));
+  get('adjustA').click();get('fit').click();
+  for(let i=0;i<3;i++)get('in').click();
+ }else if(button.dataset.group){
   const g=d.getElementById('groups');
   const choice=Array.from(g.options).find(o=>o.text===button.dataset.group);
   if(!choice){info.textContent='This example group is unavailable in your current project. Choose a group under Channels.';return}

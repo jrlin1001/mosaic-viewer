@@ -1,4 +1,4 @@
-MOSAIC 1.9.0  |  Offline multiplex image stories
+MOSAIC 1.10.0  |  Offline multiplex image stories
 ==============================================
 
 START HERE
@@ -36,6 +36,20 @@ EXPLORE
   excluding the controls, scale bar and side panel. Browsers can block PNG
   capture on a linked local file. Use Open to select the extracted folder
   to give the browser access to the images and enable capture.
+
+COMPARE SIDE BY SIDE
+
+* Press B or choose Side by side in Channels. The viewer uses two groups
+  from the same registered image. Create another group with + if needed.
+* Choose a group above each pane. Use the center arrows to swap groups.
+  Selecting the group shown in the opposite pane also swaps the views.
+* Drag or zoom on either side. Rotation, scale, position and annotations
+  are shared. Hover to locate the matching point across the divider.
+* Use Adjust A or B for independent channel visibility, color and brightness.
+  Save the waypoint to remember both mixes. Export to HTML or ZIP before
+  closing. PNG and recorded video label both panes.
+* Press B again to keep the left view or use Lens for a circular comparison.
+  Switching modes discards unsaved changes to the right mix.
 
 COMPARE WITH A LENS
 

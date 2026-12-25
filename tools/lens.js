@@ -34,9 +34,12 @@ $('lens').onclick=()=>{
  pausePlayback();
  if(lens){previousLens=lens;lens=null}
  else{
-  const choices=groups.filter(g=>g!==groups[group]);
-  const other=choices.find(g=>/^H&E$/i.test(g.name))||choices[0];
-  lens=lensSettings(previousLens)||lensSettings({Group:other.name});
+  const other=otherGroup(comparison?.Group);
+  if(comparison){
+   loadComparison(null);
+   if(fitMode)fit();else constrain();
+   lens=lensSettings({Group:other.name});
+  }else lens=lensSettings(previousLens)||lensSettings({Group:other.name});
  }
  lensUI();redraw();
 };

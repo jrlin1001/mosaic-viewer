@@ -45,9 +45,16 @@ function videoFrame(c){
  box(0,0,1920,1080,'#080910');
  box(1296,0,624,1080,'#181922');
  // Preserve the canvas aspect ratio and physical calibration under resizing.
- const k=Math.min(1296/canvas.width,980/canvas.height);
+ const labelHeight=comparison?44:0;
+ const k=Math.min(1296/canvas.width,(980-labelHeight)/canvas.height);
  const w=canvas.width*k,h=canvas.height*k;
- c.drawImage(canvas,(1296-w)/2,100+(980-h)/2,w,h);
+ const imageX=(1296-w)/2,imageY=100+(980-h+labelHeight)/2;
+ c.drawImage(canvas,imageX,imageY,w,h);
+ if(comparison){
+  box(imageX,imageY-labelHeight,w,labelHeight,'#181922');
+  text('A   '+groups[group].name,imageX+10,imageY-34,22,lavender,true,w/2-18);
+  text('B   '+comparison.Group,658,imageY-34,22,mint,true,w/2-18);
+ }
  text(ex.Title,40,32,32,'#f6f5fe',true,1216);
  box(40,96,1216,2,'#363846');
  const bar=$('scale'),length=parseFloat(bar.firstElementChild.style.width)*w/W;
@@ -61,19 +68,27 @@ function videoFrame(c){
  text('WAYPOINT   '+pad(index+1)+' / '+pad(steps.length),right-215,45,21,muted,true,215);
  box(left,94,col,5,'#404153');box(left,94,col*(index+1)/steps.length,5,lavender);
  const y=block($('storyTitle').textContent,137,43,30,116,true,'#fafaff')+22;
- const ids=[...groups[group].ids,...layers.map((_,i)=>i).filter(i=>!groups[group].ids.includes(i))]
-  .filter(i=>layers[i].on&&layers[i].gain>0);
- const rows=Math.max(1,Math.ceil(Math.min(10,ids.length)/2)),base=1036-rows*46-77;
+ const legend=(g,mix)=>[...g.ids,...mix.map((_,i)=>i).filter(i=>!g.ids.includes(i))]
+  .filter(i=>mix[i].on&&mix[i].gain>0);
+ const ids=legend(groups[group],layers);
+ const other=comparison?legend(groups.find(g=>g.name===comparison.Group),comparison.MosaicLayers):[];
+ const rows=Math.max(1,Math.min(5,comparison?Math.max(ids.length,other.length):Math.ceil(ids.length/2)));
+ const base=1036-rows*46-77;
  block($('desc').textContent,y,29,18,base-y-14,false,'#d4d6e2');
  box(left,base,col,2,'#424453');
- text(groups[group].name,left,base+22,26,lavender,true);
- if(!ids.length)text('Channels off',left,base+76,24,muted);
- ids.slice(0,10).forEach((id,j)=>{
-  const x=left+j%2*272,top=base+76+Math.floor(j/2)*46;
-  if(j===9&&ids.length>10)return text('+'+(ids.length-9)+' more',x,top,24,muted);
-  box(x,top+2,22,22,channels[id].rgb?'#ddd':layers[id].color);
-  text(channels[id].name,x+35,top,24,'#f5f5fa',false,222);
- });
+ function key(title,x,color,list,mix){
+  const limit=comparison?5:10;
+  text(title,x,base+22,26,color,true,comparison?252:col);
+  if(!list.length)text('Channels off',x,base+76,24,muted);
+  list.slice(0,limit).forEach((id,j)=>{
+   const start=x+(comparison?0:j%2*272),top=base+76+(comparison?j:Math.floor(j/2))*46;
+   if(j===limit-1&&list.length>limit)return text('+'+(list.length-j)+' more',start,top,24,muted);
+   box(start,top+2,22,22,channels[id].rgb?'#ddd':mix[id].color);
+   text(channels[id].name,start+35,top,24,'#f5f5fa',false,222);
+  });
+ }
+ key((comparison?'A   ':'')+groups[group].name,left,lavender,ids,layers);
+ if(comparison)key('B   '+comparison.Group,left+272,mint,other,comparison.MosaicLayers);
 }
 
 function videoEncoder(stream){

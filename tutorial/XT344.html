@@ -102,7 +102,19 @@ dialog label{display:block;color:#dcdcea;margin:14px 0;font-size:13px}.option{wi
  #rotationPanel{top:100%;bottom:auto;max-height:42dvh;left:50%;transform:translateX(-50%)}
 }
 @media(max-width:370px){#scale{bottom:54px}}
-#lens{padding:5px 9px;gap:5px;font-size:13px}
+#viewModes{margin:11px 0;gap:8px}
+#viewModes button{flex:1;font-size:13px;gap:6px;padding:7px}
+#groupHome select{margin-top:0}
+#pairControls{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;flex:none;padding:8px 12px;background:#14151d;border-bottom:1px solid var(--line)}
+#pairControls label,#slotB{min-width:0;display:flex;gap:10px;align-items:center}
+#pairControls select{margin:0;min-width:0;flex:1;padding:6px;background:#21222e}
+#pairControls b{font-size:12px;border-radius:5px;padding:4px 8px}
+#slotA b,#adjustA[aria-pressed=true]{color:#d6caff;background:#403758}
+#slotB b,#adjustB[aria-pressed=true]{color:#98efde;background:#143734}
+#mixEditor{margin:12px 0 8px;gap:6px;font-size:13px;color:var(--muted)}
+#mixEditor button{flex:1;font-size:13px;padding:5px}
+#matchPoint{position:absolute;pointer-events:none;width:21px;height:21px;transform:translate(-50%,-50%);filter:drop-shadow(0 1px 2px black);background:linear-gradient(white,white) center/100% 1px no-repeat,linear-gradient(white,white) center/1px 100% no-repeat}
+@media(max-width:580px){#pairControls{padding:5px;gap:3px}#pairControls label,#slotB{gap:3px}#pairControls select{font-size:12px;padding:5px 0}#pairControls b{padding:3px 4px}#pairControls .icon{width:25px}}
 #lens.on{color:#98efde;background:#143734;border-color:#2c7369}
 #lensControls{padding:10px 12px 12px;border:1px solid #355151;border-radius:10px;background:#172427;margin-bottom:10px}
 #lensControls select{margin:0;flex:1;min-width:0;padding:6px}
@@ -239,8 +251,14 @@ dialog label{display:block;color:#dcdcea;margin:14px 0;font-size:13px}.option{wi
 <button id="export" data-i="export" class="primary" title="Export story"><span>Export story</span></button>
 </header>
 <main><div id="field">
+<div id="pairControls" hidden>
+<label id="slotA"><b>A</b></label>
+<button id="swapGroups" class="icon" data-i="swap" title="Swap left and right groups"></button>
+<div class="row"><div class="grow" id="slotB"><b>B</b><select id="compareGroup" aria-label="Right channel group"></select></div><button id="closeCompare" class="icon" data-i="close" title="Close side-by-side view"></button></div>
+</div>
 <div id="stage">
 <canvas id="view" aria-label="Multiplex image. Drag to pan. Scroll to zoom."></canvas>
+<div id="matchPoint" hidden></div>
 <div class="bar" id="tools">
 <button class="icon on" id="pan" data-i="hand" title="Pan (V)"></button>
 <button class="icon" id="box" data-i="box" title="Draw rectangle (R)"></button>
@@ -297,8 +315,10 @@ dialog label{display:block;color:#dcdcea;margin:14px 0;font-size:13px}.option{wi
 </div>
 </section>
 <section>
-<div class="row spread"><h2 class="row" data-i="layers">Channels</h2><div class="row" style="gap:3px"><button id="lens" data-i="lens" aria-controls="lensControls" aria-pressed="false" title="Toggle comparison lens (L)">Lens</button><button class="icon" id="reset" data-i="reset" title="Reset channel group"></button><button class="icon" id="newGroup" data-i="plus" title="Save visible channels as a new group"></button></div></div>
-<select id="groups" aria-label="Channel group"></select>
+<div class="row spread"><h2 class="row" data-i="layers">Channels</h2><div class="row" style="gap:3px"><button class="icon" id="reset" data-i="reset" title="Reset channel group"></button><button class="icon" id="newGroup" data-i="plus" title="Save visible channels as a new group"></button></div></div>
+<div class="row" id="viewModes"><button id="compare" data-i="compare" aria-pressed="false" aria-controls="pairControls" title="Toggle side-by-side view (B)">Side by side</button><button id="lens" data-i="lens" aria-controls="lensControls" aria-pressed="false" title="Toggle comparison lens (L)">Lens</button></div>
+<div id="groupHome"><select id="groups" aria-label="Channel group"></select></div>
+<div class="row" id="mixEditor" hidden>Adjust<button id="adjustA" aria-pressed="true">A · Left</button><button id="adjustB" aria-pressed="false">B · Right</button></div>
 <div id="lensControls" hidden>
 <div class="row"><strong>Lens</strong><select id="lensGroup" aria-label="Lens channel group"></select><button id="centerLens" class="icon" data-i="return" title="Center lens"></button></div>
 <label>Radius<input id="lensRadius" type="range" min="60" max="600" step="1"><output id="radiusValue" for="lensRadius"></output></label>
@@ -562,6 +582,7 @@ const shell='<!doctype html>\n'+document.documentElement.outerHTML;
 const icons={
  circle:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0Z',
  ellipse:'M22 12a10 6 0 1 1-20 0 10 6 0 1 1 20 0Z',
+ compare:'M3 4h18v16H3ZM12 4v16',swap:'M4 8h16l-4-4M20 16H4l4 4',
  lens:'M20 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0ZM12 2v16m6-2 5 6',
  rotate:'M21 4v6h-6M21 10a9 9 0 1 0-1 7',
  video:'M3 5h12v14H3zM15 10l6-4v12l-6-4Z',stop:'M5 5h14v14H5Z',
@@ -692,7 +713,8 @@ function start(d,assets,relative=false,stream=null,replaceApproved=false,opening
  const saved=Number.isInteger(ex.MosaicStart)&&steps[ex.MosaicStart]?ex.MosaicStart:0;
  openAtCurrent=!!opening||Number.isInteger(ex.MosaicStart);
  visit(opening?.index??saved,opening?.view);
- if(steps.some(w=>w.Lensing?.Group&&!groups.some(g=>g.name===w.Lensing.Group)))say('A lens references a missing channel group and was skipped.');
+ if(steps.some(w=>w.MosaicComparison?.Group&&!groups.some(g=>g.name===w.MosaicComparison.Group)))say('A comparison references a missing channel group and was skipped.');
+ else if(steps.some(w=>w.Lensing?.Group&&!groups.some(g=>g.name===w.Lensing.Group)))say('A lens references a missing channel group and was skipped.');
  else if(ex.Masks?.length||steps.some(w=>Object.keys(w).some(k=>k.startsWith('Vis'))))say('Masks and linked plots are omitted. See image information.');
  return true;
 }
@@ -721,7 +743,7 @@ function tile(key){
  function render(src){url=src;img.onload=()=>done(true);img.onerror=()=>done(false);img.src=url}
  render(url);return rec
 }
-const sx=x=>(x-cx)*scale+W/2,sy=y=>(y-cy)*scale+H/2;
+const sx=x=>(x-cx)*scale+paneWidth()/2,sy=y=>(y-cy)*scale+H/2;
 // Keep pixel coordinates and waypoints in the original image. Minerva rotates
 // the viewport clockwise around its center, including at non-right angles.
 // Store degrees in project data and use radians for the canvas transform.
@@ -792,7 +814,7 @@ function rotatedBounds(w,h){
  return [w*c+h*s,w*s+h*c];
 }
 function rotateView(ratio){
- const x=W*ratio/2,y=H*ratio/2;
+ const x=paneWidth()*ratio/2,y=H*ratio/2;
  ctx.translate(x,y);ctx.rotate(angle);ctx.translate(-x,-y);
 }
 function paint(){
@@ -800,14 +822,14 @@ function paint(){
  const ratio=canvas.width/W;
  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#07080c';ctx.fillRect(0,0,canvas.width,canvas.height);
  const z=clamp(Math.floor(Math.log2(1/(scale*ratio))+.36),0,maxLevel),unit=2**z,dx=tw*unit,dy=th*unit;
- const [spanX,spanY]=rotatedBounds(W,H);
+ const pwView=paneWidth(),[spanX,spanY]=rotatedBounds(pwView,H);
  const X=x=>Math.round(sx(x)*ratio),Y=y=>Math.round(sy(y)*ratio);
  // Composite visible tiles before rotating once to avoid seams along tile edges.
  let dest=ctx,left=0,top=0;
  if(angle){
-  left=Math.max(X(0),Math.floor((W-spanX)*ratio/2)-1);
+  left=Math.max(X(0),Math.floor((pwView-spanX)*ratio/2)-1);
   top=Math.max(Y(0),Math.floor((H-spanY)*ratio/2)-1);
-  const pw=Math.max(1,Math.min(X(width),Math.ceil((W+spanX)*ratio/2)+1)-left);
+  const pw=Math.max(1,Math.min(X(width),Math.ceil((pwView+spanX)*ratio/2)+1)-left);
   const ph=Math.max(1,Math.min(Y(height),Math.ceil((H+spanY)*ratio/2)+1)-top);
   if(plane.width!==pw)plane.width=pw;
   if(plane.height!==ph)plane.height=ph;
@@ -840,22 +862,38 @@ function paint(){
   });
   dest.globalCompositeOperation='source-over';dest.globalAlpha=1;
  }
- composite(dest,layers,cx,cy,spanX,spanY);
- if(angle){rotateView(ratio);ctx.drawImage(plane,left,top)}
- if(lens)paintLens(ratio,composite);
+ // Both panes use identical tile boundaries, pixel rounding and rotation.
+ // Reuse the same offscreen rotation buffer and tile cache sequentially.
+ function renderPane(mix,offset){
+  if(comparison){
+   ctx.save();ctx.translate(offset,0);
+   ctx.beginPath();ctx.rect(0,0,pwView*ratio,canvas.height);ctx.clip();
+  }
+  composite(dest,mix,cx,cy,spanX,spanY);
+  if(angle){rotateView(ratio);ctx.drawImage(plane,left,top)}
+  if(lens)paintLens(ratio,composite);
+  ctx.setTransform(ratio,0,0,ratio,offset,0);
+  if(angle)rotateView(1);
+  if(showMarks){for(const m of marks)drawMark(m);if(draft)drawMark(draft)}
+  if(comparison)ctx.restore();
+ }
+ renderPane(layers,0);
+ if(comparison){
+  renderPane(comparison.MosaicLayers,canvas.width/2);
+  ctx.fillStyle='#858496';ctx.fillRect(canvas.width/2-1,0,2,canvas.height);
+ }
  let size=0;
  for(const [k,r] of [...cache].reverse()){
   size+=r.img.naturalWidth*r.img.naturalHeight*4;
   if((size>155e6||cache.size>450)&&r.frame!==drawID)cache.delete(k)
  }
- ctx.setTransform(ratio,0,0,ratio,0,0);
- if(angle)rotateView(1);
- if(showMarks){for(let m of marks)drawMark(m);if(draft)drawMark(draft)}
  scheduleAdvance();
  put('percent',+(scale*100).toFixed(scale<.1?2:0)+'%');
  $('retry').hidden=!missing;
  $('loading').title=missing&&remote?remote.error||'Check the tile host and CORS permissions.':'';
- put('loading',missing?missing+(remote?' unavailable · Check URL or CORS':' missing tiles'):waiting?'Loading…':layers.some(l=>l.on&&l.gain)?'':'Channels off');
+ const off=mix=>!mix.some(l=>l.on&&l.gain);
+ const disabled=comparison?[off(layers)?'A off':'',off(comparison.MosaicLayers)?'B off':''].filter(Boolean).join(' · '):off(layers)?'Channels off':'';
+ put('loading',missing?missing+(remote?' unavailable · Check URL or CORS':' missing tiles'):waiting?'Loading…':disabled);
  const ppm=Number(ex.PixelsPerMicron)>0?Number(ex.PixelsPerMicron):0;
  const target=95/(scale*(ppm||1)),power=10**Math.floor(Math.log10(target)),d=power*(target/power>=5?5:target/power>=2?2:1);
  $('scale').innerHTML=Number(d.toPrecision(3))+(ppm?' µm':' px')+'<div style="width:'+d*scale*(ppm||1)+'px"></div>';
@@ -870,16 +908,16 @@ function drawMark(m){
  if(m.text){ctx.translate(x,y);ctx.rotate(-angle);ctx.font='600 14px Arial';ctx.fillText(m.text,0,-5)}
  ctx.restore()
 }
-function home(){const [w,h]=rotatedBounds(width,height);return Math.min(W/w,H/h)}
+function home(){const [w,h]=rotatedBounds(width,height);return Math.min(paneWidth()/w,H/h)}
 function constrain(){scale=clamp(scale,home()*.55,Math.max(24,home()*6));cx=clamp(cx,0,width);cy=clamp(cy,0,height);redraw()}
 function fit(){fitMode=true;cx=width/2;cy=height/2;scale=home();redraw()}
-function zoom(k,x=W/2,y=H/2){
- const [dx,dy]=unrotate(x-W/2,y-H/2),old=scale;
+function zoom(k,x=paneWidth()/2,y=H/2){
+ const [dx,dy]=unrotate(x-paneWidth()/2,y-H/2),old=scale;
  fitMode=false;scale*=k;constrain();cx+=dx*(1/old-1/scale);cy+=dy*(1/old-1/scale);constrain()
 }
 function resize(){
  const old=W;W=Math.max(1,canvas.clientWidth);H=Math.max(1,canvas.clientHeight);
- const dpr=Math.min(2,devicePixelRatio||1);canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);
+ const dpr=Math.min(2,devicePixelRatio||1);canvas.width=comparison?2*Math.round(W*dpr/2):Math.round(W*dpr);canvas.height=Math.round(H*dpr);
  if(im){if(fitMode)fit();else{scale*=W/old;constrain()}}
 }
 function defaultLayers(g){
@@ -887,15 +925,17 @@ function defaultLayers(g){
   const j=g.ids.indexOf(i);return {on:j!==-1,gain:clamp(Number(g.gains?.[j]??100)||0,0,200),color:g.colors[j]||hex(ex.Groups.flatMap(s=>(s.Channels||[]).map((n,k)=>[n,s.Colors?.[k]])).find(pair=>pair[0]===c.name)?.[1],i)}
  })
 }
+function assignGroup(n,custom){
+ group=n;$('groups').value=n;layers=mixFor(groups[n],custom);
+}
 function useGroup(n,custom){
- group=n;$('groups').value=n;layers=defaultLayers(groups[n]);
+ assignGroup(n,custom);
  if(lens?.Group===groups[n].name)lens=null;
- lensUI();
- if(custom)layers=custom.map((l,i)=>({on:!!l?.on,gain:clamp(+l?.gain||0,0,200),color:hex(l?.color,i)}));
- $('others').open=layers.some((l,i)=>l.on&&!groups[n].ids.includes(i));channelUI();redraw()
+ lensUI();comparisonUI();channelUI();redraw()
 }
 $('newGroup').onclick=()=>{
- const ids=layers.map((l,i)=>l.on?i:-1).filter(i=>i>=0);
+ const mix=editingB?comparison.MosaicLayers:layers;
+ const ids=mix.map((l,i)=>l.on?i:-1).filter(i=>i>=0);
  if(!ids.length)return say('Show at least one channel to create a group.');
  if(!ex.Channels?.length||ids.some(i=>!ex.Channels.some(c=>c.Name===channels[i].name)))return say('Rendered legacy groups can be saved as waypoints.');
  modal('Save channel group','<label>Group name<input type="text" id="groupName"></label><p id="selected"></p><button class="primary" id="saveGroup">Save group</button>');
@@ -903,18 +943,21 @@ $('newGroup').onclick=()=>{
  $('saveGroup').onclick=()=>{
   const name=$('groupName').value.trim();
   if(!name||groups.some(g=>g.name===name))return put('error','Enter a unique group name.');
-  const colors=ids.map(i=>layers[i].color),gains=ids.map(i=>layers[i].gain);
+  const colors=ids.map(i=>mix[i].color),gains=ids.map(i=>mix[i].gain);
   ex.Groups.push({Name:name,Channels:ids.map(i=>channels[i].name),Colors:colors.map(c=>c.slice(1)),MosaicGains:gains});
   groups.push({name,ids,colors,gains});$('groups').add(new Option(name,groups.length-1));
-  useGroup(groups.length-1);changed=true;$('dlg').close();say('Group added. Export the story to keep it.')
+  selectGroup(groups.length-1,editingB);changed=true;$('dlg').close();say('Group added. Export the story to keep it.')
  }
 };
 function channelUI(){
- const ids=groups[group].ids,main=$('layers'),extra=$('extra');main.replaceChildren();extra.replaceChildren();
+ const mix=editingB?comparison.MosaicLayers:layers;
+ const ids=(editingB?groups.find(g=>g.name===comparison.Group):groups[group]).ids;
+ $('others').open=mix.some((l,i)=>l.on&&!ids.includes(i));
+ const main=$('layers'),extra=$('extra');main.replaceChildren();extra.replaceChildren();
  const rest=channels.map((_,i)=>i).filter(i=>!ids.includes(i));
  $('others').hidden=!rest.length;$('others').querySelector('summary').textContent='More channels ('+rest.length+')';
  for(let i of [...ids,...rest]){
-  const c=channels[i],l=layers[i],row=document.createElement('div');
+  const c=channels[i],l=mix[i],row=document.createElement('div');
   row.innerHTML=(c.rgb?'<span class="rgb" title="Rendered RGB"></span>':'<input type="color">')+'<span class="clip"></span><input type="range" min="0" max="200" step="1"><output></output><button class="icon"></button>';
   const [color,name,gain,out,eye]=row.children;name.textContent=c.name;name.title=c.name;gain.value=l.gain;gain.setAttribute('aria-label',c.name+' brightness');
   if(!c.rgb){color.value=l.color;color.title=c.name+' color';color.oninput=()=>{l.color=color.value;l.on=true;sync()}}
@@ -1000,10 +1043,12 @@ function storyUI(){
 let openAtCurrent=false;
 function visit(i,overrides,automatic=false){
  if(!automatic)pausePlayback();
- index=i;const w=overrides?{...steps[i],...overrides}:steps[i];useGroup(groups.findIndex(g=>g.name===w.Group),w.MosaicLayers);
- loadLens(w.Lensing);toggleRotation(false);setRotation(savedDegrees(w));
+ index=i;const w=overrides?{...steps[i],...overrides}:steps[i];
+ assignGroup(groups.findIndex(g=>g.name===w.Group),w.MosaicLayers);
+ loadComparison(w.MosaicComparison);
+ loadLens(comparison?null:w.Lensing);toggleRotation(false);setRotation(savedDegrees(w));
  if(w.MosaicFit||!w.Pan||!(+w.Zoom>0))fit();
- else{fitMode=false;cx=w.Pan[0]*height;cy=w.Pan[1]*height;scale=W*w.Zoom/height;constrain()}
+ else{fitMode=false;cx=w.Pan[0]*height;cy=w.Pan[1]*height;scale=paneWidth()*w.Zoom/height;constrain()}
  marks=areaMarks(w);
  for(let a of w.Arrows||[]){
   const [u,v]=a.Point,b=(+a.Angle||0)*Math.PI/180-angle,len=66/scale/height;
@@ -1018,8 +1063,8 @@ function visit(i,overrides,automatic=false){
  setTool('pan');toggleMarks(true);storyUI();redraw()
 }
 function capture(){
- return {Lensing:lens?clone(lens):undefined,MosaicRotation:viewDegrees===signedDegrees(ex.Rotation)?undefined:viewDegrees,
- Group:groups[group].name,Zoom:scale*height/W,Pan:[cx/height,cy/height],MosaicFit:fitMode,MosaicLayers:clone(layers),
+ return {MosaicComparison:comparison?clone(comparison):undefined,Lensing:lens?clone(lens):undefined,MosaicRotation:viewDegrees===signedDegrees(ex.Rotation)?undefined:viewDegrees,
+ Group:groups[group].name,Zoom:scale*height/paneWidth(),Pan:[cx/height,cy/height],MosaicFit:fitMode,MosaicLayers:clone(layers),
  ...areaFields(),
  MosaicMarkOrder:marks.map(m=>m.type),
  Arrows:marks.filter(m=>m.type==='arrow').map(m=>({Point:[m.u,m.v],Angle:(Math.atan2(m.v-m.y,m.u-m.x)+angle)*180/Math.PI,Text:m.text||'',HideArrow:!!m.hide,MosaicTail:[m.x,m.y]}))}
@@ -1047,9 +1092,10 @@ $('marks').onclick=()=>toggleMarks(!showMarks);
 $('fit').onclick=fit;$('in').onclick=()=>zoom(1.4);$('out').onclick=()=>zoom(1/1.4);$('percent').onclick=()=>zoom(1/scale);
 $('full').onclick=()=>{const a=document.querySelector('aside');a.hidden=!a.hidden;$('full').classList.toggle('on',a.hidden)};
 $('restore').onclick=()=>visit(index);$('prev').onclick=()=>visit(Math.max(0,index-1));$('next').onclick=()=>visit((index+1)%steps.length);
-$('groups').onchange=e=>useGroup(+e.target.value);$('reset').onclick=()=>useGroup(group);
+$('groups').onchange=e=>{pausePlayback();selectGroup(+e.target.value,false);e.target.blur()};
+$('reset').onclick=()=>selectGroup(editingB?groups.findIndex(g=>g.name===comparison.Group):group,editingB);
 function point(e){
- const [x,y]=unrotate(e.offsetX-W/2,e.offsetY-H/2);
+ const [x,y]=unrotate(localX(e.offsetX)-paneWidth()/2,e.offsetY-H/2);
  return [cx+x/scale,cy+y/scale];
 }
 // Store coordinates in the same unrotated, image-height units as waypoint overlays.
@@ -1071,15 +1117,15 @@ function finishROI(e){
  }
  return points.length>=3&&Math.abs(twiceArea)*px*px>=24
 }
-canvas.onwheel=e=>{pausePlayback();e.preventDefault();if(!drag)zoom(Math.exp(-clamp(e.deltaY*(e.deltaMode?16:1),-220,220)*.002),e.offsetX,e.offsetY)};
-canvas.ondblclick=e=>{if(tool==='pan'&&!lensHit(e))zoom(2,e.offsetX,e.offsetY)};
+canvas.onwheel=e=>{pausePlayback();e.preventDefault();if(!drag)zoom(Math.exp(-clamp(e.deltaY*(e.deltaMode?16:1),-220,220)*.002),localX(e.offsetX),e.offsetY)};
+canvas.ondblclick=e=>{if(tool==='pan'&&!lensHit(e))zoom(2,localX(e.offsetX),e.offsetY)};
 canvas.onpointerdown=e=>{
  if(e.button||drag)return;
  const [x,y]=point(e);
  if(!['pan','arrow'].includes(tool)&&(x<0||x>width||y<0||y>height)){say('Start the ROI inside the image.');return}
  pausePlayback();canvas.setPointerCapture(e.pointerId);
  if(beginLensDrag(e))return;
- drag={id:e.pointerId,x:e.offsetX,y:e.offsetY,cx,cy,a:x/height,b:y/height};
+ drag={id:e.pointerId,pane:paneOffset(e.offsetX),x:e.offsetX,y:e.offsetY,cx,cy,a:x/height,b:y/height};
  if(tool==='pan')canvas.style.cursor='grabbing';
  else if(tool==='polygon'){toggleMarks(true);draft={type:tool,category:activeCategory,points:[[x/height,y/height]]}}
  else draft={type:tool==='circle'?'ellipse':tool,category:activeCategory,x:x/height,y:y/height,u:x/height,v:y/height}
@@ -1119,11 +1165,11 @@ document.onkeydown=e=>{
   e.preventDefault();if(!e.repeat)playButton.click();return
  }
  if(e.key==='Escape')pausePlayback();
- const key={'[':'turnLeft',']':'turnRight',ArrowRight:'next',ArrowLeft:'prev','+':'in','=':'in','-':'out','0':'fit',f:'full',l:'lens',v:'pan',r:'box',c:'circle',e:'ellipse',a:'arrow',p:'polygon',Escape:'pan'}[e.key];
+ const key={'[':'turnLeft',']':'turnRight',ArrowRight:'next',ArrowLeft:'prev','+':'in','=':'in','-':'out','0':'fit',f:'full',l:'lens',b:'compare',v:'pan',r:'box',c:'circle',e:'ellipse',a:'arrow',p:'polygon',Escape:'pan'}[e.key];
  if(key){e.preventDefault();$(key).click()}
 };
 function edit(add){
- modal(add?'Add waypoint':'Edit waypoint','<label>Title<input type="text" id="name"></label><label>Narrative<textarea id="note" rows="4"></textarea></label>'+(add?'<p>Capture this field, rotation, channel mix, lens and annotations after the current waypoint.</p>':'<label><input type="checkbox" id="update" checked> Replace saved view, rotation, channels, lens and annotations</label>')+'<div class="row"><button id="del" class="danger" hidden>Delete</button><div class="grow"></div><button id="save" class="primary">Save waypoint</button></div>');
+ modal(add?'Add waypoint':'Edit waypoint','<label>Title<input type="text" id="name"></label><label>Narrative<textarea id="note" rows="4"></textarea></label>'+(add?'<p>Capture this field, rotation, channel mix, comparison and annotations after the current waypoint.</p>':'<label><input type="checkbox" id="update" checked> Replace saved view, rotation, channels, comparison and annotations</label>')+'<div class="row"><button id="del" class="danger" hidden>Delete</button><div class="grow"></div><button id="save" class="primary">Save waypoint</button></div>');
  const old=steps[index];$('name').value=add?'':old.Name||'';$('note').value=add?'':old.Description||'';$('name').focus();
  $('del').hidden=add||steps.length<2;
  $('del').onclick=()=>{if(!confirm('Delete this waypoint?'))return;steps.splice(index,1);changed=true;$('dlg').close();visit(Math.min(index,steps.length-1))};
@@ -1136,7 +1182,7 @@ function edit(add){
 }
 $('add').onclick=()=>edit(true);$('edit').onclick=()=>edit(false);
 $('help').onclick=()=>{
- modal('About this image','<div id="helptext"><p id="about"></p><p class="muted" id="credit"></p><h3>Explore</h3><p>Drag to pan, scroll to zoom, or press 0 to fit. Use ← and → for waypoints. Autoplay shows each loaded view for 1–600 seconds. Select Loop to repeat. Press Escape to pause. Choose Record video to save the tour as MP4 or WebM. Clear Play all saved waypoints once to record a manual walkthrough. Change a channel color by clicking its swatch. The slider changes brightness.</p><h3>Author</h3><p>Press L or choose Lens beside Channels to compare a second group in the same field. In Pan mode drag inside the lens to move it or drag its rim to resize. Save the lens with the waypoint. Use Rotate beside Fit to set an angle. Press [ or ] for quarter turns. Save to waypoint updates just its angle. Apply to all replaces all waypoint angles. Choose a category before drawing an area. Drag a circle from its center (C), an oval from opposite corners (E), a box (R) or an arrow (A). Open ROIs to manage categories and import or export CSV, GeoJSON or QuPath GeoJSON. For a freehand region of interest, press P and drag around the boundary. Release to close the polygon or press Esc to cancel. Undo removes the last mark. Save before changing waypoints. Use Studio to organize waypoints, rename groups and edit project settings. Choose From URL for a public Minerva story. Use the pencil to update a waypoint or + to add one. The + beside Channels saves a new group from visible channels. Export before closing. Changes are held in memory.</p><p class="muted">Mosaic 1.9.0 • Independent viewer for display images. Single-image stories only. Masks, linked plots, audio and rich formatting are omitted. Brightness is for visualization only.</p></div>');
+ modal('About this image','<div id="helptext"><p id="about"></p><p class="muted" id="credit"></p><h3>Explore</h3><p>Drag to pan, scroll to zoom, or press 0 to fit. Use ← and → for waypoints. Autoplay shows each loaded view for 1–600 seconds. Select Loop to repeat. Press Escape to pause. Choose Record video to save the tour as MP4 or WebM. Clear Play all saved waypoints once to record a manual walkthrough. Change a channel color by clicking its swatch. The slider changes brightness.</p><h3>Author</h3><p>Press B or choose Side by side to compare two groups. Pan or zoom in either pane. Adjust A or B independently and use the central arrows to swap views. Press L or choose Lens beside Channels to compare a second group in the same field. In Pan mode drag inside the lens to move it or drag its rim to resize. Save the lens with the waypoint. Use Rotate beside Fit to set an angle. Press [ or ] for quarter turns. Save to waypoint updates just its angle. Apply to all replaces all waypoint angles. Choose a category before drawing an area. Drag a circle from its center (C), an oval from opposite corners (E), a box (R) or an arrow (A). Open ROIs to manage categories and import or export CSV, GeoJSON or QuPath GeoJSON. For a freehand region of interest, press P and drag around the boundary. Release to close the polygon or press Esc to cancel. Undo removes the last mark. Save before changing waypoints. Use Studio to organize waypoints, rename groups and edit project settings. Choose From URL for a public Minerva story. Use the pencil to update a waypoint or + to add one. The + beside Channels saves a new group from visible channels. Export before closing. Changes are held in memory.</p><p class="muted">Mosaic 1.10.0 • Independent viewer for display images. Single-image stories only. Masks, linked plots, audio and rich formatting are omitted. Brightness is for visualization only.</p></div>');
  put('about',plain(ex.Header)||im.Description||ex.Title);put('credit',ex.Credit||'')
 };
 function option(id,k,title,sub){return '<button class="option" id="'+id+'">'+icon(k)+'<span>'+title+'<small>'+sub+'</small></span></button>'}
@@ -1538,7 +1584,7 @@ function saveFile(blob,name){const a=document.createElement('a');a.href=URL.crea
 $('snap').onclick=()=>{
  try{
   if(waiting||missing||dirty)return say('Wait for all visible tiles before saving.');
-  canvas.toBlob(b=>b?saveFile(b,stem()+'.png'):say('Could not capture image.'),'image/png')
+  pairedImage().toBlob(b=>b?saveFile(b,stem()+'.png'):say('Could not capture image.'),'image/png')
  }catch(e){say('Reopen the extracted folder via Open to enable PNG capture.')}
 };
 const dataURL=file=>new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.readAsDataURL(file)});
@@ -2191,7 +2237,7 @@ function waypointUI(root){
  }
  steps.forEach((s,i)=>{
   const name=s.Name||'Waypoint '+(i+1);
-  const row=catalogRow(index===i,name,(+savedDegrees(s).toFixed(6))+'° · '+s.Group+' · '+(s.MosaicFit||!s.Zoom?'Fit image':Number(s.Zoom).toFixed(2)+' zoom'),()=>{visit(i);$('dlg').close()});
+  const row=catalogRow(index===i,name,(+savedDegrees(s).toFixed(6))+'° · '+s.Group+(s.MosaicComparison?' / '+s.MosaicComparison.Group:'')+' · '+(s.MosaicFit||!s.Zoom?'Fit image':Number(s.Zoom).toFixed(2)+' zoom'),()=>{visit(i);$('dlg').close()});
   const n=document.createElement('span');n.className='number';n.textContent=pad(i+1);row.prepend(n);
   action(row,'up','Move up '+name,()=>move(i,-1),i===0);
   action(row,'down','Move down '+name,()=>move(i,1),i===steps.length-1);
@@ -2209,11 +2255,11 @@ function mixUI(root){
  '<div class="catalog" id="catalog"></div><button id="saveMix" class="primary">'+icon('plus')+'Save current mix</button>';
  $('saveMix').onclick=()=>$('newGroup').click();
  groups.forEach((g,i)=>{
-  const row=catalogRow(group===i,g.name,g.ids.map(id=>channels[id].name).join(' · '),()=>{useGroup(i);$('dlg').close()});
+  const row=catalogRow(group===i,g.name,g.ids.map(id=>channels[id].name).join(' · '),()=>{selectGroup(i,false);$('dlg').close()});
   const sw=document.createElement('div');sw.className='swatches';
   for(const col of g.colors){const dot=document.createElement('span');dot.style.background=col;sw.append(dot)}
   row.firstChild.append(sw);
-  const uses=steps.filter(s=>s.Group===g.name||s.Lensing?.Group===g.name).length;
+  const uses=steps.filter(s=>s.Group===g.name||s.Lensing?.Group===g.name||s.MosaicComparison?.Group===g.name).length;
   action(row,'pen','Rename '+g.name,()=>{
    modal('Rename group','<label>Group name<input type="text" id="rename"></label><p id="references"></p><button id="applyName" class="primary">Rename group</button>');
    $('rename').value=g.name;put('references',uses+' saved waypoints use this group. Their references will be updated.');
@@ -2222,11 +2268,12 @@ function mixUI(root){
     if(!name||groups.some((other,j)=>i!==j&&other.name===name))return put('error','Enter a unique name.');
     for(const wp of steps){
      if(wp.Group===g.name)wp.Group=name;
+     if(wp.MosaicComparison?.Group===g.name)wp.MosaicComparison.Group=name;
      if(wp.Lensing?.Group===g.name)wp.Lensing.Group=name;
     }
-    for(const value of [lens,previousLens,ex.Lensing])if(value?.Group===g.name)value.Group=name;
+    for(const value of [lens,previousLens,ex.Lensing,comparison])if(value?.Group===g.name)value.Group=name;
     for(const key of ['DefaultGroup','FirstGroup'])if(ex[key]===g.name)ex[key]=name;
-    ex.Groups[i].Name=g.name=name;$('groups').options[i].text=name;lensUI();changed=true;studio('mixes');
+    ex.Groups[i].Name=g.name=name;$('groups').options[i].text=name;lensUI();comparisonUI();changed=true;studio('mixes');
    }
   });
   action(row,'trash',uses?'Used by '+uses+' waypoints':'Delete '+g.name,()=>{
@@ -2236,8 +2283,8 @@ function mixUI(root){
    // Rebuild option values so they always address the corresponding group.
    Array.from($('groups').options).forEach((o,j)=>o.value=j);
    if(i===group)useGroup(0);else if(i<group){group--;$('groups').value=group}
-   lensUI();changed=true;studio('mixes');
-  },!!uses||lens?.Group===g.name||groups.length===1||!!ex.Groups[i].Path);
+   lensUI();comparisonUI();changed=true;studio('mixes');
+  },!!uses||comparison&&(group===i||comparison.Group===g.name)||lens?.Group===g.name||groups.length===1||!!ex.Groups[i].Path);
  });
 }
 function exportUI(root){
@@ -2304,9 +2351,12 @@ $('lens').onclick=()=>{
  pausePlayback();
  if(lens){previousLens=lens;lens=null}
  else{
-  const choices=groups.filter(g=>g!==groups[group]);
-  const other=choices.find(g=>/^H&E$/i.test(g.name))||choices[0];
-  lens=lensSettings(previousLens)||lensSettings({Group:other.name});
+  const other=otherGroup(comparison?.Group);
+  if(comparison){
+   loadComparison(null);
+   if(fitMode)fit();else constrain();
+   lens=lensSettings({Group:other.name});
+  }else lens=lensSettings(previousLens)||lensSettings({Group:other.name});
  }
  lensUI();redraw();
 };
@@ -2378,6 +2428,121 @@ function paintLens(ratio,composite){
  ctx.fillStyle='#10111bea';ctx.fillRect(tx,ty,w,23);
  ctx.fillStyle='#98efde';ctx.fillText(label,tx+10,ty+12,Math.max(1,w-20));
  ctx.restore();
+}
+
+// A second mix on the same, already registered tile grid. Camera and marks are shared.
+let comparison=null,editingB=false;
+const paneWidth=()=>comparison?W/2:W;
+function paneOffset(x){
+ return comparison&&x>=W/2?W/2:0;
+}
+function localX(x){
+ // Keep an in-progress stroke in its starting pane even if it crosses the seam.
+ const offset=drag?.pane??paneOffset(x);
+ return comparison?clamp(x-offset,0,W/2):x;
+}
+function mixFor(g,saved){
+ if(!Array.isArray(saved)||saved.length!==channels.length)return defaultLayers(g);
+ return saved.map((l,i)=>({on:!!l?.on,gain:clamp(+l?.gain||0,0,200),color:hex(l?.color,i)}));
+}
+function secondary(g,saved){
+ return {Group:g.name,MosaicLayers:mixFor(g,saved)};
+}
+function otherGroup(preferred){
+ const choices=groups.filter(g=>g!==groups[group]);
+ return choices.find(g=>g.name===preferred)||choices.find(g=>/\bH\s*(&|and)\s*E\b/i.test(g.name))||choices[0];
+}
+function editPane(right){
+ editingB=!!comparison&&right;
+ $('adjustA').setAttribute('aria-pressed',!editingB);
+ $('adjustB').setAttribute('aria-pressed',editingB);
+ channelUI();
+}
+function comparisonUI(){
+ const on=!!comparison;
+ $('compare').disabled=groups.length<2;
+ $('compare').title=groups.length<2?'Save a second group to compare channels.':'Toggle side-by-side view (B)';
+ $('compare').setAttribute('aria-pressed',on);
+ $('compare').classList.toggle('on',on);
+ $('pairControls').hidden=$('mixEditor').hidden=!on;
+ $('matchPoint').hidden=true;
+ const container=$(on?'slotA':'groupHome');
+ if($('groups').parentNode!==container)container.append($('groups'));
+ $('groups').setAttribute('aria-label',on?'Left channel group':'Channel group');
+ if(on){
+  $('compareGroup').replaceChildren(...groups.map(g=>new Option(g.name,g.name)));
+  $('compareGroup').value=comparison.Group;
+ }
+}
+function loadComparison(saved){
+ const g=groups.find(g=>g.name===saved?.Group);
+ comparison=g&&g!==groups[group]?secondary(g,saved.MosaicLayers):null;
+ comparisonUI();
+ editPane(false);
+}
+function toggleComparison(){
+ if(drag||groups.length<2)return;
+ pausePlayback();
+ if(comparison)loadComparison(null);
+ else{
+  const other=otherGroup(lens?.Group);
+  if(lens){previousLens=lens;lens=null;lensUI()}
+  loadComparison({Group:other.name});
+ }
+ if(fitMode)fit();else constrain();
+}
+function swapSides(){
+ if(!comparison||drag)return;
+ pausePlayback();
+ const other=comparison;
+ comparison=secondary(groups[group],layers);
+ useGroup(groups.findIndex(g=>g.name===other.Group),other.MosaicLayers);
+}
+function selectGroup(i,right){
+ if(!comparison)return useGroup(i);
+ if(right){
+  if(i===group)return swapSides();
+  comparison=secondary(groups[i]);
+  comparisonUI();editPane(true);
+ }else{
+  if(groups[i].name===comparison.Group)return swapSides();
+  assignGroup(i);comparisonUI();editPane(false);
+ }
+}
+$('compare').onclick=$('closeCompare').onclick=toggleComparison;
+$('swapGroups').onclick=swapSides;
+$('adjustA').onclick=()=>{pausePlayback();editPane(false)};
+$('adjustB').onclick=()=>{pausePlayback();editPane(true)};
+$('compareGroup').onchange=e=>{
+ pausePlayback();selectGroup(groups.findIndex(g=>g.name===e.target.value),true);e.target.blur();
+};
+
+// A separate DOM crosshair does not alter exported pixels or force a tile redraw.
+canvas.addEventListener('pointermove',e=>{
+ if(!comparison)return;
+ const target=$('matchPoint'),[x,y]=point(e);
+ target.hidden=!!drag||x<0||x>width||y<0||y>height;
+ if(!target.hidden){
+  target.style.left=(e.offsetX+(e.offsetX<W/2?W/2:-W/2))+'px';
+  target.style.top=e.offsetY+'px';
+ }
+});
+for(const event of ['pointerleave','pointerdown','pointercancel'])
+ canvas.addEventListener(event,()=>{$('matchPoint').hidden=true});
+
+// Add group labels outside the tissue on exported PNGs.
+function pairedImage(){
+ if(!comparison)return canvas;
+ const out=document.createElement('canvas'),dpr=canvas.width/W;
+ const bar=Math.ceil(34*dpr);
+ out.width=canvas.width;out.height=canvas.height+bar;
+ const c=out.getContext('2d');
+ c.fillStyle='#181920';c.fillRect(0,0,out.width,bar);
+ c.drawImage(canvas,0,bar);
+ c.font='600 '+14*dpr+'px Arial';c.textBaseline='middle';
+ c.fillStyle='#d0c2ff';c.fillText('A   '+groups[group].name,12*dpr,bar/2,out.width/2-20*dpr);
+ c.fillStyle='#98efde';c.fillText('B   '+comparison.Group,out.width/2+12*dpr,bar/2,out.width/2-20*dpr);
+ return out;
 }
 
 // Area marks use unrotated, image-height units internally, like Minerva overlays.
@@ -2711,7 +2876,7 @@ function roiPanel(){
     choice.onchange=()=>{m.category=choice.value;dot.style.background=categories.get(m.category);resetPreview();changed=true;redraw()};
     action(row,'return','Locate '+label.placeholder,()=>{
      const {x,y,u,v}=areaBounds(m),[w,h]=rotatedBounds((u-x)*height,(v-y)*height);
-     fitMode=false;cx=(x+u)*height/2;cy=(y+v)*height/2;scale=.74*Math.min(W/w,H/h);
+     fitMode=false;cx=(x+u)*height/2;cy=(y+v)*height/2;scale=.74*Math.min(paneWidth()/w,H/h);
      toggleMarks(true);constrain();$('dlg').close();
     });
     action(row,'trash','Remove '+label.placeholder,()=>{
@@ -2809,9 +2974,16 @@ function videoFrame(c){
  box(0,0,1920,1080,'#080910');
  box(1296,0,624,1080,'#181922');
  // Preserve the canvas aspect ratio and physical calibration under resizing.
- const k=Math.min(1296/canvas.width,980/canvas.height);
+ const labelHeight=comparison?44:0;
+ const k=Math.min(1296/canvas.width,(980-labelHeight)/canvas.height);
  const w=canvas.width*k,h=canvas.height*k;
- c.drawImage(canvas,(1296-w)/2,100+(980-h)/2,w,h);
+ const imageX=(1296-w)/2,imageY=100+(980-h+labelHeight)/2;
+ c.drawImage(canvas,imageX,imageY,w,h);
+ if(comparison){
+  box(imageX,imageY-labelHeight,w,labelHeight,'#181922');
+  text('A   '+groups[group].name,imageX+10,imageY-34,22,lavender,true,w/2-18);
+  text('B   '+comparison.Group,658,imageY-34,22,mint,true,w/2-18);
+ }
  text(ex.Title,40,32,32,'#f6f5fe',true,1216);
  box(40,96,1216,2,'#363846');
  const bar=$('scale'),length=parseFloat(bar.firstElementChild.style.width)*w/W;
@@ -2825,19 +2997,27 @@ function videoFrame(c){
  text('WAYPOINT   '+pad(index+1)+' / '+pad(steps.length),right-215,45,21,muted,true,215);
  box(left,94,col,5,'#404153');box(left,94,col*(index+1)/steps.length,5,lavender);
  const y=block($('storyTitle').textContent,137,43,30,116,true,'#fafaff')+22;
- const ids=[...groups[group].ids,...layers.map((_,i)=>i).filter(i=>!groups[group].ids.includes(i))]
-  .filter(i=>layers[i].on&&layers[i].gain>0);
- const rows=Math.max(1,Math.ceil(Math.min(10,ids.length)/2)),base=1036-rows*46-77;
+ const legend=(g,mix)=>[...g.ids,...mix.map((_,i)=>i).filter(i=>!g.ids.includes(i))]
+  .filter(i=>mix[i].on&&mix[i].gain>0);
+ const ids=legend(groups[group],layers);
+ const other=comparison?legend(groups.find(g=>g.name===comparison.Group),comparison.MosaicLayers):[];
+ const rows=Math.max(1,Math.min(5,comparison?Math.max(ids.length,other.length):Math.ceil(ids.length/2)));
+ const base=1036-rows*46-77;
  block($('desc').textContent,y,29,18,base-y-14,false,'#d4d6e2');
  box(left,base,col,2,'#424453');
- text(groups[group].name,left,base+22,26,lavender,true);
- if(!ids.length)text('Channels off',left,base+76,24,muted);
- ids.slice(0,10).forEach((id,j)=>{
-  const x=left+j%2*272,top=base+76+Math.floor(j/2)*46;
-  if(j===9&&ids.length>10)return text('+'+(ids.length-9)+' more',x,top,24,muted);
-  box(x,top+2,22,22,channels[id].rgb?'#ddd':layers[id].color);
-  text(channels[id].name,x+35,top,24,'#f5f5fa',false,222);
- });
+ function key(title,x,color,list,mix){
+  const limit=comparison?5:10;
+  text(title,x,base+22,26,color,true,comparison?252:col);
+  if(!list.length)text('Channels off',x,base+76,24,muted);
+  list.slice(0,limit).forEach((id,j)=>{
+   const start=x+(comparison?0:j%2*272),top=base+76+(comparison?j:Math.floor(j/2))*46;
+   if(j===limit-1&&list.length>limit)return text('+'+(list.length-j)+' more',start,top,24,muted);
+   box(start,top+2,22,22,channels[id].rgb?'#ddd':mix[id].color);
+   text(channels[id].name,start+35,top,24,'#f5f5fa',false,222);
+  });
+ }
+ key((comparison?'A   ':'')+groups[group].name,left,lavender,ids,layers);
+ if(comparison)key('B   '+comparison.Group,left+272,mint,other,comparison.MosaicLayers);
 }
 
 function videoEncoder(stream){

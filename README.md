@@ -1,14 +1,25 @@
-# Mosaic 1.9.0
+# Mosaic 1.10.0
 
 Mosaic is an offline-capable viewer and story editor for multiplex tissue imaging. Explore an image, mix fluorescence channels, annotate regions and distribute a guided tour as one HTML file or a ZIP of image tiles. Recipients can open either format without a server or a Python installation.
 
 ## Interactive tutorials
 
-**[Getting started with Mosaic Viewer](https://jrlin1001.github.io/mosaic-viewer/guide/)** covers the viewer in seven hands-on lessons. Compare fluorescence with H&E, annotate a field, build a tour, try autoplay, export a report and import your own images. The [self-contained guide](guide/index.html) also works offline. Download it and open it in a browser.
+**[Getting started with Mosaic Viewer](https://jrlin1001.github.io/mosaic-viewer/guide/)** covers the viewer in eight hands-on lessons. Compare fluorescence with H&E, annotate a field, build a tour, try autoplay, export a report and import your own images. The [self-contained guide](guide/index.html) also works offline. Download it and open it in a browser.
 
 **[Start the interactive XT344 tutorial](https://jrlin1001.github.io/mosaic-viewer/)** to explore a kidney xenograft, compare markers and save your own waypoint. The tutorial includes a 5 MB Mosaic preview with eight views. [Offline instructions](tutorial/).
 
 Read [How Mosaic Viewer works](docs/Mosaic-Viewer-1.4.1.md) for the rendering logic, offline storage and code map.
+
+## Compare fluorescence and H&E side by side
+
+[Try the interactive comparison](https://jrlin1001.github.io/mosaic-viewer/guide/#compare) and choose **Show IF and H&E**.
+
+1. In **Channels**, click **Side by side** or press **B**. Choose two groups above the image. Mosaic suggests H&E when available. Use the center arrows to swap the two mixes.
+2. Pan or zoom in either pane. The other pane follows the same tissue location, magnification and rotation. Hover to see the corresponding point or draw an ROI to mark it in both panes.
+3. Choose **A · Left** or **B · Right** under **Adjust** to edit brightness, colors and visibility independently. The reset and save-group buttons apply to that side.
+4. Save a waypoint and export HTML or ZIP to keep both mixes. PNG snapshots and story video include both group labels. **B** or **×** returns to the left view. **Lens** switches to a circular comparison.
+
+Both groups use the same registered image. The viewer does not register separate slides. A single-group project needs a second saved group before comparison is available.
 
 ## Compare registered images with a lens
 
