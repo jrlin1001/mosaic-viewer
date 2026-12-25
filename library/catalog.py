@@ -27,7 +27,7 @@ CREATE TABLE membership(
 CREATE INDEX member_image ON membership(image);
 PRAGMA user_version=1;
 """
-KINDS = {'.tif': 'OME-TIFF', '.tiff': 'OME-TIFF', '.zip': 'ZIP', '.html': 'Mosaic HTML'}
+KINDS = {'.tif': 'OME-TIFF', '.tiff': 'OME-TIFF', '.zip': 'ZIP', '.html': 'Mosaic HTML', '.htm': 'Mosaic HTML'}
 NODES = ('project', 'folder', 'dataset')
 
 

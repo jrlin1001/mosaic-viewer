@@ -1,4 +1,4 @@
-# Mosaic Library 0.2
+# Mosaic Library 0.3
 
 Mosaic Library is an optional local catalog for Mosaic Viewer 2.0.0. Use one workstation and one editing session. No Mosaic account, hosted service or online connection is needed to work with local files. Standalone Mosaic HTML stories still work independently.
 
@@ -9,9 +9,37 @@ Mosaic Library is an optional local catalog for Mosaic Viewer 2.0.0. Use one wor
 - **Browser** — Use a recent desktop Chrome or Edge. If the browser does not start, paste the local address printed by the launcher into your browser on the same computer. Treat the address as private. The port and address change on restart.
 - **Exit** — Export unfinished stories, close the tabs and press Ctrl+C in the console. Restart the launcher to return to the same catalog.
 
-## Upgrade from 0.1
+## Upgrade from 0.1 or 0.2
 
-Use **Back up catalog** and close the old launcher before starting 0.2. Extract the new package into a separate folder. The launcher uses the same catalog and schema. No reimport is needed. If you used a custom `--catalog` path, use it again. Existing sample links still point to the old installation. Keep those samples or use **Relink file** to point to the matching files in the new folder.
+Use **Back up catalog** and close the old launcher before starting 0.3. Extract the new package into a separate folder. The launcher uses the same catalog and schema. No reimport is needed. If you used a custom `--catalog` path, use it again. Existing sample links still point to the old installation. Keep those samples or use **Relink file** to point to the matching files in the new folder.
+
+## Import a folder of HTML stories
+
+1. Select **Import folder**. Use **Browse folders** or paste a full local or mounted folder path.
+2. Choose **Use folder name as project** to create or reuse a project named after the selected folder. Alternatively, select an existing project or folder to place the imported tree underneath it.
+3. Choose **Scan folder**. The scan includes subfolders. Use **Stop scan** to cancel. The preview leaves your catalog unchanged.
+4. Review **Ready**, **Skipped** and **Errors**. Expand the lists to check the destinations, filenames and reasons. **Back** lets you change settings and rescan.
+5. Choose **Import** to link the ready stories. Keep the launcher open. Progress shows the current filename and how many files have been processed. Select **Download report** to keep the full text log before closing the dialog. It can include local paths and filenames.
+
+### How folders become datasets
+
+If you select a directory named `Xenografts` and use its name as the project, the following files map to these locations.
+
+| Relative path | Project | Folder | Dataset |
+| --- | --- | --- | --- |
+| `Overview.html` | Xenografts | — | Xenografts |
+| `NHP/Kidney/XT344.html` | Xenografts | NHP | Kidney |
+| `NHP/Kidney/XT418.html` | Xenografts | NHP | Kidney |
+| `NHP/Summary.html` | Xenografts | NHP | Direct stories |
+
+Intermediate folders keep their names. A directory containing both stories and deeper story directories gets a **Direct stories** dataset for its own files. Root-level stories go into a dataset named for the project when using the folder name as project. Empty branches are omitted. A matching collection of the same type is reused. If a dataset already occupies a required folder name or vice versa, the affected files are reported. Rename that collection or select a different destination and rescan.
+
+### What gets imported
+
+- The scanner looks for `.html` and `.htm` files regardless of case. It checks the embedded Mosaic manifest and block marker without executing page scripts. Mosaic checks the tiles when you open a story. The existing 300 MB per-story Library limit applies. Ordinary web pages, linked viewers, unreadable paths and incomplete exports can appear in the error list. Use **Add images** for local `exhibit.json` files.
+- The 200-file manual selection limit does not apply to **Import folder**. The scanner skips symbolic links and junctions inside the selected folder. No original files are moved or modified.
+- Existing paths are skipped across the whole catalog. Changed sources appear as errors for review under **Check files**. **Skip identical copies at other paths** is enabled by default. It compares equal-sized files by SHA-256, which can take time on network drives. Turn it off to keep independent copies at different paths. Different stories with the same filename are allowed.
+- Each successful story is saved independently. A file that changes or disappears after the preview is reported without discarding the rest. Folder imports are outside the Undo history. Back up the catalog before a large import. To add new stories later, repeat the scan with the same destination.
 
 ## Organize images
 
@@ -66,6 +94,6 @@ The catalog stores stable UUIDs and a versioned schema. A separate membership ta
 
 Run `python -m unittest discover -s library` for catalog tests. For desktop browser checks install Playwright and Chromium and run `python library/smoke.py`. Set `CHROMIUM` for a custom browser executable. Set `TEST_TIFF=1` with NumPy and tifffile installed for the synthetic TIFF check.
 
-To assemble the Windows package, obtain the [Python 3.14.3 embeddable x64 ZIP](https://www.python.org/ftp/python/3.14.3/python-3.14.3-embed-amd64.zip) and run `python library/bundle.py python-3.14.3-embed-amd64.zip Mosaic-Library-0.2-Win64.zip` from the repository. The builder verifies the pinned SHA-256 and includes the Python license. Build only from an unmodified checkout with the public examples.
+To assemble the Windows package, obtain the [Python 3.14.3 embeddable x64 ZIP](https://www.python.org/ftp/python/3.14.3/python-3.14.3-embed-amd64.zip) and run `python library/bundle.py python-3.14.3-embed-amd64.zip Mosaic-Library-0.3-Win64.zip` from the repository. The builder verifies the pinned SHA-256 and includes the Python license. Build only from an unmodified checkout with the public examples.
 
 The preview thumbnails use the public CRC01 and XT344 images included with Mosaic. See [CRC01 credits](../NOTICE.txt) and [XT344 source and attribution](../examples/XT344.md).

@@ -15,6 +15,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlsplit
 
 from catalog import Catalog, status
+from folder_import import FolderImport
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -27,15 +28,17 @@ STATIC = {'': ('index.html', 'text/html'), 'app.js': ('app.js', 'text/javascript
 TYPES = {'.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp'}
 
 
-def browse():
+def browse(folder=False):
     if os.name == 'nt':
-        from picker import choose
-        return choose()
+        from picker import choose, choose_folder
+        return choose_folder() if folder else choose()
     try:
         from tkinter import Tk, filedialog
         win = Tk()
         win.withdraw()
         try:
+            if folder:
+                return filedialog.askdirectory(parent=win, mustexist=True, title='Import Mosaic stories') or ''
             return list(filedialog.askopenfilenames(parent=win, title='Link to Mosaic Library'))
         finally:
             win.destroy()
@@ -116,7 +119,9 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError('Request too large.')
             args = json.loads(self.rfile.read(length))
             if route == 'browse':
-                return self.reply(browse())
+                return self.reply(browse(args.get('folder', False)))
+            if route == 'folder':
+                return self.reply(server.folders.command(args))
             if route == 'examples':
                 result = []
                 for path, title, thumb in [('exhibit.json', 'CRC01 · Colorectal carcinoma', 'crc.jpg'),
@@ -187,6 +192,7 @@ def make_server(database):
     catalog = Catalog(database)
     server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
     server.catalog = catalog
+    server.folders = FolderImport(catalog)
     server.tiles = {}
     server.host = '127.0.0.1:'+str(server.server_port)
     server.prefix = '/'+secrets.token_urlsafe(24)+'/'
@@ -201,7 +207,7 @@ if __name__ == '__main__':
     args = parser.parse_args()
     with make_server(args.catalog) as app:
         url = 'http://'+app.host+app.prefix
-        print('Mosaic Library 0.2   |   Catalog:', args.catalog, flush=True)
+        print('Mosaic Library 0.3   |   Catalog:', args.catalog, flush=True)
         print('Open in a browser on this computer:', url, flush=True)
         print('Keep this window open. Press Ctrl+C to stop.', flush=True)
         if not args.no_browser:

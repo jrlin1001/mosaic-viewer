@@ -2,9 +2,9 @@
 
 Mosaic is an offline-capable viewer and story editor for multiplex tissue imaging. Explore an image, mix fluorescence channels, annotate regions and distribute a guided tour as one HTML file or a ZIP of image tiles. Recipients can open either format without a server or a Python installation.
 
-## Mosaic Library 0.2 · Optional local catalog
+## Mosaic Library 0.3 · Optional local catalog
 
-Run `python library/server.py` from a checkout with Python 3.10+ or use **Start Mosaic Library.cmd** on Windows. [Mosaic Library](library/README.md) organizes projects, folders and datasets in a local SQLite catalog. Link existing OME-TIFFs, Mosaic HTML stories, published ZIPs and local exhibits without copying originals. Select multiple images and drag them to a dataset, copy links, move entire folders or undo recent organization changes. Open a record in Mosaic and use **Export story** to keep viewer edits. No catalog is required to view a standalone story.
+Run `python library/server.py` from a checkout with Python 3.10+ or use **Start Mosaic Library.cmd** on Windows. [Mosaic Library](library/README.md) organizes projects, folders and datasets in a local SQLite catalog. Link existing OME-TIFFs, Mosaic HTML stories, published ZIPs and local exhibits without copying originals. Use [Import folder](library/README.md#import-a-folder-of-html-stories) to scan HTML stories, mirror subfolders as datasets and review duplicate and error reports. Select multiple images and drag them to a dataset, copy links, move entire folders or undo recent organization changes. Open a record in Mosaic and use **Export story** to keep viewer edits. No catalog is required to view a standalone story.
 
 ## Interactive tutorials
 

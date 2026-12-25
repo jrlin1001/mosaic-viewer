@@ -1,4 +1,4 @@
-MOSAIC LIBRARY 0.2  |  WINDOWS x64
+MOSAIC LIBRARY 0.3  |  WINDOWS x64
 
 1. Extract the entire ZIP into a permanent folder on your computer.
 2. Double-click "Start Mosaic Library.cmd". Keep the console window open.
@@ -9,9 +9,14 @@ MOSAIC LIBRARY 0.2  |  WINDOWS x64
    to keep edits. To track an exported story, add the saved file to Library.
 5. Close Mosaic tabs and press Ctrl+C in the launcher window to stop.
 
-Upgrading from 0.1? Back up the catalog and close the old launcher.
-Extract 0.2 separately. It reuses your local catalog. Keep the old sample
+Upgrading from 0.1 or 0.2? Back up the catalog and close the old launcher.
+Extract 0.3 separately. It reuses your local catalog. Keep the old sample
 files or relink those records to the new examples.
+
+To import HTML stories, choose Import folder, browse or paste a full path,
+then click Scan folder. Review the dataset tree, duplicates and errors.
+Click Import to link the new stories. Download report saves a text log.
+Scan the same folder later to add new stories. Imports are outside Undo.
 
 Select images with checkboxes, Ctrl-click or Shift-click. Drag to a dataset
 or right-click for actions. Review Move or Copy links before saving.

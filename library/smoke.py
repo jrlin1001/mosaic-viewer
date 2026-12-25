@@ -273,9 +273,73 @@ def check_organization(browser, work):
         server.server_close()
 
 
+def check_folder_import(browser, work):
+    server = serve(work/'folder.sqlite')
+    page = browser.new_page(viewport={'width': 1440, 'height': 940})
+    page.set_default_timeout(10000)
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    def shot(name):
+        if 'SNAPSHOT' in os.environ:
+            page.screenshot(path=os.environ['SNAPSHOT']+name+'.png')
+    def scan():
+        page.click('#folderImport')
+        page.fill('#folderPath', str(root))
+        page.select_option('#inputs [name=parent]', '')
+        page.click('#save')
+        page.get_by_text('Review folder', exact=True).wait_for()
+    try:
+        root = work/'Xenografts'
+        folder = root/'NHP'/'Kidney'
+        folder.mkdir(parents=True)
+        original = (ROOT/'tutorial/XT344.html').read_bytes()
+        (folder/'XT344.HTML').write_bytes(original)
+        (folder/'XT344-copy.html').write_bytes(original)
+        (root/'notes.html').write_text('<script>throw new Error("Never run")</script>')
+        (root/'notes.txt').write_text('Ignore me')
+        page.goto('http://'+server.host+server.prefix)
+        scan()
+        assert page.locator('.stats strong').all_text_contents()==['1','1','1']
+        assert not server.catalog.state()['nodes']
+        assert 'Xenografts / NHP / Kidney' in page.locator('#folderReport').inner_text()
+        shot('folder-preview')
+        page.click('#back')
+        page.click('#save')
+        page.get_by_text('Review folder', exact=True).wait_for()
+        page.click('#save')
+        page.get_by_text('Import complete',exact=True).wait_for()
+        with page.expect_download() as download:
+            page.get_by_text('Download report',exact=True).click()
+        report = download.value.path().read_text(encoding='utf8')
+        assert 'XT344' in report and 'notes.html' in report and 'Identical to' in report
+        shot('folder-complete')
+        page.click('#save')
+        assert page.locator('#heading').inner_text()=='Xenografts'
+        assert page.locator('.card').count()==1
+        with page.expect_popup() as popup:
+            page.locator('.card').first.dblclick()
+        popup.value.wait_for_function('()=>!!im&&!dirty&&!missing&&!waiting')
+        assert popup.value.evaluate('steps.length===8')
+        popup.value.close()
+        page.set_viewport_size({'width':390,'height':844})
+        scan()
+        assert page.locator('.stats strong').all_text_contents()==['0','2','1']
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        shot('folder-mobile')
+        page.click('#save')
+        assert len(server.catalog.state()['images'])==1
+        assert not errors,errors
+        print('Folder preview, duplicate skipping, error report, XT344 opening and reimport passed')
+    finally:
+        page.close()
+        server.shutdown()
+        server.server_close()
+
+
 if __name__=='__main__':
     with tempfile.TemporaryDirectory() as td, sync_playwright() as pw:
         b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM') or None)
+        check_folder_import(b,Path(td))
         check_organization(b,Path(td))
         run(b,Path(td))
         b.close()

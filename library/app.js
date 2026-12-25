@@ -546,3 +546,143 @@ $('grid').onclick=$('list').onclick=e=>{layout=e.currentTarget.id;render()};
 $('back').onclick=$('cancel').onclick=()=>dialog.close();
 document.onvisibilitychange=()=>{if(!document.hidden&&!dialog.open&&!drag)refresh()};
 refresh();
+
+// Folder import is a separate workflow. The launcher holds the preview so paths
+// and image data never have to be uploaded from the browser.
+$('folderImport').onclick=()=>{
+ const parent=byId.get(place);
+ const initial=parent?.kind==='dataset'?parent.parent:parent?.id;
+ const location=destinations(nodes.filter(n=>n.kind!=='dataset'),initial,true,'Destination','parent');
+ location.lastChild.options[0].text='Use folder name as project';
+ const path=field('Folder path','folderPath');
+ const input=path.lastChild;
+ input.placeholder='Paste a full path or browse below';input.maxLength=32767;input.required=true;
+ const copies=node('label','','compareCopies'),check=node('input');
+ check.type='checkbox';check.checked=true;check.id='compareCopies';
+ copies.append(check,'Skip identical copies at other paths');
+ const browse=button('Browse folders',async()=>{
+  browse.disabled=true;
+  try{
+   const value=await api('browse',{folder:true});
+   if(value)input.value=value;
+  }catch(err){if(active)$('error').textContent=err.message}
+  finally{browse.disabled=false}
+ },'','folder');
+ const intro=node('p','Scan this folder and its subfolders for standalone Mosaic HTML stories. You can review the datasets before saving.');
+ const settings=node('div');
+ settings.append(intro,path,browse,location,copies,node('p','Paths already in the library are always skipped. Original files stay in place.','hint'));
+ const report=node('div');report.id='folderReport';report.setAttribute('aria-live','polite');
+ const submit=$('save'),back=$('back'),cancel=$('cancel'),err=$('error');
+ let active=true,phase='setup',token=null,canSave=false;
+ function controls(stage,title,ok,backLabel){
+  phase=stage;$('dialogTitle').textContent=title;
+  submit.textContent=ok;submit.hidden=!ok;submit.disabled=!ok;
+  back.hidden=!backLabel;back.textContent=backLabel;
+  cancel.hidden=stage==='importing';settings.hidden=stage!=='setup';
+  err.textContent='';report.replaceChildren();
+ }
+ function close(){
+  if(phase==='importing')return;
+  if(phase==='scanning'&&token)api('folder',{action:'cancel',token}).catch(()=>{});
+  active=false;
+  dialog.classList.remove('importDialog');dialog.oncancel=null;
+  cancel.hidden=back.hidden=submit.hidden=false;
+  back.textContent='Cancel';back.onclick=cancel.onclick=()=>dialog.close();
+  dialog.close();
+ }
+ function setup(){
+  controls('setup','Import folder','Scan folder','Cancel');token=null;
+  input.focus();
+ }
+ function progress(data){
+  const saving=phase==='importing';
+  const total=saving?data.ready:data.found;
+  const bar=node('progress');
+  bar.setAttribute('aria-label',saving?'Saving stories':'Scanning folder');
+  if(total&&(saving||data.done)){bar.max=total;bar.value=data.done}
+  const label=saving?'Processed '+data.done+' of '+total:
+   data.done?'Checked '+data.done+' of '+total:'Found '+data.found+' HTML files';
+  report.replaceChildren(node('strong',label),bar,node('p',data.current,'clip'));
+  if(data.skipped||data.errors)report.append(node('p',data.skipped+' skipped · '+data.errors+' errors'));
+ }
+ function group(title,rows,opened=false){
+  if(!rows.length)return;
+  const block=node('details');block.open=opened;
+  const list=node('div','','reportRows');
+  for(const [file,reason] of rows.slice(0,100)){
+   const row=node('div','','reportRow');
+   row.append(node('strong',file),node('span',reason));list.append(row);
+  }
+  if(rows.length>100)list.append(node('p','The full list is in the downloadable report.'));
+  block.append(node('summary',title+' ('+rows.length+')'),list);report.append(block);
+ }
+ function results(data){
+  const preview=data.phase==='review',failed=data.phase==='failed';
+  canSave=preview&&data.ready>0;
+  controls(data.phase,failed?'Import interrupted':preview?'Review folder':'Import complete',
+   canSave?'Import '+data.ready+(data.ready===1?' story':' stories'):'Done',preview||failed?'Back':'');
+  if(failed)err.textContent=data.failure;
+  const stats=node('div','','stats');
+  for(const [count,name] of [[preview?data.ready:data.added,preview?'Ready':'Imported'],[data.skipped,'Skipped'],[data.errors,'Errors']]){
+   const cell=node('div');cell.append(node('strong',count),node('span',name));stats.append(cell);
+  }
+  report.append(stats);
+  const destination=location.lastChild.value?location.lastChild.selectedOptions[0].text:'';
+  if(preview&&canSave)report.append(node('p',destination?'Create or reuse these datasets under '+destination+'.':'Matching projects and datasets will be reused.'));
+  if(preview&&!data.ready)report.append(node('p',data.found?'No new stories to import.':'No HTML files found in this folder or its subfolders.'));
+  if(!preview&&data.added)report.append(node('p','Stories were linked in place. You can open them from the project tree.'));
+  const routes=data.datasets.map(([name,n])=>[name,n+(n===1?' story':' stories')]);
+  if(preview)group('Destination datasets',routes,true);
+  group('Files needing attention',data.issues,true);
+  group('Duplicates skipped',data.duplicates);
+  if(preview)group('Stories ready to import',data.files);
+  if(!preview)group('Planned datasets',routes);
+  const download=button('Download report',()=>{
+   const lines=['Mosaic Library 0.3',input.value,location.lastChild.selectedOptions[0].text,
+    data.found+' HTML files, '+data.added+' imported, '+data.skipped+' skipped, '+data.errors+' errors',data.failure];
+   for(const [heading,rows] of [['Planned datasets',routes],['Ready',data.files||[]],['Imported files',data.imported||[]],['Errors',data.issues],['Skipped',data.duplicates]]){
+    lines.push('',heading);for(const [a,b] of rows)lines.push(a+'  —  '+b);
+   }
+   const a=node('a');a.href=URL.createObjectURL(new Blob([lines.join('\r\n')],{type:'text/plain;charset=utf-8'}));
+   a.download='Mosaic-import-report.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+  },'quiet','download');
+  report.append(download);
+ }
+ async function run(action){
+  const saving=action==='import';
+  controls(saving?'importing':'scanning',saving?'Importing stories':'Scanning folder','',saving?'':'Stop scan');
+  progress({done:0,found:0,ready:0,current:'Preparing folder…'});
+  try{
+   let data=await api('folder',{action,token,path:input.value,parent:location.lastChild.value,compare:check.checked});
+   token=data.token;
+   while(['scanning','importing'].includes(data.phase)){
+    if(!active){await api('folder',{action:'cancel',token});return}
+    progress(data);
+    await new Promise(resolve=>setTimeout(resolve,240));
+    if(!active)return;
+    data=await api('folder',{action:'status',token});
+   }
+   if(!active)return;
+   if(data.phase==='cancelled')return close();
+   if(data.added){
+    resetSelection();place=data.location;$('search').value='';$('workspace').scrollTop=0;
+    await refresh();
+   }
+   results(data);
+  }catch(error){
+   if(!active)return;
+   setup();err.textContent=error.message;
+   if(saving)await refresh();
+  }
+ }
+ $('inputs').replaceChildren(settings,report);
+ $('form').onsubmit=e=>{
+  e.preventDefault();
+  if(phase==='setup')run('scan');
+  else if(phase==='review'&&canSave)run('import');
+  else if(phase!=='scanning')close();
+ };
+ back.onclick=()=>['review','failed'].includes(phase)?setup():close();
+ cancel.onclick=close;dialog.oncancel=e=>{e.preventDefault();close()};
+ dialog.classList.add('importDialog');dialog.showModal();setup();
+};
