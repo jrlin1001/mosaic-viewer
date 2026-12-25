@@ -201,7 +201,7 @@ if __name__ == '__main__':
     args = parser.parse_args()
     with make_server(args.catalog) as app:
         url = 'http://'+app.host+app.prefix
-        print('Mosaic Library 0.1   |   Catalog:', args.catalog, flush=True)
+        print('Mosaic Library 0.2   |   Catalog:', args.catalog, flush=True)
         print('Open in a browser on this computer:', url, flush=True)
         print('Keep this window open. Press Ctrl+C to stop.', flush=True)
         if not args.no_browser:

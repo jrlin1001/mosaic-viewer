@@ -159,8 +159,123 @@ def run(browser, work):
     s.server_close()
 
 
+def check_organization(browser, work):
+    server = serve(work/'organize.sqlite')
+    cat = server.catalog
+    def create(kind, name, parent=None):
+        return cat.update('create', dict(kind=kind, name=name, parent=parent))
+    project = create('project', 'Transplant')
+    folder = create('folder', 'NHP', project)
+    source = create('dataset', 'Baseline', folder)
+    dest = create('dataset', 'Review', project)
+    other = create('project', 'Archive')
+    page = browser.new_page(viewport={'width': 1400, 'height': 860})
+    page.set_default_timeout(5000)
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    def tree(key):
+        return page.locator('[data-node="'+key+'"]')
+    def save():
+        page.click('#save')
+        page.wait_for_selector('dialog', state='hidden')
+        assert not errors, errors
+    def check_counts(a, b):
+        for key, value in [(source,a),(dest,b)]:
+            tree(key).locator('.count').get_by_text(str(value),exact=True).wait_for()
+    def parent(key):
+        return next(n['parent'] for n in cat.state()['nodes'] if n['id']==key)
+    def shot(name):
+        if 'SNAPSHOT' in os.environ:
+            page.screenshot(path=os.environ['SNAPSHOT']+name+'.png')
+    try:
+        page.goto('http://'+server.host+server.prefix)
+        tree(source).click()
+        page.click('#samples')
+        save()
+        extra = work/'Test.ome.tiff'
+        extra.write_bytes(b'fixture')
+        cat.update('add',dict(paths=[str(extra)],dataset=source))
+        page.click('#refresh')
+        check_counts(3,0)
+        cards = page.locator('.card')
+        cards.first.click()
+        cards.last.click(modifiers=['Control'])
+        assert page.locator('.chosen').count()==2
+        cards.nth(1).locator('.check').click()
+        assert page.locator('.chosen').count()==3
+        page.keyboard.press('Escape')
+        page.click('#list')
+        cards.first.click()
+        cards.last.click(modifiers=['Shift'])
+        assert page.locator('.chosen').count()==3
+        shot('selection')
+        cards.first.drag_to(tree(dest))
+        page.wait_for_selector('dialog[open]')
+        assert page.input_value('[name=source]')==source
+        assert page.input_value('[name=dataset]')==dest
+        shot('move')
+        save()
+        check_counts(0,3)
+        page.keyboard.press('Control+z')
+        check_counts(3,0)
+        page.click('#grid')
+        page.keyboard.press('Control+a')
+        cards.last.click(button='right')
+        page.locator('#menu').get_by_text('Copy links to…').click()
+        page.select_option('[name=dataset]',dest)
+        save()
+        check_counts(3,3)
+        assert tree(project).locator('.count').inner_text()=='3'
+        page.locator('#selection .remove').click()
+        save()
+        check_counts(0,3)
+        page.click('#notice button')
+        check_counts(3,3)
+        page.click('#undo')
+        check_counts(3,0)
+        tree(source).drag_to(tree(other))
+        save()
+        assert parent(source)==other
+        page.click('#undo')
+        page.wait_for_selector('#undo:disabled')
+        assert parent(source)==folder
+        tree(folder).click(button='right')
+        page.locator('#menu').get_by_text('Move to…').click()
+        page.select_option('[name=destination]',other)
+        save()
+        assert parent(folder)==other and parent(source)==folder
+        assert page.locator('#crumbs').inner_text().startswith('Archive')
+        page.click('#undo')
+        page.wait_for_selector('#undo:disabled')
+        assert parent(folder)==project
+        page.fill('#search','XT344')
+        page.click('#selectAll')
+        assert len(page.query_selector_all('.chosen'))==1
+        page.locator('#selection button').first.click()
+        save()
+        check_counts(2,1)
+        page.click('#undo')
+        check_counts(3,0)
+        page.set_viewport_size({'width': 390, 'height': 844})
+        cards.first.locator('.more').click()
+        shot('mobile')
+        page.keyboard.press('Escape')
+        page.locator('#selection').get_by_text('Details').click()
+        page.wait_for_selector('aside.expanded')
+        page.click('#hide')
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        assert not errors, errors
+        assert extra.read_bytes()==b'fixture'
+        print('Multi-select, menus, image and dataset drops, folder moves, undo, filtering and narrow layout passed')
+    finally:
+        page.close()
+        server.shutdown()
+        server.server_close()
+
+
 if __name__=='__main__':
     with tempfile.TemporaryDirectory() as td, sync_playwright() as pw:
         b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM') or None)
+        check_organization(b,Path(td))
         run(b,Path(td))
         b.close()

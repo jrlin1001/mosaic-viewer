@@ -1,4 +1,4 @@
-# Mosaic Library 0.1
+# Mosaic Library 0.2
 
 Mosaic Library is an optional local catalog for Mosaic Viewer 2.0.0. Use one workstation and one editing session. No Mosaic account, hosted service or online connection is needed to work with local files. Standalone Mosaic HTML stories still work independently.
 
@@ -8,6 +8,27 @@ Mosaic Library is an optional local catalog for Mosaic Viewer 2.0.0. Use one wor
 - **Source checkout** — Use Python 3.10 or later with SQLite. From the repository root, run `python library/server.py`. On Windows the same launcher uses an installed Python if the runtime is absent. No pip packages are required for the catalog.
 - **Browser** — Use a recent desktop Chrome or Edge. If the browser does not start, paste the local address printed by the launcher into your browser on the same computer. Treat the address as private. The port and address change on restart.
 - **Exit** — Export unfinished stories, close the tabs and press Ctrl+C in the console. Restart the launcher to return to the same catalog.
+
+## Upgrade from 0.1
+
+Use **Back up catalog** and close the old launcher before starting 0.2. Extract the new package into a separate folder. The launcher uses the same catalog and schema. No reimport is needed. If you used a custom `--catalog` path, use it again. Existing sample links still point to the old installation. Keep those samples or use **Relink file** to point to the matching files in the new folder.
+
+## Organize images
+
+Images are linked to datasets. Projects and folders group datasets. The count beside a folder includes each linked image once, even if several datasets contain it.
+
+| Task | Steps |
+| --- | --- |
+| Select images | Check the boxes, Ctrl-click (⌘-click on Mac) to toggle an image, or Shift-click to select a range. Use Ctrl/⌘+A or the top checkbox to select all visible results. Esc clears the selection. Search removes hidden items from the selection. |
+| Move images | Open the source dataset. Drag the selection to another dataset in the sidebar, check **From** and **To**, then choose **Move**. You can also right-click a selected image or use **Move to…** in the toolbar. |
+| Keep both links | Choose **Copy link to…** or switch to **Copy links** in the review dialog. Dragging from All images, Unfiled, Check files, projects or folders defaults to copying links. Existing links are kept without duplicates. |
+| Remove links | Choose **Remove**, check the source and confirm. Each image remains available in All images. An image without any dataset links also appears in Unfiled. |
+| Move a dataset or folder | Drag it onto a project or folder, or use its right-click menu or the **…** beside its title. Confirm the destination. All contents move together. You cannot move a folder into its own subtree or merge same-named collections. |
+| Undo | Use **Undo** or Ctrl/⌘+Z outside text fields. The launcher remembers the last 20 organization actions, including link changes, collection moves, empty collection removal and forgetting an unfiled image. The history clears on launcher exit. Adding files, creating collections, renaming, editing details and relinking files are outside this history. |
+
+**Example** — If XT344 is in both Baseline and QC, moving it from Baseline to Review leaves QC intact. Undo restores Baseline. If Review already had XT344, undo keeps that link too. No image files are copied, moved or deleted.
+
+When working across datasets, **Move** and **Remove** require one source dataset shared by the selection within the current view. Select a specific dataset in the sidebar to narrow the source, or copy links to bring mixed selections together. On smaller screens, select an image and choose **Details** to open its information panel.
 
 ## A two-minute tour
 
@@ -45,6 +66,6 @@ The catalog stores stable UUIDs and a versioned schema. A separate membership ta
 
 Run `python -m unittest discover -s library` for catalog tests. For desktop browser checks install Playwright and Chromium and run `python library/smoke.py`. Set `CHROMIUM` for a custom browser executable. Set `TEST_TIFF=1` with NumPy and tifffile installed for the synthetic TIFF check.
 
-To assemble the Windows package, obtain the [Python 3.14.3 embeddable x64 ZIP](https://www.python.org/ftp/python/3.14.3/python-3.14.3-embed-amd64.zip) and run `python library/bundle.py python-3.14.3-embed-amd64.zip Mosaic-Library-0.1-Win64.zip` from the repository. The builder verifies the pinned SHA-256 and includes the Python license. Build only from an unmodified checkout with the public examples.
+To assemble the Windows package, obtain the [Python 3.14.3 embeddable x64 ZIP](https://www.python.org/ftp/python/3.14.3/python-3.14.3-embed-amd64.zip) and run `python library/bundle.py python-3.14.3-embed-amd64.zip Mosaic-Library-0.2-Win64.zip` from the repository. The builder verifies the pinned SHA-256 and includes the Python license. Build only from an unmodified checkout with the public examples.
 
 The preview thumbnails use the public CRC01 and XT344 images included with Mosaic. See [CRC01 credits](../NOTICE.txt) and [XT344 source and attribution](../examples/XT344.md).

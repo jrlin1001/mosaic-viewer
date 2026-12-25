@@ -4,6 +4,9 @@ from pathlib import Path
 import os
 import sqlite3
 import uuid
+from threading import RLock
+
+from organize import Change, arrange, move_node
 
 SCHEMA = """
 CREATE TABLE nodes(
@@ -99,6 +102,8 @@ def add_image(db, value, target=None):
 
 class Catalog:
     def __init__(self, path):
+        self._mutex = RLock()
+        self._history = []
         self.path = Path(path)
         self.path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         with self.connection() as db:
@@ -120,68 +125,93 @@ class Catalog:
             db.close()
 
     def state(self):
-        with self.connection() as db:
+        with self._mutex, self.connection() as db:
+            last = self._history[-1] if self._history else None
+            undo = dict(token=last.token, label=last.label) if last else None
             db.execute('BEGIN')
             nodes = [dict(r) for r in db.execute('SELECT * FROM nodes ORDER BY name')]
             images = [dict(r, datasets=[]) for r in db.execute(
                 'SELECT id,title,path,kind,bytes,stamp,added,tags,notes,details,thumb IS NOT NULL AS preview '
                 'FROM images ORDER BY added DESC,rowid DESC')]
             lookup = {r['id']: r for r in images}
-            for r in db.execute('SELECT * FROM membership'):
+            for r in db.execute('''SELECT m.image,m.dataset FROM membership AS m
+                                   JOIN nodes AS n ON n.id=m.dataset ORDER BY n.name,n.id'''):
                 lookup[r['image']]['datasets'].append(r['dataset'])
         for r in images:
             r['status'] = status(r)
             del r['stamp']
-        return dict(nodes=nodes, images=images)
+        return dict(nodes=nodes, images=images, undo=undo)
 
     def image(self, key):
         with self.connection() as db:
             return get(db, 'images', key)
 
     def update(self, op, args):
-        key = args.get('id')
-        with self.connection() as db:
-            db.execute('BEGIN IMMEDIATE')
-            if op == 'create':
-                return add_node(db, args['kind'], args.get('parent'), args['name'])
-            if op == 'add':
-                paths = args['paths']
-                if not isinstance(paths, list) or not 1 <= len(paths) <= 200:
-                    raise ValueError('Choose 1–200 files at a time.')
-                return [add_image(db, path, args.get('dataset')) for path in paths]
-            if op in ('rename', 'removeNode'):
-                get(db, 'nodes', key)
-                if op == 'rename':
-                    db.execute('UPDATE nodes SET name=? WHERE id=?', (label(args['name']), key))
+        # Record an inverse only after the whole batch has committed.
+        with self._mutex:
+            with self.connection() as db:
+                db.execute('BEGIN IMMEDIATE')
+                if op == 'undo':
+                    if not self._history or self._history[-1].token != args.get('token'):
+                        raise ValueError('Undo history changed. Refresh the catalog.')
+                    self._history[-1].reverse(db)
                 else:
-                    if db.execute('SELECT 1 FROM nodes WHERE parent=?', (key,)).fetchone() or db.execute(
-                            'SELECT 1 FROM membership WHERE dataset=?', (key,)).fetchone():
-                        raise ValueError('Only empty containers can be removed.')
-                    db.execute('DELETE FROM nodes WHERE id=?', (key,))
-                return key
-            row = get(db, 'images', key)
-            if op in ('link', 'unlink'):
-                target = args['dataset']
-                dataset(db, target)
-                sql = ('INSERT OR IGNORE INTO membership VALUES (?,?)' if op == 'link'
-                       else 'DELETE FROM membership WHERE dataset=? AND image=?')
-                db.execute(sql, (target, key))
-            elif op == 'edit':
-                tags, notes = args['tags'], args['notes']
-                if len(tags) > 600 or len(notes) > 5000:
-                    raise ValueError('Tags or notes too long.')
-                db.execute('UPDATE images SET title=?,tags=?,notes=? WHERE id=?',
-                           (label(args['title']), tags.strip(), notes.strip(), key))
-            elif op == 'relink':
-                path, path_key, kind, size, stamp = source(args['path'])
-                if row['kind'] != kind:
-                    raise ValueError('Relink to a source of the same type.')
-                db.execute("UPDATE images SET path=?,path_key=?,bytes=?,stamp=?,thumb=NULL,details='' WHERE id=?",
-                           (path, path_key, size, stamp, key))
-            elif op == 'forget':
-                if db.execute('SELECT 1 FROM membership WHERE image=?', (key,)).fetchone():
-                    raise ValueError('Remove all dataset links before forgetting an image.')
-                db.execute('DELETE FROM images WHERE id=?', (key,))
+                    result, change = self._apply(db, op, args)
+            if op == 'undo':
+                self._history.pop()
+                return True
+            if change:
+                self._history.append(change)
+                del self._history[:-20]
+            return result
+
+    def _apply(self, db, op, args):
+        key = args.get('id')
+        if op == 'arrange':
+            change = arrange(db, args['mode'], args['images'], args.get('source'), args.get('dataset'))
+            return change.label if change else 'Already linked to this dataset', change
+        if op == 'moveNode':
+            change = move_node(db, key, args['parent'], args['destination'])
+            return change.label, change
+        if op in ('link', 'unlink'):
+            mode = 'copy' if op == 'link' else 'remove'
+            return key, arrange(db, mode, [key], args['dataset'], args['dataset'])
+        if op == 'create':
+            return add_node(db, args['kind'], args.get('parent'), args['name']), None
+        if op == 'add':
+            paths = args['paths']
+            if not isinstance(paths, list) or not 1 <= len(paths) <= 200:
+                raise ValueError('Choose 1–200 files at a time.')
+            return [add_image(db, path, args.get('dataset')) for path in paths], None
+        if op in ('rename', 'removeNode'):
+            record = get(db, 'nodes', key)
+            if op == 'rename':
+                db.execute('UPDATE nodes SET name=? WHERE id=?', (label(args['name']), key))
             else:
-                raise ValueError('Unknown catalog action.')
-            return key
+                if db.execute('SELECT 1 FROM nodes WHERE parent=?', (key,)).fetchone() or db.execute(
+                        'SELECT 1 FROM membership WHERE dataset=?', (key,)).fetchone():
+                    raise ValueError('Only empty containers can be removed.')
+                db.execute('DELETE FROM nodes WHERE id=?', (key,))
+                return key, Change('Removed '+record['name'], deleted_node=tuple(record))
+            return key, None
+        row = get(db, 'images', key)
+        if op == 'edit':
+            tags, notes = args['tags'], args['notes']
+            if len(tags) > 600 or len(notes) > 5000:
+                raise ValueError('Tags or notes too long.')
+            db.execute('UPDATE images SET title=?,tags=?,notes=? WHERE id=?',
+                       (label(args['title']), tags.strip(), notes.strip(), key))
+        elif op == 'relink':
+            path, path_key, kind, size, stamp = source(args['path'])
+            if row['kind'] != kind:
+                raise ValueError('Relink to a source of the same type.')
+            db.execute("UPDATE images SET path=?,path_key=?,bytes=?,stamp=?,thumb=NULL,details='' WHERE id=?",
+                       (path, path_key, size, stamp, key))
+        elif op == 'forget':
+            if db.execute('SELECT 1 FROM membership WHERE image=?', (key,)).fetchone():
+                raise ValueError('Remove all dataset links before forgetting an image.')
+            db.execute('DELETE FROM images WHERE id=?', (key,))
+            return key, Change('Forgot '+row['title'], forgotten=tuple(row))
+        else:
+            raise ValueError('Unknown catalog action.')
+        return key, None

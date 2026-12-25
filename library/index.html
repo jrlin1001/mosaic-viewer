@@ -14,16 +14,19 @@
  <div id="tree"></div>
  </div>
  <div class="foot"><button id="samples" data-i="sample">Try sample images</button><a href="backup" data-i="download" title="Download a snapshot of the catalog, without linked files">Back up catalog</a>
- <div class="local"><span class="lamp"></span>Local workspace <small>v0.1</small></div></div>
+ <div class="local"><span class="lamp"></span>Local workspace <small>v0.2</small></div></div>
 </nav>
 <main>
 <header><label class="search" data-i="search"><input id="search" type="search" placeholder="Search names, tags, notes or channels" aria-label="Search this collection"></label>
+<button id="undo" disabled data-i="undo" aria-label="Undo"><span>Undo</span></button>
 <button id="refresh" class="icon" title="Refresh file status" aria-label="Refresh" data-i="refresh"></button>
 <button class="primary" id="add" data-i="plus">Add images</button></header>
 <section id="workspace">
+<div id="crumbs" class="row"></div>
 <div class="workspaceHead"><div class="row"><h1 id="heading"></h1><button class="icon" id="manage" aria-label="Manage collection" data-i="dots" hidden></button></div>
 <div class="row" id="controls"></div></div>
-<div class="row filtering"><span id="total"></span><div class="right row"><select id="sort" aria-label="Sort images"><option value="added">Recently added</option><option value="title">Name A–Z</option><option value="size">File size</option></select><div class="row layout"><button class="icon" title="Grid" id="grid" aria-label="Grid" data-i="grid"></button><button class="icon" title="List" id="list" aria-label="List" data-i="list"></button></div></div></div>
+<div class="row filtering" id="filterBar" hidden><label class="row"><input id="selectAll" type="checkbox" aria-label="Select all visible images"><span id="total" aria-live="polite"></span></label>
+<div class="row" id="selection" hidden></div><div id="filters" class="right row"><select id="sort" aria-label="Sort images"><option value="added">Recently added</option><option value="title">Name A–Z</option><option value="size">File size</option></select><div class="row layout"><button class="icon" title="Grid" id="grid" aria-label="Grid" data-i="grid"></button><button class="icon" title="List" id="list" aria-label="List" data-i="list"></button></div></div></div>
 <div id="results"></div>
 <div id="start" hidden>
 <div class="examples"><img src="crc.jpg" alt="CRC01 multiplex fluorescence"><img src="kidney.jpg" alt="XT344 kidney xenograft"></div>
@@ -32,9 +35,10 @@
 <div class="row actions"><button id="try">Load examples</button><button class="primary" id="firstAdd" data-i="plus">Add images</button></div>
 </div>
 </section></main>
-<aside hidden><div class="row"><h2>Image details</h2><button class="icon right" id="hide" data-i="close" title="Hide details" aria-label="Hide details"></button></div><div id="details"></div></aside>
+<aside hidden><div class="row"><h2 id="inspector">Image details</h2><button class="icon right" id="hide" data-i="close" title="Hide details" aria-label="Hide details"></button></div><div id="details"></div></aside>
 <dialog><div class="row"><h2 id="dialogTitle"></h2><button id="cancel" class="icon right" data-i="close" aria-label="Cancel"></button></div>
 <form id="form"><div id="inputs"></div><p id="error" role="alert"></p><div class="row end"><button id="back" type="button">Cancel</button><button id="save" class="primary">Save</button></div></form>
 </dialog>
+<div id="menu" hidden></div>
 <div id="notice" role="status" hidden></div>
 </body></html>
