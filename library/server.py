@@ -27,6 +27,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / 'tools'))
 from mosaic import collect, encode
+import partial
 
 STATIC = {'': ('index.html', 'text/html'), 'app.js': ('app.js', 'text/javascript'),
           'render.js': ('render.js', 'text/javascript'),
@@ -76,7 +77,7 @@ def viewer(row, server, engine=False):
     template = template[:start] + encode(boot) + template[end:]
     hook = 'try{\n const opening=minervaOpening(boot.exhibit,location.hash);'
     if hook not in template:
-        raise ValueError('Use the bundled Mosaic Viewer 2.1.0.')
+        raise ValueError('Use the bundled Mosaic Viewer 2.2.0.')
     template = template.replace(hook, 'if(boot.exhibit)'+hook)
     if engine:
         engine_js = (HERE/'engine.js').read_text(encoding='utf8')
@@ -136,7 +137,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.reply(server.storage.receive(self.rfile, length, info))
             if self.headers.get_content_type() != 'application/json':
                 return self.reply('Request blocked', 'text/plain', 403)
-            if not 0 < length <= 512000:
+            if not 0 < length <= (12_000_000 if route == 'render' else 512000):
                 raise ValueError('Request too large.')
             args = json.loads(self.rfile.read(length))
             if route == 'render':
@@ -265,6 +266,8 @@ def make_server(database, settings_file=None, fixed=False, collaborator=False):
     server.live = Live(server.sharing,collaborator)
     server.folders = FolderImport(catalog)
     server.rendering = Rendering(server)
+    if not collaborator:
+        partial.recover(server.rendering)
     server.tiles = {}
     server.host = '127.0.0.1:'+str(server.server_port)
     server.prefix = '/'+secrets.token_urlsafe(24)+'/'
@@ -283,7 +286,7 @@ if __name__ == '__main__':
     database, settings_file = startup(base, args.catalog)
     with make_server(database, settings_file, fixed=bool(args.catalog), collaborator=args.collaborator) as app:
         url = 'http://'+app.host+app.prefix
-        print('Mosaic Library 0.7.0   |   Catalog:', database, flush=True)
+        print('Mosaic Library 0.8.0   |   Catalog:', database, flush=True)
         print('Open in a browser on this computer:', url, flush=True)
         print('Keep this window open. Press Ctrl+C to stop.', flush=True)
         if not args.no_browser:

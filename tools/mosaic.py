@@ -10,6 +10,7 @@ import tempfile
 import xml.etree.ElementTree as ET
 import zipfile
 
+from portable import portable_payload
 from minerva import read_project, unpack_published
 
 TILE = 512
@@ -91,7 +92,7 @@ def package(d, folder, output):
                          ('/*__STUDIO_CSS__*/', 'studio.css'), ('/*__REMOTE__*/', 'remote.js'),
                          ('/*__STUDIO__*/', 'studio.js'), ('/*__VIDEO__*/', 'video.js'),
                          ('/*__LENS__*/', 'lens.js'), ('/*__ROI__*/', 'roi.js'),
-                         ('/*__FOCUS__*/', 'focus.js'), ('/*__COMPARE__*/', 'compare.js')]:
+                         ('/*__SAVE__*/', 'save.js'), ('/*__FOCUS__*/', 'focus.js'), ('/*__COMPARE__*/', 'compare.js')]:
         code = Path(__file__).with_name(name).read_text(encoding='utf-8')
         check('</script' not in code.lower(), 'Unexpected closing script tag in ' + name)
         template = template.replace(marker, code)
@@ -106,7 +107,7 @@ def package(d, folder, output):
         tiles = [(key, f.stat().st_size) for key, f in files.values()]
         # Separate inert blocks keep both packaging and browser decoding bounded.
         with output.open('x', encoding='utf-8') as out:
-            out.write(before + encode(dict(exhibit=d, tiles=tiles, blockSize=BLOCK_SIZE)))
+            out.write(before + portable_payload(d, tiles, BLOCK_SIZE).decode())
             for _, f in files.values():
                 fmt = f.suffix.lower()[1:].replace('jpg', 'jpeg')
                 with f.open('rb') as source:

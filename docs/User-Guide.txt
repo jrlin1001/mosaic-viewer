@@ -1,4 +1,4 @@
-MOSAIC 2.1.0  |  Offline multiplex image stories
+MOSAIC 2.2.0  |  Offline multiplex image stories
 ==============================================
 
 START HERE
@@ -150,7 +150,7 @@ MAKE A STORY WITHOUT INSTALLING SOFTWARE
    resolution and coarser levels for every layer. If a transfer stops,
    choose Retry download or a lower resolution in the same dialog to
    reuse verified tiles. Cancel discards these tiles. The story panel
-   opens when the copy is complete. Choose Export story to save it.
+   opens when the copy is complete. Choose Save as to save it.
    If tiles fail to stream, choose Details in the footer to see the
    failed request. Rebuilt previews use the same layer at the next
    finer level. The footer shows how many previews were rebuilt.
@@ -179,7 +179,13 @@ MAKE A STORY WITHOUT INSTALLING SOFTWARE
    another after it. Save the waypoint before navigating away. A waypoint
    stores the field, magnification, channel settings, text and annotations.
    Navigation discards unsaved adjustments to the current field.
-5. Click Export story before closing the tab. This is the persistence step.
+5. Choose Save (Ctrl+S or Cmd+S) to update an embedded local HTML.
+   Grant access to that same file when prompted. Library writes settings
+   in place. A standalone browser may copy the file internally. Choose
+   Save as for a new copy or when direct file access is unavailable.
+   For older embedded files choose Open > Upgrade Mosaic HTML in the
+   new Viewer, then open the downloaded copy. Library also offers a
+   one-time Upgrade and save with a backup of the original file.
    Choose whether to open at the current waypoint or the first one.
    Clear the update checkbox to keep the saved view unchanged after
    exploring. Review the downloaded copy.

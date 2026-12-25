@@ -1,6 +1,6 @@
-# Mosaic Library 0.7.0
+# Mosaic Library 0.8.0
 
-Mosaic Library is an optional local catalog for Mosaic Viewer 2.1.0. Use one editing session per local catalog. No Mosaic account, hosted service or online connection is needed to work with local files. Standalone Mosaic HTML stories still work independently.
+Mosaic Library is an optional local catalog for Mosaic Viewer 2.2.0. Use one editing session per local catalog. No Mosaic account, hosted service or online connection is needed to work with local files. Standalone Mosaic HTML stories still work independently.
 
 ## Start
 
@@ -9,17 +9,26 @@ Mosaic Library is an optional local catalog for Mosaic Viewer 2.1.0. Use one edi
 - **Browser** — Use a recent desktop Chrome or Edge. If the browser does not start, paste the local address printed by the launcher into your browser on the same computer. Treat the address as private. The port and address change on restart.
 - **Exit** — Export unfinished stories, close the tabs and press Ctrl+C in the console. Restart the launcher to return to the same catalog.
 
-## Upgrade from 0.1 through 0.6.0
+## Upgrade from 0.1 through 0.7.0
 
-Use **Back up catalog** and close the old launcher before starting 0.7.0. Extract the new package into a separate folder. The launcher reuses your catalog and adds tables for rendering backups and retired assets. No reimport is needed. If you used a custom `--catalog` path, use it again. Existing sample links still point to the old installation. Keep those samples or use **Relink file** to point to the matching files in the new folder.
+Use **Back up catalog** and close the old launcher before starting 0.8.0. Extract the new package into a separate folder. The launcher reuses your catalog and adds a recovery journal for interrupted saves. No reimport is needed. If you used a custom `--catalog` path, use it again. Existing sample links still point to the old installation. Keep those samples or use **Relink file** to point to the matching files in the new folder.
+
+## Save and upgrade HTML stories
+
+1. In **My library**, open a writable local Mosaic HTML. Change the mix or edit waypoints, ROIs, rotation, playback, lens or comparison. Update a waypoint before leaving it if you want to keep its current view.
+2. Choose **Save** or press **Ctrl+S** (**Cmd+S** on Mac). Check the options to capture the current view and choose the opening waypoint. On older files, confirm **Upgrade and save** once. The original HTML is backed up before replacement. A normal save on the new layout writes only the used settings prefix, leaves tile bytes at the same offsets and stores a small settings backup locally. Edits affect every dataset linking that file.
+3. To prepare several files without editing them, select the records and choose **Rendering → Upgrade HTML…**. Review paths and skipped files, confirm and choose **Upgrade**. Use **Rendering → Restore a rendering backup…** to undo the most recent change per file. An interrupted partial save is checked on the next regular Library startup. Keep local backups until you have verified the result.
+4. **Save as** or **Ctrl+Shift+S** creates a separate export. Add that file if you want a second record. Use this for protected files, larger settings or a new image source. Files in the configured Dropbox folder and managed shared assets cannot be patched directly. Save on the publisher's local original. Publication can still create a complete new shared HTML.
+
+Use the [format and recovery notes](../docs/Partial-Save.md) for capacity, browser and backup details.
 
 ## Batch rendering
 
-Mosaic Library 0.7.0 can transfer rendering settings from one standalone Mosaic HTML story to 1–1,000 selected records. The resulting HTML contains the settings and works offline without the catalog. Use the regular Library edition in **My library**. The collaborator edition and shared view are read-only for these operations.
+Mosaic Library 0.8.0 can transfer rendering settings from one standalone Mosaic HTML story to 1–1,000 selected records. The resulting HTML contains the settings and works offline without the catalog. Use the regular Library edition in **My library**. The collaborator edition and shared view are read-only for these operations.
 
 ### Copy and apply
 
-1. Right-click a reference story and choose **Copy rendering settings** to copy its saved groups. To include unsaved adjustments, open a local HTML story in Mosaic, adjust the channels and choose **Copy to Library** below the channel list. Save and relink newly created or renamed groups first. The source selection lasts for this launcher session.
+1. Right-click a reference story and choose **Copy rendering settings** to copy its saved groups. To include unsaved adjustments, open a local HTML story in Mosaic, adjust the channels and choose **Copy to Library** below the channel list. Save newly created or renamed groups first. The source selection lasts for this launcher session.
 2. Select destinations with Ctrl or Command, Shift, checkboxes, or **Select all** in a filtered dataset. Choose **Apply rendering…**. The source is excluded even if selected. A catalog record linked to several datasets is updated once and affects every link.
 3. Select one named group or all groups. Choose the settings to transfer. **Use current visibility and mix** turns visible markers from the viewer into the selected group's members. For a saved story, **Use opening waypoint mix** uses its initial view. Other groups use their saved definitions. The sliders adjust display brightness only.
 4. Choose a group policy. **Merge** updates same-name groups and adds missing groups. **Append** only adds new names. **Replace** requires a complete match and stops if an existing waypoint, lens, comparison or default would reference a missing group. Clearing **Group membership and order** limits the transfer to existing matching groups.
@@ -31,8 +40,8 @@ Mosaic Library 0.7.0 can transfer rendering settings from one standalone Mosaic 
 ### Matching, validation and recovery
 
 - Matching uses exact marker names first, then a unique match ignoring case and simple separators such as the hyphen in Pan-CK. Conflicting names, different RGB types, and missing markers are never silently substituted. Repeated Minerva references to the same marker and image plane count once. Data from a different antibody clone or staining batch may need separate review.
-- Only trusted, standalone Mosaic HTML stories up to 300 MB with named channel groups and embedded image blocks are eligible. Convert other formats first. Source and destination are rechecked before saving. Preview reads the display metadata. The writer streams the rest of the file unmodified, verifies the output hash and checks every tile block before installing it. The viewer version and encoded pixels are preserved. A batch commits one file at a time.
-- For in-place updates, allow room for a full backup per successful file plus a temporary copy of the largest destination. Select **Rendering → Restore a rendering backup…** to restore a record's most recent backup. Restoration makes a new backup of the current version. Externally edited or relinked files are protected. Older backups remain in `Rendering backups` beside the launcher settings (normally `%LOCALAPPDATA%\MosaicLibrary`). The companion JSON records the original path and SHA-256. For manual recovery copy the matching `.bak` to a fresh `.html` file, inspect it, then use **Relink file**. Resetting the catalog clears its history but leaves backup files intact.
+- Only trusted, standalone Mosaic HTML stories up to 300 MB with named channel groups and embedded image blocks are eligible. Convert other formats first. Source and destination are rechecked before saving. Preview reads the display metadata. Viewer 2.2 destinations use partial saves. For older HTML without a reserved area the batch still uses a verified full rewrite. Upgrade the selection first to avoid that rewrite. The viewer version and encoded pixels are preserved. A batch commits one file at a time.
+- For upgrades and legacy full rewrites, allow room for a full backup per successful file plus a temporary copy of the largest destination. Select **Rendering → Restore a rendering backup…** to restore a record's most recent backup. Restoration makes a new backup of the current version. Externally edited or relinked files are protected. Older backups remain in `Rendering backups` beside the launcher settings (normally `%LOCALAPPDATA%\MosaicLibrary`). A .settings backup contains the previous settings only. For a full backup, the companion JSON records the original path and SHA-256. For manual recovery copy the matching `.bak` to a fresh `.html` file, inspect it, then use **Relink file**. Resetting the catalog clears its history but leaves backup files intact.
 - The publisher updates the shared manifest after the batch. Failed publication leaves successful local updates in place. Resolve the reported error and use **Sync now**. Mosaic protects the configured Dropbox folder and managed assets from direct overwrites. For a relinked shared asset use local copies, inspect the new record and remove the previous dataset link only if appropriate.
 - **Rendering → Review obsolete shared files…** is optional. Only previously published, retired files tracked since v0.7 are eligible. Current references, files linked by the publisher's catalog and unrelated files are protected. Wait for all collaborators to sync and check for direct links before confirming. Cleanup moves the selected set out of Dropbox and keeps recovery copies under `Retired assets` beside the local settings. It does not reclaim space on that local drive. Older offline revisions may need to resync.
 
@@ -42,7 +51,7 @@ One publisher shares selected projects. Collaborators automatically see the hier
 
 ### Publisher setup
 
-1. Back up the catalog, close the previous launcher and start Mosaic Library 0.7.0 locally. Keep **Settings → Catalog folder** and **Downloaded stories** outside Dropbox.
+1. Back up the catalog, close the previous launcher and start Mosaic Library 0.8.0 locally. Keep **Settings → Catalog folder** and **Downloaded stories** outside Dropbox.
 2. Create or open a project, add folders and datasets, then link standalone Mosaic HTML stories to the datasets. For example, create **CRC → Orion** and add two HTML stories to the Orion dataset.
 3. Create a dedicated Dropbox folder, such as `D:\Dropbox\Mosaic_folder\CRC-Team`. Choose **Shared library → Browse**, select that folder, enable **Enable publishing from Mosaic on this computer** and choose **Save folder**. If Dropbox is already connected, verify the destination and use **Enable publishing in Dropbox…** or **Dropbox → Change folder or permissions** as needed.
 4. Select the projects to share. Check the counts and decide whether to include tags or notes. Notes may contain saved source URLs. Confirm sharing of current and future stories, then choose **Start publishing**.
@@ -125,7 +134,7 @@ If a previous version failed during rename, close that launcher, start this vers
 
 1. Select a dataset or start from **All images**. Choose **From URL** in the left sidebar.
 2. Paste the full public HTTPS link, including the shared view after `#`. Select **Fetch story**. Mosaic recognizes embedded Minerva HTML, extensionless CyCIF pages, directory links, a direct `exhibit.json` or a published ZIP. A ZIP link downloads the archive at this step.
-3. Check the title, layer count, opening view and host. **Stream preview** opens the viewer without saving a copy. For a ZIP the preview uses the downloaded archive. Return with **Back to download**. The Library saves the story from the link. Use **Export story** inside the preview to keep any separate edits.
+3. Check the title, layer count, opening view and host. **Stream preview** opens the viewer without saving a copy. For a ZIP the preview uses the downloaded archive. Return with **Back to download**. The Library saves the story from the link. Use **Save as** inside the preview to keep any separate edits.
 4. Choose a resolution, dataset or **Unfiled**, and format. The default for tiled stories is the finest level with at most 500 tiles when possible. The menu shows the dimensions and tile count. A published ZIP keeps its packaged resolution.
 5. Select **Save to Library**. Keep the launcher and tab open until the story appears. Double-click it to reopen offline. For ZIPs, confirm **Open in Mosaic** in the import dialog.
 
@@ -196,7 +205,7 @@ When working across datasets, **Move** and **Remove** require one source dataset
 3. Select an image and choose **Open in Mosaic**. Try **B** on the colorectal image to compare fluorescence and H&E. The viewer opens in a separate tab. Return to Library to see its preview and channel names.
 4. Use **Edit details** to change a display name, tags or notes. Search filters the selected collection. Switch to All images for a library-wide search.
 5. Make a second dataset, then choose an existing image under All images and **Link to dataset**. Removing a link retains the original. The last unlink places the record under Unfiled. **Forget image** removes only the unfiled catalog record and its metadata.
-6. Use **Export story** inside Mosaic to keep edits, waypoints and ROIs. Add the downloaded HTML or ZIP as another record to keep it in your library. The catalog does not autosave viewer sessions or manage revisions.
+6. Choose **Save** to update a writable HTML or **Save as** for a copy. Add the downloaded HTML or ZIP as another record to keep it in your library. The catalog does not autosave viewer sessions or manage revisions.
 
 ## Add your own data
 
@@ -205,7 +214,7 @@ Use **Add images** to choose up to 200 files, or paste full paths, one per line.
 | Source | What opens |
 | --- | --- |
 | Local exhibit.json or its folder path | The linked single-image Minerva/Mosaic exhibit. Keep the local tile folders together. |
-| Standalone Mosaic 2.0 HTML | Embedded data is read by the bundled viewer. Imported HTML scripts are not executed. This first catalog reader accepts files up to 300 MB. Open larger stories directly. |
+| Standalone Mosaic HTML | Embedded data is read by the bundled viewer. Imported HTML scripts are not executed. This first catalog reader accepts files up to 300 MB. Open larger stories directly. |
 | Published ZIP | The existing Mosaic import screen. Confirm **Open in Mosaic**. Existing browser ZIP limits apply. |
 | Grayscale single-file OME-TIFF | The existing setup dialog. Choose channels and a region if needed. Files above 512 MB require reselecting the original in the browser for direct access. Mosaic’s conversion limits still apply, including 32 MP per plane and 128 MP across selected planes. |
 
@@ -225,6 +234,6 @@ The catalog stores stable UUIDs and a versioned schema. A separate membership ta
 
 Run `python -m unittest discover -s library` for catalog tests. For desktop browser checks install Playwright and Chromium and run `python library/smoke.py` and `python library/render_smoke.py`. Set `CHROMIUM` for a custom browser executable. Set `TEST_TIFF=1` with NumPy and tifffile installed for the synthetic TIFF check.
 
-To assemble the Windows package, obtain the [Python 3.14.3 embeddable x64 ZIP](https://www.python.org/ftp/python/3.14.3/python-3.14.3-embed-amd64.zip) and run `python library/bundle.py python-3.14.3-embed-amd64.zip Mosaic-Library-0.7.0-Win64.zip` from the repository. Append `--collaborator` and choose a different output filename for the follower edition. The builder verifies the pinned SHA-256 and includes the Python license. Build only from an unmodified checkout with the public examples.
+To assemble the Windows package, obtain the [Python 3.14.3 embeddable x64 ZIP](https://www.python.org/ftp/python/3.14.3/python-3.14.3-embed-amd64.zip) and run `python library/bundle.py python-3.14.3-embed-amd64.zip Mosaic-Library-0.8.0-Win64.zip` from the repository. Append `--collaborator` and choose a different output filename for the follower edition. The builder verifies the pinned SHA-256 and includes the Python license. Build only from an unmodified checkout with the public examples.
 
 The preview thumbnails use the public CRC01 and XT344 images included with Mosaic. See [CRC01 credits](../NOTICE.txt) and [XT344 source and attribution](../examples/XT344.md).

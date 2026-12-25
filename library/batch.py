@@ -3,6 +3,7 @@ from contextlib import contextmanager
 from copy import deepcopy
 from datetime import datetime
 from hashlib import sha256
+import json
 import os
 from pathlib import Path
 import shutil
@@ -74,7 +75,7 @@ def rewrite(src, tmp, start, end, payload):
         os.fsync(out.fileno())
     require(digest(tmp)==expected.hexdigest(), 'Written file failed verification.')
     _, offset, doc = header(tmp)
-    require(encode(doc)==payload, 'Written settings failed verification.')
+    require(doc==json.loads(payload), 'Written settings failed verification.')
     verify_tiles(tmp,offset,doc)
     return expected.hexdigest()
 
@@ -145,6 +146,11 @@ class Rendering:
         changes = transform(source, doc['exhibit'], options, manual)
         payload = encode(doc)
         require(payload!=before, 'Settings already match.')
+        if 'mosaicSave' in doc:
+            from portable import portable_payload
+            payload = portable_payload(doc['exhibit'],doc['tiles'],doc['blockSize'],
+                                       fresh=False,info=doc['mosaicSave'])
+            changes['partialSave'] = not options.get('copy')
         size = row['bytes']+len(payload)-(end-start)
         require(size<=LIMIT, 'Updated HTML would exceed 300 MB.')
         with self.cat.connection() as db:
@@ -186,6 +192,25 @@ class Rendering:
         return dict(token=token,results=results,publishing=self.plan['publishing'],
                     size=sum(entry[0][3] for entry in entries.values()))
 
+    def preview_upgrade(self, keys):
+        require(isinstance(keys,list) and 0<len(keys)<=1000, 'Select 1–1,000 stories.')
+        results,entries = [],{}
+        for key in dict.fromkeys(keys):
+            title = 'Unavailable record'
+            try:
+                title = self.cat.image(key)['title']
+                row,path,stamp = self.record(key)
+                self.local(path)
+                require('mosaicSave' not in header(path,settings=True)[2], 'Already upgraded.')
+                results.append(dict(id=key,title=title,status='Ready'))
+                entries[key] = stamp
+            except Exception as exc:
+                results.append(dict(id=key,title=title,status='Skipped',reason=error_text(exc)))
+        self.plan = dict(token=uuid4().hex,upgrade=True,entries=entries,catalog=self.cat.path,
+                         location=self.s.storage.dropbox,publishing=self.s.live.info().get('role')=='publish')
+        return dict(token=self.plan['token'],results=results,publishing=self.plan['publishing'],
+                    size=sum(entry[3] for entry in entries.values()))
+
     def backup(self, path):
         folder = safe_dir(self.s.storage,'Rendering backups')
         dest = folder/(uuid4().hex+'.bak')
@@ -225,11 +250,27 @@ class Rendering:
         return str(backup)
 
     def write_one(self, key, plan):
+        import partial
+        if plan.get('upgrade'):
+            row,path,stamp = self.record(key)
+            self.local(path)
+            require(stamp==plan['entries'][key], 'Story changed. Preview again.')
+            result = partial.upgrade(self,row,path,stamp)
+            return key, 'Upgraded. Backup: '+result['backup']
         _,source = self.checked_source()
         options = plan['options']
         row,path,token,start,end,payload,_ = self.prepare(key,source,options,plan['manual'].get(key,{}))
         require(token==plan['entries'][key], 'File or dataset links changed. Preview again.')
         copying = options.get('copy')
+        target = json.loads(payload)
+        if 'mosaicSave' in target:
+            if not copying:
+                doc = header(path)[2]
+                result = partial.patch(self,row,path,token[0],start,doc,target['exhibit'])
+                return key, f"{result['bytesWritten']:,} settings bytes saved. Backup: "+result['backup']
+            from portable import portable_payload
+            payload = portable_payload(target['exhibit'],target['tiles'],target['blockSize'],
+                                       minimum=target['mosaicSave']['room'])
         folder = safe_dir(self.s.storage,'Rendered stories') if copying else path.parent
         with staging(folder) as tmp:
             sha = rewrite(path,tmp,start,end,payload)
@@ -261,13 +302,16 @@ class Rendering:
         require(item, 'Backup no longer available.')
         row,path,stamp = self.record(item['image'])
         self.local(path)
+        if item['modified'].startswith('settings:'):
+            import partial
+            return partial.restore(self,row,path,stamp,item)
         require(str(path)==item['source'] and digest(path)==item['modified'],
                 'The file has changed since this batch. Automatic restore stopped.')
         folder = safe_dir(self.s.storage,'Rendering backups')
         backup = ordinary(folder/Path(item['backup']).name)
         with staging(path.parent) as tmp:
             require(copy_verified(backup,tmp)==item['original'], 'Backup failed verification.')
-            _,end,doc = header(tmp)
+            _,end,doc = header(tmp,settings=True)
             verify_tiles(tmp,end,doc)
             self.replace(row,path,stamp,tmp,item['original'])
         return row['title']
@@ -316,12 +360,19 @@ class Rendering:
                 return self.history()
             if action=='select':
                 return self.select(args)
+            if action=='upgradePreview':
+                self.plan = None
+                return self.preview_upgrade(args['ids'])
             if action=='preview':
                 self.plan = None
                 return self.preview(args)
             require(self.s.sharing.lock.acquire(False), 'Publication or transfer in progress. Try again shortly.')
             started = False
             try:
+                if action=='save':
+                    import partial
+                    with self.cat._mutex:
+                        return partial.save(self,args)
                 if action=='restore':
                     require(args.get('confirm') is True, 'Confirm restoration.')
                     with self.cat._mutex:
@@ -335,7 +386,8 @@ class Rendering:
                         and self.s.storage.dropbox==plan['location'] and
                         plan['publishing']==(self.s.live.info().get('role')=='publish'),
                         'Preview expired or storage changed. Review the files again.')
-                self.checked_source()
+                if not plan.get("upgrade"):
+                    self.checked_source()
                 keys = list(dict.fromkeys(args['ids']))
                 require(keys and set(keys)<=plan['entries'].keys(), 'Select only reviewed, compatible stories.')
                 self.plan = None

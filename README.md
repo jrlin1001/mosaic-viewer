@@ -1,10 +1,16 @@
-# Mosaic 2.1.0
+# Mosaic 2.2.0
 
 Mosaic is an offline-capable viewer and story editor for multiplex tissue imaging. Explore an image, mix fluorescence channels, annotate regions and distribute a guided tour as one HTML file or a ZIP of image tiles. Recipients can open either format without a server or a Python installation.
 
-## Mosaic Library 0.7.0 · Local catalog and Dropbox sharing
+## Save settings in place
 
-Run `python library/server.py` from a checkout with Python 3.10+ or use **Start Mosaic Library.cmd** on Windows. [Mosaic Library](library/README.md) organizes projects, folders and datasets in a local SQLite catalog. Use [From URL](library/README.md#fetch-a-minerva-story) to preview a Minerva story and save it directly to a dataset. Choose where to keep the catalog and new offline stories in **Settings**. Link existing OME-TIFFs, Mosaic HTML stories, published ZIPs and local exhibits without copying originals. Use [Import folder](library/README.md#import-a-folder-of-html-stories) to scan HTML stories, mirror subfolders as datasets and review duplicate and error reports. Select multiple images and drag them to a dataset, copy links, move entire folders or undo recent organization changes. Open a record in Mosaic and use **Export story** to keep viewer edits. No catalog is required to view a standalone story.
+Open a local, embedded HTML and press **Ctrl+S** or **Cmd+S**. Confirm the current view and opening waypoint. Mosaic Library saves settings directly inside the story and backs them up locally. In a standalone browser, grant access to the same file if prompted. Use **Save as** for a separate copy.
+
+To convert an older HTML once, use **Upgrade and save** in Library, select multiple files under **Rendering → Upgrade HTML…**, or choose **Open → Upgrade Mosaic HTML** in Viewer 2.2 to download an upgraded copy. [How partial saves, backups and Dropbox publication work](docs/Partial-Save.md).
+
+## Mosaic Library 0.8.0 · Local catalog and Dropbox sharing
+
+Run `python library/server.py` from a checkout with Python 3.10+ or use **Start Mosaic Library.cmd** on Windows. [Mosaic Library](library/README.md) organizes projects, folders and datasets in a local SQLite catalog. Use [From URL](library/README.md#fetch-a-minerva-story) to preview a Minerva story and save it directly to a dataset. Choose where to keep the catalog and new offline stories in **Settings**. Link existing OME-TIFFs, Mosaic HTML stories, published ZIPs and local exhibits without copying originals. Use [Import folder](library/README.md#import-a-folder-of-html-stories) to scan HTML stories, mirror subfolders as datasets and review duplicate and error reports. Select multiple images and drag them to a dataset, copy links, move entire folders or undo recent organization changes. Open a record in Mosaic and use **Save** to keep edits in a local HTML. No catalog is required to view a standalone story.
 
 **[Batch rendering](library/README.md#batch-rendering)** copies channel groups, colors and brightness from a reference HTML or live viewer mix to one or more stories. Review marker matches, then save independent copies or update the original HTML with verified local backups. Published projects sync automatically.
 
@@ -56,7 +62,7 @@ Both groups use the same registered image. The viewer does not register separate
 1. For a new OME-TIFF or aligned image stack, enter **Rotation (° clockwise)** during setup. An imported Minerva story starts with its published orientation.
 2. Choose **Rotate image** beside **Fit**. Drag the slider or enter an angle such as `−12.5°` (type `-12.5`). Positive angles rotate clockwise. Press **[** or **]** to turn by 90°. **Reset 0°** shows the original image axes.
 3. **Save to waypoint** changes only that waypoint’s angle. To keep the previous view and create a new one, rotate and use **+** beside Story. **Apply to all** replaces every saved angle. The target beside Next restores the saved view after a temporary turn.
-4. **Export story** saves the changes. HTML, ZIP, autoplay and video use the saved orientations. Drawing coordinates and raw image pixels stay unchanged.
+4. **Save as** saves the changes. HTML, ZIP, autoplay and video use the saved orientations. Drawing coordinates and raw image pixels stay unchanged.
 
 [Try it on XT344](https://jrlin1001.github.io/mosaic-viewer/XT344.html). The initial orientation is −137°. Use **Fit** after turning to see the whole section.
 
@@ -74,7 +80,7 @@ Story video runs locally without screen sharing or sound. It includes the visibl
 
 1. Choose a category beneath the image toolbar. Open **ROIs → + Category** to create your own label and color.
 2. Press **C** and drag from the center for a circle, **E** and drag between opposite corners for an oval, **R** for a rectangle or **P** to trace a polygon. Release to finish. **Esc** cancels the current drawing.
-3. In **ROIs**, name each region, change its category, locate it or remove it. **Save waypoint** before navigating and **Export story** to keep an editable HTML or ZIP copy.
+3. In **ROIs**, name each region, change its category, locate it or remove it. **Save waypoint** before navigating and **Save as** to keep an editable HTML or ZIP copy.
 4. Use **Import file** to preview CSV, GeoJSON or QuPath annotation GeoJSON and append regions to this view. Export the current view or all waypoints. Verify the pixel origin and downsampling when using a cropped or reduced image.
 
 [Try the annotation lesson](https://jrlin1001.github.io/mosaic-viewer/guide/#annotate) · [QuPath workflow, CSV example and coordinates](docs/ROIs.md). Older standalone files keep their original viewer.
@@ -85,7 +91,7 @@ Story video runs locally without screen sharing or sound. It includes the visibl
 2. Open **index.html** in a desktop browser. Keep the **images** directory beside it.
 3. Step through the five waypoints with the arrow keys or choose **Autoplay**. Set the interval from 1 to 600 seconds (default 5) and select **Loop** to repeat the tour. Choose **H&E** in the Channels menu to compare histology with the current fluorescence view.
 4. Click **Open** to build from an OME-TIFF, convert a Minerva project, import a published folder or ZIP, or combine aligned grayscale images. Use **+** beside Channels to save a mix and **+** beside Story to save a waypoint.
-5. Use **Export story** before closing. To embed every tile, first open the data folder through the file picker. The browser can then read the local images for export.
+5. Use **Save as** before closing. To embed every tile, first open the data folder through the file picker. The browser can then read the local images for export.
 
 The demonstration includes Hoechst, Pan-CK, CD45, CD31, CD3e, CD20, Ki67 and alpha-SMA, with a registered H&E view. It uses a cropped display pyramid from the [Minerva Story colorectal example](https://github.com/labsyspharm/minerva-story/tree/d29eaaf708bed4ee7dbefd9b96546409583b8d9b/data/images/P37_S29-CRC01). Its scale is in pixels.
 
@@ -115,7 +121,7 @@ Copy the [Liu and Lin PG link](https://www.cycif.org/data/liu-lin-2019/PG.html#s
 | **Minerva folder** | A local published story directory containing `exhibit.json` and the tile folders. |
 | **Minerva or Mosaic ZIP** | An archive containing one published exhibit and its images. |
 
-Use the pencil to update the first waypoint, then pan, zoom and select **+** beside Story to add views. Choose **Export story** to save the result. Local file imports stay on this computer. URL imports contact the selected servers. Raw OME-TIFFs are converted to display tiles.
+Use the pencil to update the first waypoint, then pan, zoom and select **+** beside Story to add views. Choose **Save as** to save the result. Local file imports stay on this computer. URL imports contact the selected servers. Raw OME-TIFFs are converted to display tiles.
 
 Browser TIFF conversion supports single-plane, unsigned 8/16-bit multiplex images. It allows 32 million pixels per plane and 128 million pixels total. Use a pixel region or the Python packager below for larger images. See [import formats and limits](docs/Import.md) for details.
 

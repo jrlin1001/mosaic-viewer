@@ -45,6 +45,10 @@ async function renderTools(pics,choose=false){
   }
   fields.push(node('p','Use the image menu to copy saved settings, or choose Copy to Library in the viewer to include live adjustments. Select one or more destinations, then choose Apply rendering.'));
   if(!choose){
+   if(pics.length)fields.push(renderStep('Upgrade HTML…',async()=>{
+    const ids=pics.map(p=>p.id),review=await renderCall('upgradePreview',{ids});
+    dialog.close();renderReview(pics,{title:'Viewer 2.2'},{upgrade:true,options:{}},review)
+   }));
    if(source&&pics.length)fields.push(renderStep('Apply to selection…',()=>{dialog.close();renderOptions(pics)},'primary'));
    fields.push(renderStep('Restore a rendering backup…',renderHistory));
    if(liveInfo.role==='publish')fields.push(renderStep('Review obsolete shared files…',reviewRetired));
@@ -99,7 +103,7 @@ function renderReview(pics,source,args,review){
  counts.textContent=ready+' ready · '+partial+' partial · '+(pics.length-ready-partial)+' skipped · '+size(review.size)+' of input files';
  const selected=()=>eligible.filter(i=>i.checked).map(i=>i.value);
  function update(){
-  $('save').textContent=pending.size?'Recheck matches':(args.options.copy?'Create copies':'Update HTML')+' ('+selected().length+')';
+  $('save').textContent=pending.size?'Recheck matches':(args.upgrade?'Upgrade':args.options.copy?'Create copies':'Update HTML')+' ('+selected().length+')';
  }
  for(const row of review.results){
   const block=node('div','','renderItem');
@@ -110,6 +114,7 @@ function renderReview(pics,source,args,review){
   }
   title.append(node('strong',row.title),node('span',row.status,'renderBadge '+row.status));
   block.append(title,node('p',pics.find(p=>p.id===row.id)?.path||'','renderPath'));
+  if(row.groups&&!args.options.copy)block.append(node('p',row.partialSave?'Settings only':'Legacy HTML · full file rewrite'));
   if(row.reason)block.append(node('p',row.reason));
   if(row.groups){
    block.append(node('p',row.groups.join(' · ')+'  /  '+row.matched+' matched markers · '+row.adjusted+(row.adjusted===1?' saved mix updated':' saved mixes updated')));
@@ -130,10 +135,11 @@ function renderReview(pics,source,args,review){
  }
  const warning=node('p',(partial?'Partial matches start unchecked. Map missing markers or explicitly include only the matched channels. ':'')+
   (review.publishing?'Stories in published projects sync to Dropbox automatically. ':'')+
-  (args.options.copy?'Copies inherit all dataset links, tags and notes.':'Originals will be replaced. Local backups are kept under Rendering backups.'));
+  (args.upgrade?'This one-time conversion backs up and replaces each original. Future saves update only settings.':
+   args.options.copy?'Copies inherit all dataset links, tags and notes.':'Local backups are kept under Rendering backups.'));
  const confirm=shareOption('renderConfirm',args.options.copy?'Create the selected copies':'Back up and update the selected files');
  const back=renderStep('Change settings',()=>{dialog.close();renderOptions(pics,args)},'quiet');
- renderForm('Review rendering',[node('strong','Source · '+source.title),counts,rows,warning,confirm,back],'Apply',async()=>{
+ renderForm(args.upgrade?'Upgrade HTML stories':'Review rendering',[node('strong','Source · '+source.title),counts,rows,warning,confirm,...(args.upgrade?[]:[back])],'Apply',async()=>{
   if(pending.size){
    for(const {id,name,value} of pending.values()){
     const map=args.manual[id]??=Object.create(null);

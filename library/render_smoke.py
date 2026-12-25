@@ -80,7 +80,7 @@ def run(browser,work):
         page.check('#restoreConfirm')
         page.click('#save')
         page.wait_for_selector('dialog',state='hidden')
-        assert sum(f.read_bytes()==original.read_bytes() for f in files[1:])==1
+        assert sum(header(f)[2]['exhibit']==header(original)[2]['exhibit'] for f in files[1:])==1
         page.set_viewport_size({'width':390,'height':844})
         page.click('#renderTools')
         page.get_by_text('Last batch report').click()

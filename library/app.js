@@ -535,7 +535,7 @@ function add(sample=false){
  const fields=[],paths=field('Full paths, one per line','paths','',4);
  if(!sample){
   paths.lastChild.maxLength=100000;
-  fields.push(node('p','Link OME-TIFFs, Mosaic 2.0 HTML, story ZIPs or exhibit.json. Originals stay in place.'),
+  fields.push(node('p','Link OME-TIFFs, Mosaic HTML, story ZIPs or exhibit.json. Originals stay in place.'),
    picker(paths.lastChild,true),paths);
  }else fields.push(node('p','Add CRC01 colorectal tissue and XT344 kidney xenograft from the included examples.'));
  fields.push(destinations(choices,isGroup?choices[0].id:target?.id,!isGroup));
@@ -556,7 +556,7 @@ function link(pic){
 function edit(pic){
  const tags=field('Tags, separated by commas','tags',pic.tags);tags.lastChild.maxLength=600;
  form('Edit image details',[field('Display name','title',pic.title),tags,field('Catalog notes','notes',pic.notes,4),
-  node('p','These details apply wherever this image is linked. Story edits are saved separately using Export story in Mosaic.')],'Save',async data=>{
+  node('p','These details apply wherever this image is linked. Choose Save in Mosaic to update the story itself.')],'Save',async data=>{
   await api('edit',{id:pic.id,...data});await refresh();
  });
 }
@@ -668,7 +668,7 @@ function importFolder(sharedPath=''){
   if(preview)group('Stories ready to import',data.files);
   if(!preview)group('Planned datasets',routes);
   const download=button('Download report',()=>{
-   const lines=['Mosaic Library 0.7.0',input.value,location.lastChild.selectedOptions[0].text,
+   const lines=['Mosaic Library 0.8.0',input.value,location.lastChild.selectedOptions[0].text,
     data.found+' HTML files, '+data.added+' imported, '+data.skipped+' skipped, '+data.errors+' errors',data.failure];
    for(const [heading,rows] of [['Planned datasets',routes],['Ready',data.files||[]],['Imported files',data.imported||[]],['Errors',data.issues],['Skipped',data.duplicates]]){
     lines.push('',heading);for(const [a,b] of rows)lines.push(a+'  —  '+b);

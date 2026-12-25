@@ -182,6 +182,13 @@ dialog label{display:block;color:#dcdcea;margin:14px 0;font-size:13px}.option{wi
 }
 @media(max-width:350px){#utils{gap:0}#utils button{width:25px}#tools .icon{width:24px}}
 @media(max-width:760px){#stage:has(#channelDock:not([hidden])) #rotationPanel{top:auto;bottom:52px;max-height:calc(100% - 60px)}}
+#saveStory{background:#302c43;color:#e0d9ff;border-color:#4c446d}
+#saveStory:hover{background:#453b60}
+#saveStory svg{width:16px}
+#partialForm p{margin:10px 0}
+@media(max-width:1150px){#saveStory span{display:none}}
+@media(max-width:430px){header{gap:3px;padding:0 5px}header button{padding:6px}header #title{display:none}header .brand svg{width:24px}}
+@media(max-width:340px){header button{padding:4px}header .brand{display:none}}
 /*__STUDIO_CSS__*/
 </style></head>
 <body>
@@ -194,7 +201,8 @@ dialog label{display:block;color:#dcdcea;margin:14px 0;font-size:13px}.option{wi
 <button id="fromURL" data-i="link" title="Fetch a Minerva story from a URL"><span>From URL</span></button>
 <button id="open" data-i="folder" title="Build from OME-TIFF or import a Minerva story"><span>Open</span></button>
 <button id="record" data-i="video" title="Record video"><span>Record video</span></button>
-<button id="export" data-i="export" class="primary" title="Export story"><span>Export story</span></button>
+<button id="saveStory" data-i="disk" title="Save current story (Ctrl+S)"><span>Save</span></button>
+<button id="export" data-i="export" class="primary" title="Save as or export story"><span>Save as</span></button>
 </header>
 <main><div id="field">
 <div id="pairControls" hidden>
@@ -295,6 +303,8 @@ dialog label{display:block;color:#dcdcea;margin:14px 0;font-size:13px}.option{wi
 'use strict';
 const $=s=>document.getElementById(s), $$=s=>[...document.querySelectorAll(s)];
 const boot=JSON.parse($('payload').textContent);
+let writableStory=boot.mosaicSave||null;
+const initialTileIndex=boot.tiles&&JSON.stringify(boot.tiles);
 $('payload').textContent='__'+'PAYLOAD__';
 // Detach data blocks before serializing the reusable viewer shell. Only
 // decode a tile when it is displayed or included in another export.
@@ -312,6 +322,7 @@ if(boot.tiles){
 }
 const shell='<!doctype html>\n'+document.documentElement.outerHTML;
 const icons={
+ disk:'M4 3h12l5 5v13H3V3h1M7 3v6h9V3M7 21v-8h10v8',
  circle:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0Z',
  ellipse:'M22 12a10 6 0 1 1-20 0 10 6 0 1 1 20 0Z',
  compare:'M3 4h18v16H3ZM12 4v16',swap:'M4 8h16l-4-4M20 16H4l4 4',
@@ -908,6 +919,11 @@ canvas.onpointerup=e=>{
 };
 canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(drag?.id===e.pointerId)setTool('pan')};
 document.onkeydown=e=>{
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){
+  e.preventDefault();
+  if(!e.repeat&&!$('dlg').open&&!drag)(e.shiftKey?$('export'):$('saveStory')).click();
+  return
+ }
  if(!$('dlg').open&&e.key==='Escape'&&!$('dockMixer').hidden){$('dockDone').click();return}
  if(e.key==='Escape'&&!$('rotationPanel').hidden){$('closeRotation').click();return}
  if($('dlg').open||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
@@ -934,7 +950,7 @@ function edit(add){
 }
 $('add').onclick=()=>edit(true);$('edit').onclick=()=>edit(false);
 $('help').onclick=()=>{
- modal('About this image','<div id="helptext"><p id="about"></p><p class="muted" id="credit"></p><h3>Explore</h3><p>Drag to pan, scroll to zoom, or press 0 to fit. Use ← and → for waypoints. Autoplay shows each loaded view for 1–600 seconds. Select Loop to repeat. Press Escape to pause. Press 2 for floating channels, 1 to restore the sidebar, or F for the full image. Drag the handle to reposition the toolbar. Choose Record video to save the tour as MP4 or WebM. Clear Play all saved waypoints once to record a manual walkthrough. Change a channel color by clicking its swatch. The slider changes brightness.</p><h3>Author</h3><p>Press B or choose Side by side to compare two groups. Pan or zoom in either pane. Adjust A or B independently and use the central arrows to swap views. Press L or choose Lens beside Channels to compare a second group in the same field. In Pan mode drag inside the lens to move it or drag its rim to resize. Save the lens with the waypoint. Use Rotate beside Fit to set an angle. Press [ or ] for quarter turns. Save to waypoint updates just its angle. Apply to all replaces all waypoint angles. Choose a category before drawing an area. Drag a circle from its center (C), an oval from opposite corners (E), a box (R) or an arrow (A). Open ROIs to manage categories and import or export CSV, GeoJSON or QuPath GeoJSON. For a freehand region of interest, press P and drag around the boundary. Release to close the polygon or press Esc to cancel. Undo removes the last mark. Save before changing waypoints. Use Studio to organize waypoints, rename groups and edit project settings. Choose From URL for a public Minerva story. Use the pencil to update a waypoint or + to add one. The + beside Channels saves a new group from visible channels. Export before closing. Changes are held in memory.</p><p class="muted">Mosaic 2.1.0 • Independent viewer for display images. Single-image stories only. Masks, linked plots, audio and rich formatting are omitted. Brightness is for visualization only.</p></div>');
+ modal('About this image','<div id="helptext"><p id="about"></p><p class="muted" id="credit"></p><h3>Explore</h3><p>Drag to pan, scroll to zoom, or press 0 to fit. Use ← and → for waypoints. Autoplay shows each loaded view for 1–600 seconds. Select Loop to repeat. Press Escape to pause. Ctrl+S saves the current view and settings. Ctrl+Shift+S opens Save as. Press 2 for floating channels, 1 to restore the sidebar, or F for the full image. Drag the handle to reposition the toolbar. Choose Record video to save the tour as MP4 or WebM. Clear Play all saved waypoints once to record a manual walkthrough. Change a channel color by clicking its swatch. The slider changes brightness.</p><h3>Author</h3><p>Press B or choose Side by side to compare two groups. Pan or zoom in either pane. Adjust A or B independently and use the central arrows to swap views. Press L or choose Lens beside Channels to compare a second group in the same field. In Pan mode drag inside the lens to move it or drag its rim to resize. Save the lens with the waypoint. Use Rotate beside Fit to set an angle. Press [ or ] for quarter turns. Save to waypoint updates just its angle. Apply to all replaces all waypoint angles. Choose a category before drawing an area. Drag a circle from its center (C), an oval from opposite corners (E), a box (R) or an arrow (A). Open ROIs to manage categories and import or export CSV, GeoJSON or QuPath GeoJSON. For a freehand region of interest, press P and drag around the boundary. Release to close the polygon or press Esc to cancel. Undo removes the last mark. Save before changing waypoints. Use Studio to organize waypoints, rename groups and edit project settings. Choose From URL for a public Minerva story. Use the pencil to update a waypoint or + to add one. The + beside Channels saves a new group from visible channels. Use Ctrl+S to save settings or Ctrl+Shift+S for a separate copy. Choose Open → Upgrade Mosaic HTML to convert an older embedded file.</p><p class="muted">Mosaic 2.2.0 • Independent viewer for display images. Single-image stories only. Masks, linked plots, audio and rich formatting are omitted. Brightness is for visualization only.</p></div>');
  put('about',plain(ex.Header)||im.Description||ex.Title);put('credit',ex.Credit||'')
 };
 function option(id,k,title,sub){return '<button class="option" id="'+id+'">'+icon(k)+'<span>'+title+'<small>'+sub+'</small></span></button>'}
@@ -969,9 +985,12 @@ $('snap').onclick=()=>{
 };
 const dataURL=file=>new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.readAsDataURL(file)});
 function build(data){return shell.replace('__'+'PAYLOAD__',()=>JSON.stringify(data).replaceAll('<','\\u003c'))}
-function manifest(current){
+function savedStory(current,title,openHere){
  const all=clone(steps);if(current)Object.assign(all[index],capture());
- const title=$('exportName').value.trim()||ex.Title;return {...ex,MosaicPlayback:playbackSettings(),MosaicStart:$('openHere').checked?index:undefined,Title:title,Stories:[{Name:title,Waypoints:all}]}
+ return {...ex,MosaicPlayback:playbackSettings(),MosaicStart:openHere?index:undefined,Title:title,Stories:[{Name:title,Waypoints:all}]}
+}
+function manifest(current){
+ return savedStory(current,$('exportName').value.trim()||ex.Title,$('openHere').checked)
 }
 function relevant(){
  const paths=new Set(channels.map(c=>c.p));
@@ -1005,7 +1024,7 @@ function asBlob(value){
 async function embeddedHTML(exhibit,rows,total){
  const [before,after]=shell.split('__'+'PAYLOAD__');
  const tiles=rows.map(([,f])=>[f.key,tileBytes(f.value)]);
- const parts=[before,JSON.stringify({exhibit,tiles,blockSize:BLOCK_SIZE}).replaceAll('<','\\u003c')];
+ const parts=[before,portablePayload(exhibit,tiles,BLOCK_SIZE)];
  const separator='</scr'+'ipt><script type="application/octet-stream" class="mosaic-block">';
  let done=0;
  for(const [,f] of rows){
@@ -1065,6 +1084,7 @@ async function deliver(kind){
   changed=false;$('dlg').close()
  }catch(e){problem(e);for(const id of ['html','zip'])if($(id))$(id).disabled=false}
 }
+/*__SAVE__*/
 /*__REMOTE__*/
 /*__STUDIO__*/
 /*__LENS__*/

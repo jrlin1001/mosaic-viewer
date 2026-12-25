@@ -29,7 +29,7 @@ def encode(data):
     return raw
 
 
-def header(path):
+def header(path, *, settings=False):
     """Only read metadata for a preview. Return offsets bracketing the JSON."""
     check_story(path, path.stat().st_size)
     with path.open('rb') as f:
@@ -43,7 +43,8 @@ def header(path):
             require(block and len(data) <= MAX_HEADER + start, 'Incomplete story metadata.')
             data.extend(block)
     doc = json.loads(data[start:end])
-    validate(doc['exhibit'])
+    validator = validate_settings if settings else validate
+    validator(doc['exhibit'])
     return start, end, doc
 
 
@@ -72,6 +73,7 @@ def verify_tiles(path, end, doc):
                     remaining -= len(chunk)
                 require(f.read(pad) == b'='*pad, 'Invalid tile padding.')
         require(f.read(len(END)) == END, 'Truncated or oversized image block.')
+        return f.tell()-len(END)
 
 
 def points(ex):
@@ -97,6 +99,19 @@ def channels(ex):
         require(old['Name']==c['Name'] and bool(old.get('Rendered'))==bool(c.get('Rendered')),
                 'One plane has conflicting marker names or types.')
     return list(planes.values())
+
+
+def validate_settings(ex):
+    """An older story may have pre-rendered groups instead of individual planes."""
+    groups = ex.get('Groups') or []
+    if not any(group.get('Path') for group in groups):
+        return validate(ex)
+    markers = {c['Name'] for c in channels(ex)}
+    names = {g['Name'] for g in groups}
+    require(len(names)==len(groups) and all(g.get('Path') or
+            (g.get('Channels') and set(g['Channels'])<=markers) for g in groups),
+            'Missing or inconsistent rendered groups.')
+    require(all(not w.get('Group') or w['Group'] in names for w in points(ex)), 'Unknown waypoint group.')
 
 
 def validate(ex):

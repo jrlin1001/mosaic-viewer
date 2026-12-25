@@ -157,11 +157,12 @@ dl{display:block}dd{margin:4px 0 15px}.reference h2{font-size:28px}
 </article>
 <article hidden id="export" data-label="Export">
 <h2>Save your work</h2>
-<ol><li>Choose <strong>Export story</strong>. Check whether to update the current waypoint and open the file at this view.</li>
+<p>In a downloaded HTML, press <strong>Ctrl+S</strong> to save settings. Select the same file if asked. For older stories, use <strong>Open → Upgrade Mosaic HTML</strong> and open the new copy.</p>
+<ol><li>Choose <strong>Save as</strong> for a separate file. Check whether to update the current waypoint and open the file at this view.</li>
 <li>Choose <strong>Single HTML</strong> for one file, or <strong>ZIP package</strong> for an extractable folder.</li>
 <li>Reopen your export offline. Check your new waypoint, its marks and the visible channels.</li></ol>
-<div class="tools"><button data-tool="export">Export story</button><button data-tool="snap">Save PNG</button></div>
-<p class="hint">Download viewer gives you a fresh example. Only Export story keeps your edits. A PNG captures the field and visible marks without controls or a scale bar.</p>
+<div class="tools"><button data-tool="export">Save as</button><button data-tool="snap">Save PNG</button></div>
+<p class="hint">Download viewer gives you a fresh example. Save as keeps your edits in a new file. A PNG captures the field and visible marks without controls or a scale bar.</p>
 </article>
 <article hidden id="import" data-label="Import">
 <h2>Use your own data</h2>
@@ -204,7 +205,7 @@ dl{display:block}dd{margin:4px 0 15px}.reference h2{font-size:28px}
 <dt>Minerva Author</dt><dd>Pair the .story.json project with its original OME-TIFF. Check the channel mapping before choosing Convert story.</dd>
 <dt>Public URL</dt><dd>Use <strong>From URL</strong> and <strong>Fetch story</strong>. Confirm the specimen, tile host and opening view. Choose Stream story for online browsing or Make offline copy to fetch all layers at a selected resolution.</dd>
 </dl>
-<p>During streaming, use <strong>Export story</strong> and <strong>Download for offline use</strong>. Retry interrupted transfers in the same dialog to reuse verified tiles. Export the result before closing the tab. If a host blocks cross-origin reads, request a local package.</p>
+<p>During streaming, use <strong>Save as</strong> and <strong>Download for offline use</strong>. Retry interrupted transfers in the same dialog to reuse verified tiles. Export the result before closing the tab. If a host blocks cross-origin reads, request a local package.</p>
 <p>Try the <a href="https://jrlin1001.github.io/mosaic-viewer/" target="_blank" rel="noopener">XT344 kidney xenograft walkthrough</a> for a complete example. Masks, plots and multi-image layouts have limited or no support in this version.</p>
 </details>
 <details><summary>Choose a format for sharing</summary>
@@ -223,7 +224,7 @@ dl{display:block}dd{margin:4px 0 15px}.reference h2{font-size:28px}
 </details>
 </section>
 </main>
-<footer class="wrap"><span>Mosaic Viewer 2.1.0 &nbsp; / &nbsp; <a href="https://github.com/jrlin1001/mosaic-viewer/blob/main/docs/Mosaic-Viewer-1.4.1.md">Technical documentation</a></span><a href="#top">Back to top ↑</a></footer>
+<footer class="wrap"><span>Mosaic Viewer 2.2.0 &nbsp; / &nbsp; <a href="https://github.com/jrlin1001/mosaic-viewer/blob/main/docs/Mosaic-Viewer-1.4.1.md">Technical documentation</a></span><a href="#top">Back to top ↑</a></footer>
 <script>
 const demoHTML=__DEMO__;
 const el=id=>document.getElementById(id),frame=el('demo'),pages=Array.from(document.querySelectorAll('article'));

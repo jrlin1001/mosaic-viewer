@@ -119,6 +119,9 @@ class Catalog:
             db.execute('INSERT OR IGNORE INTO shared_library VALUES (1, ?, ?, ?)',
                        (str(uuid.uuid4()), '{}', 'null'))
 
+            db.execute('''CREATE TABLE IF NOT EXISTS pending_settings(
+                image TEXT PRIMARY KEY, source TEXT, fileid TEXT, stamp INTEGER,
+                offset INTEGER, prior BLOB, patch BLOB)''')
             db.execute('''CREATE TABLE IF NOT EXISTS render_history(
                 id INTEGER PRIMARY KEY, image TEXT NOT NULL, source TEXT NOT NULL,
                 backup TEXT NOT NULL, original TEXT NOT NULL, modified TEXT NOT NULL, saved TEXT NOT NULL)''')

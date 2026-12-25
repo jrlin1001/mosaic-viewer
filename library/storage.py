@@ -11,9 +11,30 @@ from urllib.parse import urlsplit
 from zipfile import BadZipFile, ZipFile
 
 from catalog import add_image, dataset, label, source
-from folder_import import LIMIT, check_story
+from folder_import import LIMIT, PAYLOAD, check_story
 
 ZIP_LIMIT = 1_040_000_000
+
+
+def download_hash(path, html):
+    """New standalone exports differ in their random story ID and initial revision.
+    Compare every other byte, including settings, viewer shell and image blocks.
+    """
+    result = sha256()
+    with path.open('rb') as f:
+        first = f.read(1024*1024)
+        if html:
+            pos = first.find(PAYLOAD)
+            if pos>=0:
+                pos += len(PAYLOAD)
+                fields = re.compile(rb'(\{"mosaicSave":\{"version":1,"id":")[a-f0-9]{32}(","revision":")[a-f0-9]{32}"')
+                match = fields.match(first,pos)
+                if match:
+                    first = first[:pos]+first[match.end():]
+        result.update(first)
+        while chunk := f.read(1024*1024):
+            result.update(chunk)
+    return result
 
 
 def directory(value):
@@ -195,11 +216,13 @@ class Storage:
                     data = stream.read(min(remaining, 1024*1024))
                     if not data:
                         raise ValueError('Incomplete local transfer. Retry the download.')
-                    digest.update(data)
+                    if kind != 'html':
+                        digest.update(data)
                     out.write(data)
                     remaining -= len(data)
             if kind == 'html':
                 check_story(temp, length)
+                digest = download_hash(temp, True)
             else:
                 check_archive(temp)
             name = 'Mosaic-'+slug+'-'+digest.hexdigest()[:16]+'.'+kind
@@ -219,10 +242,7 @@ class Storage:
                     if dest.is_symlink():
                         raise ValueError('The destination is a symbolic link. Choose another title.')
                     if dest.exists():
-                        check = sha256()
-                        with dest.open('rb') as file:
-                            while chunk := file.read(1024*1024):
-                                check.update(chunk)
+                        check = download_hash(dest,dest.suffix=='.html')
                         if check.digest() != digest:
                             raise ValueError('An existing file has changed. Choose another title.')
                     else:

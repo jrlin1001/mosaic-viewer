@@ -37,7 +37,7 @@ function projectUI(root){
  '<label>Story title<input id="projectTitle" type="text"></label><label>Introduction<textarea id="introduction" rows="2"></textarea></label>'+
  '<div class="row"><label class="grow">Specimen label<input type="text" id="specimen"></label><label class="grow">Pixel size (µm)<input id="calibration" type="number" min="0" step="any" placeholder="Uncalibrated"></label></div>'+
  '<div class="row actions"><button class="primary" id="saveProject">Apply changes</button><button id="projectShot">'+icon('camera')+'Save view as PNG</button></div>'+
- '<div class="tip">'+icon('info')+'Use Export to keep edits after closing the viewer.</div>';
+ '<div class="tip">'+icon('info')+'Choose Save or Save as before closing the viewer.</div>';
  const crop=Math.min(canvas.width/224,canvas.height/172),cw=crop*224,ch=crop*172;
  $('thumb').getContext('2d').drawImage(canvas,(canvas.width-cw)/2,(canvas.height-ch)/2,cw,ch,0,0,224,172);
  put('projectSize',width.toLocaleString()+' × '+height.toLocaleString()+' pixels');
@@ -53,7 +53,7 @@ function projectUI(root){
   ex.Title=title;ex.Header=$('introduction').value;im.Description=$('specimen').value.trim();
   ex.PixelsPerMicron=mpp?1/mpp:0;
   document.title=title+' • Mosaic';put('title',title);put('sample',im.Description||im.Name||'Image');
-  changed=true;$('dlg').close();redraw();say('Settings applied. Export the story to save changes.');
+  changed=true;$('dlg').close();redraw();say('Settings applied. Choose Save or Save as to keep changes.');
  };
 }
 function sourcesUI(root){
@@ -62,10 +62,12 @@ function sourcesUI(root){
   option('pickURL','link','Fetch from URL','Stream a Minerva story or make an offline copy.')+
   option('pickAuthor','book','Minerva Author project','Pair a .story.json file with its original OME-TIFF.')+
   option('pick','folder','Minerva folder','Select an exhibit and its tile folders.')+
+  option('upgradeHTML','disk','Upgrade Mosaic HTML','Make a new editable copy of an older embedded HTML story.')+
   option('pickZip','export','Minerva or Mosaic ZIP','Open an archive with exhibit.json and up to 1 GB of tiles.')+
   option('pickImages','image','Aligned image channels','Combine PNG, JPEG or WebP images.')+
   '</div><div class="tip">'+icon('info')+'Local files are processed in this browser. Only URL import uses the network.</div>';
  $('pickURL').onclick=()=>studio('url');
+ $('upgradeHTML').onclick=chooseUpgrade;
  bindSources();
 }
 function action(parent,symbol,label,fn,disabled=false){

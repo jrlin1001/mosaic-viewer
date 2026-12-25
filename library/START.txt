@@ -1,17 +1,24 @@
-MOSAIC LIBRARY 0.7.0  |  WINDOWS x64
+MOSAIC LIBRARY 0.8.0  |  WINDOWS x64
 
 1. Extract the entire ZIP into a permanent folder on your computer.
 2. Double-click "Start Mosaic Library.cmd". Keep the console window open.
    If needed, paste the printed local address into Chrome or Edge.
 3. Select Load examples to try CRC01 and XT344. Or create a project,
    select Dataset, and choose Add images to link files on your computer.
-4. Select an image and choose Open in Mosaic. In Mosaic, use Export story
-   to keep edits. To track an exported story, add the saved file to Library.
+4. Select an image and choose Open in Mosaic. Use Save (Ctrl+S) to
+   update a local HTML, or Save as for a separate copy. Confirm Upgrade
+   and save once for older files. New exports already support partial saves.
 5. Close Mosaic tabs and press Ctrl+C in the launcher window to stop.
 
 Upgrading from an earlier release? Back up the catalog and close the old launcher.
-Extract 0.7.0 separately. It reuses your local catalog. Keep the old sample
+Extract 0.8.0 separately. It reuses your local catalog. Keep the old sample
 files or relink those records to the new examples.
+
+One-time upgrade (regular edition)
+Select local HTML files and choose Rendering > Upgrade HTML. Review and
+confirm. Original files are backed up locally before replacement.
+Later saves only update settings. Rendering > Restore a rendering backup
+undoes the latest change. Published stories sync as whole HTML copies.
 
 Batch rendering (regular edition)
 1. Right-click a local reference HTML and choose Copy rendering settings.
@@ -47,7 +54,7 @@ type RESET and confirm. Source files and shared Dropbox stories stay intact.
 Each reset saves a backup. Follow RESTORE.txt in that backup to recover.
 
 Retrying a Dropbox publication after WinError 32? Close the old launcher,
-start 0.7.0 and publish the same collection again. Keep the catalog local.
+start 0.8.0 and publish the same collection again. Keep the catalog local.
 Wait for Snapshot created and Dropbox sync before sharing the new folder.
 
 Manual Dropbox imports and dated snapshots (optional)

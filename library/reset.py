@@ -77,6 +77,7 @@ def apply(storage, mode):
                 db.execute('DELETE FROM membership')
                 db.execute('DELETE FROM images')
                 db.execute('DELETE FROM nodes')
+                db.execute('DELETE FROM pending_settings')
                 db.execute('DELETE FROM render_history')
                 db.execute('DELETE FROM retired_assets')
                 db.execute("UPDATE shared_library SET config='{}', manifest='null'")

@@ -182,6 +182,13 @@ dialog label{display:block;color:#dcdcea;margin:14px 0;font-size:13px}.option{wi
 }
 @media(max-width:350px){#utils{gap:0}#utils button{width:25px}#tools .icon{width:24px}}
 @media(max-width:760px){#stage:has(#channelDock:not([hidden])) #rotationPanel{top:auto;bottom:52px;max-height:calc(100% - 60px)}}
+#saveStory{background:#302c43;color:#e0d9ff;border-color:#4c446d}
+#saveStory:hover{background:#453b60}
+#saveStory svg{width:16px}
+#partialForm p{margin:10px 0}
+@media(max-width:1150px){#saveStory span{display:none}}
+@media(max-width:430px){header{gap:3px;padding:0 5px}header button{padding:6px}header #title{display:none}header .brand svg{width:24px}}
+@media(max-width:340px){header button{padding:4px}header .brand{display:none}}
 #status.live:before{background:#f5b457}
 #studio{background:#2b263c;color:#cdc0ff;border-color:#51456c}
 #studio:hover{background:#41355b}
@@ -286,7 +293,8 @@ dialog label{display:block;color:#dcdcea;margin:14px 0;font-size:13px}.option{wi
 <button id="fromURL" data-i="link" title="Fetch a Minerva story from a URL"><span>From URL</span></button>
 <button id="open" data-i="folder" title="Build from OME-TIFF or import a Minerva story"><span>Open</span></button>
 <button id="record" data-i="video" title="Record video"><span>Record video</span></button>
-<button id="export" data-i="export" class="primary" title="Export story"><span>Export story</span></button>
+<button id="saveStory" data-i="disk" title="Save current story (Ctrl+S)"><span>Save</span></button>
+<button id="export" data-i="export" class="primary" title="Save as or export story"><span>Save as</span></button>
 </header>
 <main><div id="field">
 <div id="pairControls" hidden>
@@ -610,6 +618,8 @@ var MosaicCodecs=(()=>{var ro=Object.create;var Ut=Object.defineProperty;var no=
 'use strict';
 const $=s=>document.getElementById(s), $$=s=>[...document.querySelectorAll(s)];
 const boot=JSON.parse($('payload').textContent);
+let writableStory=boot.mosaicSave||null;
+const initialTileIndex=boot.tiles&&JSON.stringify(boot.tiles);
 $('payload').textContent='__'+'PAYLOAD__';
 // Detach data blocks before serializing the reusable viewer shell. Only
 // decode a tile when it is displayed or included in another export.
@@ -627,6 +637,7 @@ if(boot.tiles){
 }
 const shell='<!doctype html>\n'+document.documentElement.outerHTML;
 const icons={
+ disk:'M4 3h12l5 5v13H3V3h1M7 3v6h9V3M7 21v-8h10v8',
  circle:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0Z',
  ellipse:'M22 12a10 6 0 1 1-20 0 10 6 0 1 1 20 0Z',
  compare:'M3 4h18v16H3ZM12 4v16',swap:'M4 8h16l-4-4M20 16H4l4 4',
@@ -1323,6 +1334,11 @@ canvas.onpointerup=e=>{
 };
 canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(drag?.id===e.pointerId)setTool('pan')};
 document.onkeydown=e=>{
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){
+  e.preventDefault();
+  if(!e.repeat&&!$('dlg').open&&!drag)(e.shiftKey?$('export'):$('saveStory')).click();
+  return
+ }
  if(!$('dlg').open&&e.key==='Escape'&&!$('dockMixer').hidden){$('dockDone').click();return}
  if(e.key==='Escape'&&!$('rotationPanel').hidden){$('closeRotation').click();return}
  if($('dlg').open||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
@@ -1349,7 +1365,7 @@ function edit(add){
 }
 $('add').onclick=()=>edit(true);$('edit').onclick=()=>edit(false);
 $('help').onclick=()=>{
- modal('About this image','<div id="helptext"><p id="about"></p><p class="muted" id="credit"></p><h3>Explore</h3><p>Drag to pan, scroll to zoom, or press 0 to fit. Use ← and → for waypoints. Autoplay shows each loaded view for 1–600 seconds. Select Loop to repeat. Press Escape to pause. Press 2 for floating channels, 1 to restore the sidebar, or F for the full image. Drag the handle to reposition the toolbar. Choose Record video to save the tour as MP4 or WebM. Clear Play all saved waypoints once to record a manual walkthrough. Change a channel color by clicking its swatch. The slider changes brightness.</p><h3>Author</h3><p>Press B or choose Side by side to compare two groups. Pan or zoom in either pane. Adjust A or B independently and use the central arrows to swap views. Press L or choose Lens beside Channels to compare a second group in the same field. In Pan mode drag inside the lens to move it or drag its rim to resize. Save the lens with the waypoint. Use Rotate beside Fit to set an angle. Press [ or ] for quarter turns. Save to waypoint updates just its angle. Apply to all replaces all waypoint angles. Choose a category before drawing an area. Drag a circle from its center (C), an oval from opposite corners (E), a box (R) or an arrow (A). Open ROIs to manage categories and import or export CSV, GeoJSON or QuPath GeoJSON. For a freehand region of interest, press P and drag around the boundary. Release to close the polygon or press Esc to cancel. Undo removes the last mark. Save before changing waypoints. Use Studio to organize waypoints, rename groups and edit project settings. Choose From URL for a public Minerva story. Use the pencil to update a waypoint or + to add one. The + beside Channels saves a new group from visible channels. Export before closing. Changes are held in memory.</p><p class="muted">Mosaic 2.1.0 • Independent viewer for display images. Single-image stories only. Masks, linked plots, audio and rich formatting are omitted. Brightness is for visualization only.</p></div>');
+ modal('About this image','<div id="helptext"><p id="about"></p><p class="muted" id="credit"></p><h3>Explore</h3><p>Drag to pan, scroll to zoom, or press 0 to fit. Use ← and → for waypoints. Autoplay shows each loaded view for 1–600 seconds. Select Loop to repeat. Press Escape to pause. Ctrl+S saves the current view and settings. Ctrl+Shift+S opens Save as. Press 2 for floating channels, 1 to restore the sidebar, or F for the full image. Drag the handle to reposition the toolbar. Choose Record video to save the tour as MP4 or WebM. Clear Play all saved waypoints once to record a manual walkthrough. Change a channel color by clicking its swatch. The slider changes brightness.</p><h3>Author</h3><p>Press B or choose Side by side to compare two groups. Pan or zoom in either pane. Adjust A or B independently and use the central arrows to swap views. Press L or choose Lens beside Channels to compare a second group in the same field. In Pan mode drag inside the lens to move it or drag its rim to resize. Save the lens with the waypoint. Use Rotate beside Fit to set an angle. Press [ or ] for quarter turns. Save to waypoint updates just its angle. Apply to all replaces all waypoint angles. Choose a category before drawing an area. Drag a circle from its center (C), an oval from opposite corners (E), a box (R) or an arrow (A). Open ROIs to manage categories and import or export CSV, GeoJSON or QuPath GeoJSON. For a freehand region of interest, press P and drag around the boundary. Release to close the polygon or press Esc to cancel. Undo removes the last mark. Save before changing waypoints. Use Studio to organize waypoints, rename groups and edit project settings. Choose From URL for a public Minerva story. Use the pencil to update a waypoint or + to add one. The + beside Channels saves a new group from visible channels. Use Ctrl+S to save settings or Ctrl+Shift+S for a separate copy. Choose Open → Upgrade Mosaic HTML to convert an older embedded file.</p><p class="muted">Mosaic 2.2.0 • Independent viewer for display images. Single-image stories only. Masks, linked plots, audio and rich formatting are omitted. Brightness is for visualization only.</p></div>');
  put('about',plain(ex.Header)||im.Description||ex.Title);put('credit',ex.Credit||'')
 };
 function option(id,k,title,sub){return '<button class="option" id="'+id+'">'+icon(k)+'<span>'+title+'<small>'+sub+'</small></span></button>'}
@@ -1756,9 +1772,12 @@ $('snap').onclick=()=>{
 };
 const dataURL=file=>new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.readAsDataURL(file)});
 function build(data){return shell.replace('__'+'PAYLOAD__',()=>JSON.stringify(data).replaceAll('<','\\u003c'))}
-function manifest(current){
+function savedStory(current,title,openHere){
  const all=clone(steps);if(current)Object.assign(all[index],capture());
- const title=$('exportName').value.trim()||ex.Title;return {...ex,MosaicPlayback:playbackSettings(),MosaicStart:$('openHere').checked?index:undefined,Title:title,Stories:[{Name:title,Waypoints:all}]}
+ return {...ex,MosaicPlayback:playbackSettings(),MosaicStart:openHere?index:undefined,Title:title,Stories:[{Name:title,Waypoints:all}]}
+}
+function manifest(current){
+ return savedStory(current,$('exportName').value.trim()||ex.Title,$('openHere').checked)
 }
 function relevant(){
  const paths=new Set(channels.map(c=>c.p));
@@ -1792,7 +1811,7 @@ function asBlob(value){
 async function embeddedHTML(exhibit,rows,total){
  const [before,after]=shell.split('__'+'PAYLOAD__');
  const tiles=rows.map(([,f])=>[f.key,tileBytes(f.value)]);
- const parts=[before,JSON.stringify({exhibit,tiles,blockSize:BLOCK_SIZE}).replaceAll('<','\\u003c')];
+ const parts=[before,portablePayload(exhibit,tiles,BLOCK_SIZE)];
  const separator='</scr'+'ipt><script type="application/octet-stream" class="mosaic-block">';
  let done=0;
  for(const [,f] of rows){
@@ -1852,6 +1871,153 @@ async function deliver(kind){
   changed=false;$('dlg').close()
  }catch(e){problem(e);for(const id of ['html','zip'])if($(id))$(id).disabled=false}
 }
+// The reserved prefix ends immediately before ,"tiles":. Offsets are UTF-8 bytes.
+const encodeUTF8=new TextEncoder(), MiB=1024*1024;
+const storyTag='<script id="pay'+'load" type="application/json">',endTag='</scr'+'ipt>';
+const tileTag='<script type="application/octet-stream" class="mosaic-block">';
+const saveJSON=value=>JSON.stringify(value).replaceAll('<','\\u003c');
+const revisionID=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
+const settingsBytes=(exhibit,info)=>encodeUTF8.encode(saveJSON({mosaicSave:info,exhibit}).slice(0,-1));
+let librarySave=null,localHandle=null;
+function portablePayload(exhibit,tiles,blockSize){
+ const info={version:1,id:revisionID(),revision:revisionID(),room:MiB};
+ while(settingsBytes(exhibit,info).length>info.room){
+  info.room*=2;
+  requireThat(info.room<=8*MiB,'Large story settings. Reduce annotations or use ZIP.')
+ }
+ const start=settingsBytes(exhibit,info);
+ const table=encodeUTF8.encode(',"tiles":'+saveJSON(tiles)+',"blockSize":'+blockSize+'}');
+ requireThat(info.room+table.length<=16000000-128,'The tile index and settings are too large. Use ZIP.');
+ return new Blob([start,' '.repeat(info.room-start.length),table])
+}
+async function readEmbedded(file){
+ let text='',a=-1,b=-1;
+ // Read only the bounded header, even for a large standalone story.
+ for(let size=2*MiB;size<=32*MiB;size*=2){
+  text=await file.slice(0,Math.min(size,17000000)).text();
+  a=text.indexOf(storyTag);
+  requireThat(a>=0&&a<512*1024,'Select a self-contained Mosaic HTML file.');
+  a+=storyTag.length;b=text.indexOf(endTag,a);
+  if(b>=0||size>=file.size)break
+ }
+ requireThat(b>a&&b-a<=16000000,'Incomplete or oversized story settings.');
+ const raw=text.slice(a,b),data=JSON.parse(raw);
+ requireThat(!data.linked&&data.exhibit&&Array.isArray(data.tiles)&&data.tiles.length&&
+  Number.isSafeInteger(data.blockSize)&&data.blockSize>0,'Only embedded Mosaic HTML stories can be updated.');
+ const start=encodeUTF8.encode(text.slice(0,a)).length;
+ const bytes=encodeUTF8.encode(raw);
+ requireThat((await file.slice(start,start+1).text())===raw[0],'Unsupported HTML encoding. Use Save as.');
+ return {data,bytes,start,end:start+bytes.length}
+}
+async function upgradeFile(file){
+ const {data,end}=await readEmbedded(file);
+ requireThat(!data.mosaicSave,'This file already supports partial saves. Open it directly to edit.');
+ parse(data.exhibit);
+ const [before,after]=shell.split('__'+'PAYLOAD__');
+ const parts=[before,portablePayload(data.exhibit,data.tiles,data.blockSize)];
+ // Never copy executable markup from the selected document.
+ let offset=end;
+ const separator=endTag+tileTag;
+ for(const [name,size] of data.tiles){
+  requireThat(typeof name==='string'&&Number.isSafeInteger(size)&&size>0&&size<=32e6,'Invalid tile index.');
+  for(let i=0;i<size;i+=data.blockSize){
+   const n=Math.min(size-i,data.blockSize),length=Math.ceil(n/3)*4;
+   const part=await file.slice(offset,offset+separator.length+length+48).text();
+   const head=part.slice(separator.length).match(/^data:image\/(?:jpeg|png|webp);base64,/);
+   requireThat(part.startsWith(separator)&&head,'Missing tile block.');
+   const a=separator.length+head[0].length,b=a+length,value=part.slice(a,b);
+   requireThat(part.startsWith(endTag,b)&&/^[a-zA-Z0-9+/]+={0,2}$/.test(value)&&
+    length/4*3-(value.endsWith('==')?2:value.endsWith('=')?1:0)===n,'Truncated image tile.');
+   parts.push(file.slice(offset,offset+b));offset+=b;
+  }
+ }
+ parts.push(after);
+ return new Blob(parts,{type:'text/html'})
+}
+function chooseUpgrade(){
+ const input=document.createElement('input');input.type='file';input.accept='.html,.htm';
+ input.onchange=async()=>{
+  const file=input.files[0];if(!file)return;
+  modal('Upgrade Mosaic HTML','<p id="upgradeMessage">Checking embedded tiles…</p>');
+  try{
+   const result=await upgradeFile(file);
+   saveFile(result,file.name.replace(/\.html?$/i,'')+'-upgraded.html');
+   put('upgradeMessage','Open the downloaded copy to use Save. Your original file is unchanged.')
+  }catch(e){problem(e)}
+ };
+ input.click()
+}
+function verifyStory(data,bytes){
+ const info=data.mosaicSave;
+ requireThat(info?.version===1&&info.id===writableStory.id&&info.revision===writableStory.revision&&
+  info.room===writableStory.room&&[1,2,4,8].includes(info.room/MiB)&&
+  JSON.stringify(data.tiles)===initialTileIndex,'Different story or newer revision. Reopen the correct file before saving.');
+ requireThat(new TextDecoder().decode(bytes.slice(info.room,info.room+9))===',"tiles":','Invalid settings boundary. Use Save as.')
+}
+async function writeLocal(exhibit){
+ // Browser-managed writes can use a temporary full copy internally.
+ if(!localHandle){
+  const [handle]=await window.showOpenFilePicker({multiple:false,types:[{description:'Mosaic HTML',accept:{'text/html':['.html','.htm']}}]});
+  localHandle=handle
+ }
+ const handle=localHandle;
+ try{
+  const file=await handle.getFile(),{start,bytes,data}=await readEmbedded(file);
+  verifyStory(data,bytes);
+  const info={...data.mosaicSave,revision:revisionID()};
+  const change=settingsBytes(exhibit,info);
+  requireThat(change.length<=info.room,'Settings area full. Choose Save as to create a larger story.');
+  let used=info.room;
+  while(used>0&&bytes[used-1]===32)used--;
+  const patch=new Uint8Array(Math.max(change.length,used)).fill(32);patch.set(change);
+  const writer=await handle.createWritable({keepExistingData:true,mode:'exclusive'});
+  try{
+   const latest=await handle.getFile();
+   requireThat(latest.size===file.size&&latest.lastModified===file.lastModified,'File changed. Reopen it before saving.');
+   const live=await readEmbedded(latest);verifyStory(live.data,live.bytes);
+   requireThat(start===live.start,'File layout changed. Reopen it before saving.');
+   await writer.write({type:'write',position:start,data:patch});
+   await writer.close()
+  }catch(e){await writer.abort().catch(()=>{});throw e}
+  const saved=await handle.getFile();
+  const checkBytes=new Uint8Array(await saved.slice(start,start+patch.length).arrayBuffer());
+  requireThat(saved.size===file.size&&checkBytes.length===patch.length&&checkBytes.every((n,i)=>n===patch[i]),'Could not verify the saved file. Reopen it.');
+  writableStory=info;
+  return patch.length
+ }catch(e){localHandle=null;throw e}
+}
+function saveStory(){
+ if(!im||drag)return;
+ pausePlayback();
+ const local=seq===1&&writableStory&&location.protocol==='file:'&&typeof window.showOpenFilePicker==='function';
+ const catalog=seq===1&&librarySave;
+ if(!catalog&&!local){
+  modal('Save a copy','<p>Direct saving requires a writable Library story or a local, upgraded HTML in a browser with file access. Use Save as to keep your changes in a new file.</p><button class="primary" id="saveCopy">Save as…</button>');
+  $('saveCopy').onclick=()=>studio('outputs');return
+ }
+ const upgrade=catalog&&!writableStory;
+ modal(upgrade?'Upgrade and save':'Save settings','<div id="partialForm"><p id="saveNote"></p><label><input type="checkbox" id="saveCurrent" checked> Update this waypoint with the current view</label><label><input type="checkbox" id="startCurrent" checked> Open at this waypoint</label><div class="row"><button id="saveCopy">Save as…</button><button class="primary grow" id="writeSettings"></button></div></div>');
+ put('saveNote',upgrade?'This first save rebuilds the HTML with Viewer 2.2 and backs up the original. Future saves update only the settings area.':
+  catalog?'Update this local HTML and keep a settings backup. Published projects sync automatically.':
+  'Choose this same HTML file when prompted. The browser may copy it internally. Use Save as first if you need a backup.');
+ put('writeSettings',upgrade?'Upgrade and save':'Save settings');
+ $('saveCopy').onclick=()=>studio('outputs');
+ $('writeSettings').onclick=async()=>{
+  const openHere=$('startCurrent').checked,current=$('saveCurrent').checked;
+  const story=savedStory(current,ex.Title,openHere);
+  const dialog=$('dlg');
+  $('writeSettings').disabled=$('saveCopy').disabled=$('close').disabled=true;
+  dialog.oncancel=e=>e.preventDefault();
+  try{
+   const count=catalog?await librarySave(story,upgrade):await writeLocal(story);
+   steps=clone(story.Stories[0].Waypoints);openAtCurrent=openHere;changed=false;
+   dialog.close();storyUI();say(upgrade?'Upgraded and saved. Original backed up.':'Settings saved · '+count.toLocaleString()+' bytes written')
+  }catch(e){put('error',e.name==='AbortError'?'Save cancelled.':e.message+' You can also use Save as.')}
+  finally{dialog.oncancel=null;$('writeSettings').disabled=$('saveCopy').disabled=$('close').disabled=false}
+ }
+}
+$('saveStory').onclick=saveStory;
+
 // Remote mode is opt-in. No URLs from project metadata are fetched on startup.
 let remote=null,requestJob=null;
 const networkHint='Check your connection and use the final public URL. The host must allow browser access (CORS). You can also open a local folder or ZIP.';
@@ -2458,7 +2624,7 @@ function projectUI(root){
  '<label>Story title<input id="projectTitle" type="text"></label><label>Introduction<textarea id="introduction" rows="2"></textarea></label>'+
  '<div class="row"><label class="grow">Specimen label<input type="text" id="specimen"></label><label class="grow">Pixel size (µm)<input id="calibration" type="number" min="0" step="any" placeholder="Uncalibrated"></label></div>'+
  '<div class="row actions"><button class="primary" id="saveProject">Apply changes</button><button id="projectShot">'+icon('camera')+'Save view as PNG</button></div>'+
- '<div class="tip">'+icon('info')+'Use Export to keep edits after closing the viewer.</div>';
+ '<div class="tip">'+icon('info')+'Choose Save or Save as before closing the viewer.</div>';
  const crop=Math.min(canvas.width/224,canvas.height/172),cw=crop*224,ch=crop*172;
  $('thumb').getContext('2d').drawImage(canvas,(canvas.width-cw)/2,(canvas.height-ch)/2,cw,ch,0,0,224,172);
  put('projectSize',width.toLocaleString()+' × '+height.toLocaleString()+' pixels');
@@ -2474,7 +2640,7 @@ function projectUI(root){
   ex.Title=title;ex.Header=$('introduction').value;im.Description=$('specimen').value.trim();
   ex.PixelsPerMicron=mpp?1/mpp:0;
   document.title=title+' • Mosaic';put('title',title);put('sample',im.Description||im.Name||'Image');
-  changed=true;$('dlg').close();redraw();say('Settings applied. Export the story to save changes.');
+  changed=true;$('dlg').close();redraw();say('Settings applied. Choose Save or Save as to keep changes.');
  };
 }
 function sourcesUI(root){
@@ -2483,10 +2649,12 @@ function sourcesUI(root){
   option('pickURL','link','Fetch from URL','Stream a Minerva story or make an offline copy.')+
   option('pickAuthor','book','Minerva Author project','Pair a .story.json file with its original OME-TIFF.')+
   option('pick','folder','Minerva folder','Select an exhibit and its tile folders.')+
+  option('upgradeHTML','disk','Upgrade Mosaic HTML','Make a new editable copy of an older embedded HTML story.')+
   option('pickZip','export','Minerva or Mosaic ZIP','Open an archive with exhibit.json and up to 1 GB of tiles.')+
   option('pickImages','image','Aligned image channels','Combine PNG, JPEG or WebP images.')+
   '</div><div class="tip">'+icon('info')+'Local files are processed in this browser. Only URL import uses the network.</div>';
  $('pickURL').onclick=()=>studio('url');
+ $('upgradeHTML').onclick=chooseUpgrade;
  bindSources();
 }
 function action(parent,symbol,label,fn,disabled=false){

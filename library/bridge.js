@@ -44,9 +44,9 @@
    // Extract only the JSON and base64 payload, never run imported markup or scripts.
    const text=await response.text(),tag='<script id="payload" type="application/json">',end='</'+'script>';
    const a=text.indexOf(tag),b=text.indexOf(end,a);
-   check(a>=0&&b>a&&b-a<=16e6,'Choose a self-contained Mosaic 2.0 HTML story.');
+   check(a>=0&&b>a&&b-a<=16e6,'Choose a self-contained Mosaic HTML story.');
    const data=JSON.parse(text.slice(a+tag.length,b));
-   check(Array.isArray(data.tiles)&&data.blockSize>0&&!data.linked,'Link the original exhibit.json or a self-contained Mosaic 2.0 story.');
+   check(Array.isArray(data.tiles)&&data.blockSize>0&&!data.linked,'Link the original exhibit.json or a self-contained Mosaic story.');
    const marker='<script type="application/octet-stream" class="mosaic-block">';
    const map=new Map();let pos=b;
    for(const [name,size] of data.tiles){
@@ -62,7 +62,17 @@
     map.set(name,{size,blocks});
    }
    start(data.exhibit,map);
-   if(item.rendering){
+   if(item.rendering&&!previewFrame){
+    writableStory=data.mosaicSave||null;
+    librarySave=async(exhibit,upgrade)=>{
+     const response=await fetch('../../render',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({action:'save',id:imageId,stamp:item.stamp,revision:writableStory?.revision||null,upgrade,exhibit})});
+     if(!response.ok)throw Error(await response.text());
+     const result=await response.json();
+     item.stamp=result.stamp;writableStory=result.info;
+     setTimeout(()=>preview().catch(()=>previewDone(false)),450);
+     return result.bytesWritten
+    };
     // Added after the export shell was captured. No catalog API in exported HTML.
     const copy=document.createElement('button');
     copy.textContent='Copy to Library';copy.title='Copy live rendering settings for use on other stories';
