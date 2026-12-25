@@ -1,4 +1,4 @@
-# Mosaic 2.0.1
+# Mosaic 2.1.0
 
 Mosaic is an offline-capable viewer and story editor for multiplex tissue imaging. Explore an image, mix fluorescence channels, annotate regions and distribute a guided tour as one HTML file or a ZIP of image tiles. Recipients can open either format without a server or a Python installation.
 
@@ -19,6 +19,16 @@ Run `python library/server.py` from a checkout with Python 3.10+ or use **Start 
 **[Start the interactive XT344 tutorial](https://jrlin1001.github.io/mosaic-viewer/)** to explore a kidney xenograft, compare markers and save your own waypoint. The tutorial includes a 5 MB Mosaic preview with eight views. [Offline instructions](tutorial/).
 
 Read [How Mosaic Viewer works](docs/Mosaic-Viewer-1.4.1.md) for the rendering logic, offline storage and code map.
+
+## Floating channel toolbar
+
+Open [XT344](https://jrlin1001.github.io/mosaic-viewer/XT344.html) and choose **Focus** beside the camera or press **2**. The image fills the space previously occupied by the sidebar. Choose a channel group and click the colored marker names to turn channels off and on. A slashed circle marks a hidden channel.
+
+- Drag the dotted handle to move the toolbar. Double-click the handle to recenter it. Use the chevron to collapse the marker buttons.
+- Open the sliders icon to adjust brightness and color, show more channels, use the lens or start a side-by-side comparison. In a comparison, choose **A · Left** or **B · Right** before editing channels.
+- Click **Sidebar** or press **1** to return to the original layout with your current mix. **F** still toggles full image view without channel controls.
+
+The sidebar is the default for new stories. Standalone HTML files contain their own viewer. To use the toolbar with an older export, open the file through an updated Mosaic Library and export a new HTML copy.
 
 ## Compare fluorescence and H&E side by side
 

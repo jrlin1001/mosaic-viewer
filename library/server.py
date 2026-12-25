@@ -74,7 +74,7 @@ def viewer(row, server, engine=False):
     template = template[:start] + encode(boot) + template[end:]
     hook = 'try{\n const opening=minervaOpening(boot.exhibit,location.hash);'
     if hook not in template:
-        raise ValueError('Use the bundled Mosaic Viewer 2.0.1.')
+        raise ValueError('Use the bundled Mosaic Viewer 2.1.0.')
     template = template.replace(hook, 'if(boot.exhibit)'+hook)
     if engine:
         engine_js = (HERE/'engine.js').read_text(encoding='utf8')

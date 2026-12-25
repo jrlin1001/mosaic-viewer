@@ -34,7 +34,8 @@ function comparisonUI(){
  $('compare').classList.toggle('on',on);
  $('pairControls').hidden=$('mixEditor').hidden=!on;
  $('matchPoint').hidden=true;
- const container=$(on?'slotA':'groupHome');
+ const container=$(on?'slotA':focused()?'dockGroup':'groupHome');
+ $('dockGroup').hidden=on;
  if($('groups').parentNode!==container)container.append($('groups'));
  $('groups').setAttribute('aria-label',on?'Left channel group':'Channel group');
  if(on){

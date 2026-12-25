@@ -1,4 +1,4 @@
-MOSAIC 2.0.1  |  Offline multiplex image stories
+MOSAIC 2.1.0  |  Offline multiplex image stories
 ==============================================
 
 START HERE
@@ -20,6 +20,13 @@ EXPLORE
 
 * Drag to pan. Scroll or double-click to zoom. Press 0 to fit or F to hide
   the side panel. The percent control returns to one image pixel per CSS pixel.
+* Choose Focus next to the camera or press 2 for a floating toolbar. Pick
+  a group and click a marker to toggle it. A slashed circle means off.
+  Use the sliders icon for brightness, colors, extra markers or comparison.
+  In side-by-side view choose A or B to edit that pane.
+* Drag the dotted handle to move the toolbar. Double-click to recenter.
+  The chevron collapses the buttons. Click Sidebar or press 1 to restore
+  the original layout while keeping your current channel mix.
 * Step through the story with the arrow keys. Click a progress segment or
   use the list icon to jump. The target icon restores the current waypoint.
 * Choose Autoplay below Back and Next to play from the current waypoint.

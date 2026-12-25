@@ -91,7 +91,7 @@ def package(d, folder, output):
                          ('/*__STUDIO_CSS__*/', 'studio.css'), ('/*__REMOTE__*/', 'remote.js'),
                          ('/*__STUDIO__*/', 'studio.js'), ('/*__VIDEO__*/', 'video.js'),
                          ('/*__LENS__*/', 'lens.js'), ('/*__ROI__*/', 'roi.js'),
-                         ('/*__COMPARE__*/', 'compare.js')]:
+                         ('/*__FOCUS__*/', 'focus.js'), ('/*__COMPARE__*/', 'compare.js')]:
         code = Path(__file__).with_name(name).read_text(encoding='utf-8')
         check('</script' not in code.lower(), 'Unexpected closing script tag in ' + name)
         template = template.replace(marker, code)

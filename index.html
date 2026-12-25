@@ -145,6 +145,43 @@ dialog label{display:block;color:#dcdcea;margin:14px 0;font-size:13px}.option{wi
 @media(max-width:760px){#roiBar{top:50px;left:8px}}
 @media(max-width:390px){#tools .icon{width:27px}#tools{gap:0}#roiEditor #roiExports{flex-wrap:wrap}#roiEditor #roiExports button:last-child{flex-basis:100%}#roiEditor button:not(.icon){padding:7px 4px}#dlg:has(#roiEditor){padding:14px}}
 @media(max-width:350px){#tools .icon{width:25px}#utils{top:8px}}
+#focus{height:34px;gap:6px;padding:0 10px;font-size:13px;border-color:#444456}
+#focus svg{color:var(--accent);width:16px}
+#channelDock{z-index:1;width:max-content;align-items:flex-start;gap:5px;max-width:calc(100% - 16px);background:#171820ed;backdrop-filter:blur(12px);box-shadow:0 4px 18px #0006}
+#dockGrip{touch-action:none;cursor:grab;width:22px;color:#a4a4b7}
+#dockGrip:active{cursor:grabbing}
+#dockGroup{min-width:0;flex:none;width:158px}
+#dockGroup select{margin:0;height:34px;padding:4px 8px;font-size:13px;font-weight:550;background-color:#2a283b;color:#e1d9ff;border-color:#504565}
+#channelDock #mixEditor{margin:0;gap:4px;flex:1;font-size:0}
+#channelDock #mixEditor button{height:34px;padding:4px 8px}
+#dockChips{display:flex;flex-wrap:wrap;gap:5px;max-height: min(105px,22dvh);overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;align-self:center;min-width:0;padding-right:2px}
+#dockChips button{padding:0 9px;height:31px;max-width:100%;gap:7px;border-radius:7px;font-size:13px;border-color:#ffffff23;background:#ffffff0d}
+#dockChips button:hover{background:#ffffff20}
+#dockChips button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#dockChips i{width:11px;height:11px;flex:none;border-radius:50%;background:var(--color);box-shadow:0 0 0 1px #ffffff29}
+#dockChips .rgb{background:linear-gradient(135deg,#6551ab,#fab5c6,#fff)}
+#dockChips [aria-pressed=false]{color:#a1a2af;background:transparent;border-color:transparent}
+#dockChips [aria-pressed=false] i{background:transparent;box-shadow:inset 0 0 0 1.5px var(--color);position:relative}
+#dockChips [aria-pressed=false] i:after{content:'';position:absolute;top:5px;left:-1px;width:13px;height:1.5px;background:#c5c6d1;transform:rotate(-45deg)}
+#dockFold[aria-expanded=false] svg{transform:rotate(180deg)}
+#dockMixer{position:absolute;z-index:3;width:min(368px,calc(100% - 16px));overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;background:#191a24fa;border:1px solid #454657;box-shadow:0 10px 36px #0007;border-radius:12px}
+#dockMixer section{padding:12px 15px}
+#dockMixer .channel{min-height:37px}
+#dockMixer #groupHome,#dockMixer #mixEditor{display:none}
+#dockDone{display:none}#dockMixer #dockDone{display:inline-flex}
+#channelDock.folded #dockChips{display:none}
+#channelDock.folded #dockGroup{width:auto;max-width:185px}
+@media(max-width:980px){
+ #focus{padding:0;width:32px;height:30px}#focus span{display:none}
+}
+@media(max-width:710px){
+ #channelDock:not(.folded){width:min(660px,100%);flex-wrap:wrap}#dockGroup{flex:1}
+ #dockChips{order:2;width:100%;max-height:69px}
+ #channelDock #mixEditor button{font-size:12px;padding:4px}
+ #channelDock.folded{max-width:calc(100% - 16px)}
+}
+@media(max-width:350px){#utils{gap:0}#utils button{width:25px}#tools .icon{width:24px}}
+@media(max-width:760px){#stage:has(#channelDock:not([hidden])) #rotationPanel{top:auto;bottom:52px;max-height:calc(100% - 60px)}}
 #status.live:before{background:#f5b457}
 #studio{background:#2b263c;color:#cdc0ff;border-color:#51456c}
 #studio:hover{background:#41355b}
@@ -276,9 +313,18 @@ dialog label{display:block;color:#dcdcea;margin:14px 0;font-size:13px}.option{wi
 <button id="roiManager" title="Manage, import or export regions of interest">ROIs <span id="roiTotal">0</span></button>
 </div>
 <div class="bar" id="utils">
+<button id="focus" data-i="layers" aria-pressed="false" aria-controls="channelDock" title="Focus mode with floating channels (2)"><span>Focus</span></button>
 <button class="icon" id="snap" data-i="camera" title="Save current view as PNG"></button>
 <button class="icon" id="full" data-i="full" title="Full image view (F)"></button>
 </div>
+<div class="bar" id="channelDock" role="group" aria-label="Floating channels" hidden>
+<button class="icon" id="dockGrip" data-i="grip" title="Move toolbar with drag or arrow keys. Double-click or press Enter to recenter."></button>
+<div id="dockGroup"></div>
+<div id="dockChips" role="group" aria-label="Channel visibility"></div>
+<button class="icon" id="dockAdjust" data-i="tune" aria-controls="dockMixer" aria-expanded="false" title="Adjust channels and view modes"></button>
+<button class="icon" id="dockFold" data-i="fold" aria-controls="dockChips" aria-expanded="true" title="Collapse channel buttons"></button>
+</div>
+<div id="dockMixer" role="region" aria-label="Channel settings" hidden></div>
 <div class="bar" id="zoom">
 <button class="icon" id="out" data-i="minus" title="Zoom out"></button><button id="percent" title="Set 1 image pixel per CSS pixel">100%</button>
 <button class="icon" id="in" data-i="plus" title="Zoom in"></button><div class="pipe"></div>
@@ -315,8 +361,8 @@ dialog label{display:block;color:#dcdcea;margin:14px 0;font-size:13px}.option{wi
 <label><input id="loop" type="checkbox">Loop</label>
 </div>
 </section>
-<section>
-<div class="row spread"><h2 class="row" data-i="layers">Channels</h2><div class="row" style="gap:3px"><button class="icon" id="reset" data-i="reset" title="Reset channel group"></button><button class="icon" id="newGroup" data-i="plus" title="Save visible channels as a new group"></button></div></div>
+<section id="channelPanel">
+<div class="row spread"><h2 class="row" data-i="layers">Channels</h2><div class="row" style="gap:3px"><button class="icon" id="reset" data-i="reset" title="Reset channel group"></button><button class="icon" id="newGroup" data-i="plus" title="Save visible channels as a new group"></button><button class="icon" id="dockDone" data-i="close" title="Close channel settings"></button></div></div>
 <div class="row" id="viewModes"><button id="compare" data-i="compare" aria-pressed="false" aria-controls="pairControls" title="Toggle side-by-side view (B)">Side by side</button><button id="lens" data-i="lens" aria-controls="lensControls" aria-pressed="false" title="Toggle comparison lens (L)">Lens</button></div>
 <div id="groupHome"><select id="groups" aria-label="Channel group"></select></div>
 <div class="row" id="mixEditor" hidden>Adjust<button id="adjustA" aria-pressed="true">A · Left</button><button id="adjustB" aria-pressed="false">B · Right</button></div>
@@ -604,6 +650,9 @@ const icons={
  eye:'M2 12Q12-4 22 12 12 28 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
  hide:'M3 3l18 18M10 5q6-1 12 7l-3 4M6 7l-4 5q7 10 15 6',
  camera:'M2 7h5l2-3h6l2 3h5v13H2ZM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+ grip:'M9 5h.1M15 5h.1M9 12h.1M15 12h.1M9 19h.1M15 19h.1',
+ tune:'M3 7h4m4 0h10M3 17h10m4 0h4M7 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0M13 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
+ fold:'M6 15l6-6 6 6',sidebar:'M3 4h18v16H3zM15 4v16',
  full:'M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6',fit:'M3 8V4h4m10 0h4v4M3 16v4h4m10 0h4v-4M7 8h10v8H7Z',
  plus:'M5 12h14M12 5v14',minus:'M5 12h14',close:'M5 5l14 14M19 5 5 19',
  book:'M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15',
@@ -709,8 +758,9 @@ function start(d,assets,relative=false,stream=null,replaceApproved=false,opening
  $('groups').replaceChildren(...groups.map((g,i)=>new Option(g.name,i)));
  $('dlg').close();setTool('pan');
  // A previous project's full-image mode or channel scroll must not hide this story.
- const panel=document.querySelector('aside');
- panel.hidden=false;panel.scrollTop=0;$('full').classList.remove('on');
+ setLayout('standard');
+ document.querySelector('aside').scrollTop=0;
+ dockPosition=null;foldDock(false);
  const saved=Number.isInteger(ex.MosaicStart)&&steps[ex.MosaicStart]?ex.MosaicStart:0;
  openAtCurrent=!!opening||Number.isInteger(ex.MosaicStart);
  visit(opening?.index??saved,opening?.view);
@@ -921,10 +971,10 @@ function zoom(k,x=paneWidth()/2,y=H/2){
  const [dx,dy]=unrotate(x-paneWidth()/2,y-H/2),old=scale;
  fitMode=false;scale*=k;constrain();cx+=dx*(1/old-1/scale);cy+=dy*(1/old-1/scale);constrain()
 }
-function resize(){
+function resize(keepScale=false){
  const old=W;W=Math.max(1,canvas.clientWidth);H=Math.max(1,canvas.clientHeight);
  const dpr=Math.min(2,devicePixelRatio||1);canvas.width=comparison?2*Math.round(W*dpr/2):Math.round(W*dpr);canvas.height=Math.round(H*dpr);
- if(im){if(fitMode)fit();else{scale*=W/old;constrain()}}
+ if(im){if(fitMode)fit();else{if(!keepScale)scale*=W/old;constrain()}}
 }
 function defaultLayers(g){
  return channels.map((c,i)=>{
@@ -960,14 +1010,23 @@ function channelUI(){
  const ids=(editingB?groups.find(g=>g.name===comparison.Group):groups[group]).ids;
  $('others').open=mix.some((l,i)=>l.on&&!ids.includes(i));
  const main=$('layers'),extra=$('extra');main.replaceChildren();extra.replaceChildren();
+ $('dockChips').replaceChildren();
  const rest=channels.map((_,i)=>i).filter(i=>!ids.includes(i));
  $('others').hidden=!rest.length;$('others').querySelector('summary').textContent='More channels ('+rest.length+')';
  for(let i of [...ids,...rest]){
   const c=channels[i],l=mix[i],row=document.createElement('div');
   row.innerHTML=(c.rgb?'<span class="rgb" title="Rendered RGB"></span>':'<input type="color">')+'<span class="clip"></span><input type="range" min="0" max="200" step="1"><output></output><button class="icon"></button>';
   const [color,name,gain,out,eye]=row.children;name.textContent=c.name;name.title=c.name;gain.value=l.gain;gain.setAttribute('aria-label',c.name+' brightness');
+  const chip=document.createElement('button'),dot=document.createElement('i'),caption=name.cloneNode(true);
+  if(c.rgb)dot.className='rgb';
+  chip.append(dot,caption);chip.setAttribute('aria-label',c.name);
+  chip.onclick=()=>{pausePlayback();eye.click()};
+  $('dockChips').append(chip);
   if(!c.rgb){color.value=l.color;color.title=c.name+' color';color.oninput=()=>{l.color=color.value;l.on=true;sync()}}
   function sync(){
+   chip.hidden=!ids.includes(i)&&!l.on;
+   chip.style.setProperty('--color',l.color);chip.setAttribute('aria-pressed',l.on);
+   chip.title=(l.on?'Hide ':'Show ')+c.name;
    row.className='channel'+(l.on?'':' off');row.style.setProperty('--color',l.color);
    gain.style.background='linear-gradient(to right,'+l.color+' '+l.gain/2+'%, #3c3d48 '+l.gain/2+'%)';
    out.textContent=l.gain+'%';eye.innerHTML=icon(l.on?'eye':'hide');eye.title=(l.on?'Hide ':'Show ')+c.name;
@@ -1096,7 +1155,107 @@ for(const id of ['zoom','layers','extra','groups','reset','undo','marks']){
 $('undo').onclick=()=>{marks.pop();storyUI();redraw()};
 $('marks').onclick=()=>toggleMarks(!showMarks);
 $('fit').onclick=fit;$('in').onclick=()=>zoom(1.4);$('out').onclick=()=>zoom(1/1.4);$('percent').onclick=()=>zoom(1/scale);
-$('full').onclick=()=>{const a=document.querySelector('aside');a.hidden=!a.hidden;$('full').classList.toggle('on',a.hidden)};
+// Layout changes reuse the existing mixer, so an unsaved mix is never reset.
+const dock=$('channelDock'),mixer=$('dockMixer'),grip=$('dockGrip');
+let dockPosition=null,dockDrag=null;
+function focused(){return !dock.hidden}
+function dockSettings(open){
+ mixer.hidden=!open;
+ $('dockAdjust').setAttribute('aria-expanded',open);
+ $('dockAdjust').classList.toggle('on',open);
+ if(open){toggleRotation(false);positionDock()}
+}
+function foldDock(fold){
+ dock.classList.toggle('folded',fold);
+ const button=$('dockFold');
+ button.setAttribute('aria-expanded',!fold);
+ button.title=(fold?'Show':'Collapse')+' channel buttons';
+ button.setAttribute('aria-label',button.title);
+ positionDock();
+}
+function setLayout(mode){
+ const panel=document.querySelector('aside'),floating=mode==='focus';
+ if(floating===focused()&&panel.hidden===(mode!=='standard'))return;
+ dockSettings(false);
+ panel.hidden=mode!=='standard';
+ dock.hidden=!floating;
+ const button=$('focus');
+ button.classList.toggle('on',floating);
+ button.setAttribute('aria-pressed',floating);
+ button.title=floating?'Restore sidebar (1)':'Focus mode with floating channels (2)';
+ button.setAttribute('aria-label',button.title);
+ button.innerHTML=icon(floating?'sidebar':'layers')+'<span>'+(floating?'Sidebar':'Focus')+'</span>';
+ $('full').classList.toggle('on',mode==='full');
+ $('full').setAttribute('aria-pressed',mode==='full');
+ if(floating){
+  mixer.append($('channelPanel'));
+  $('dockChips').before($('mixEditor'));
+ }else{
+  panel.append($('channelPanel'));
+  $('lensControls').before($('mixEditor'));
+ }
+ comparisonUI();
+ resize(true);
+ positionDock();
+}
+$('focus').onclick=()=>setLayout(focused()?'standard':'focus');
+$('full').onclick=()=>setLayout($('full').classList.contains('on')?'standard':'full');
+$('dockFold').onclick=()=>foldDock(!dock.classList.contains('folded'));
+$('dockAdjust').onclick=()=>dockSettings(mixer.hidden);
+$('dockDone').onclick=()=>{dockSettings(false);$('dockAdjust').focus()};
+document.addEventListener('pointerdown',e=>{
+ if(!mixer.hidden&&!mixer.contains(e.target)&&!dock.contains(e.target))dockSettings(false)
+});
+
+// Fit the dock between the annotation and view controls, or below them on small screens.
+function positionDock(){
+ if(!focused())return;
+ const stage=$('stage'),w=stage.clientWidth,h=stage.clientHeight;
+ const tools=$('tools'),utils=$('utils'),roi=$('roiBar');
+ const belowTools=utils.offsetLeft-tools.offsetLeft-tools.offsetWidth<480;
+ const narrow=w<=710;
+ const start=belowTools?roi.offsetLeft+roi.offsetWidth+10:tools.offsetLeft+tools.offsetWidth+10;
+ const end=belowTools?w-8:utils.offsetLeft-10;
+ const top=narrow?roi.offsetTop+roi.offsetHeight+7:belowTools?roi.offsetTop:tools.offsetTop;
+ dock.style.maxWidth=Math.min(1040,narrow?w-16:end-start)+'px';
+ const dw=dock.offsetWidth,dh=dock.offsetHeight;
+ let x=dockPosition?.x??(narrow?(w-dw)/2:clamp((w-dw)/2,start,end-dw));
+ let y=dockPosition?.y??top;
+ x=clamp(x,8,Math.max(8,w-dw-8));
+ y=clamp(y,8,Math.max(8,h-dh-8));
+ // Keep the return control reachable, even after resizing or changing groups.
+ if(x+dw>end&&y<utils.offsetTop+utils.offsetHeight+6)y=utils.offsetTop+utils.offsetHeight+6;
+ dock.style.left=Math.round(x)+'px';dock.style.top=Math.round(y)+'px';
+ if(mixer.hidden)return;
+ const below=y+dh+6,above=y-6;
+ mixer.style.left=clamp(x+dw-mixer.offsetWidth,8,w-mixer.offsetWidth-8)+'px';
+ const down=h-below>=above;
+ mixer.style.maxHeight=Math.max(90,(down?h-below:above)-8)+'px';
+ mixer.style.top=(down?below:Math.max(8,above-mixer.offsetHeight))+'px';
+}
+const layoutObserver=new ResizeObserver(()=>{if(focused())requestAnimationFrame(positionDock)});
+for(const el of [dock,$('stage'),$('utils'),$('tools')])layoutObserver.observe(el);
+grip.onpointerdown=e=>{
+ if(e.button!==0||dockDrag)return;
+ dockDrag={id:e.pointerId,dx:e.clientX-dock.offsetLeft,dy:e.clientY-dock.offsetTop};
+ grip.setPointerCapture(e.pointerId);
+};
+grip.onpointermove=e=>{
+ if(dockDrag?.id!==e.pointerId)return;
+ dockPosition={x:e.clientX-dockDrag.dx,y:e.clientY-dockDrag.dy};
+ positionDock()
+};
+grip.onlostpointercapture=()=>{dockDrag=null};
+grip.ondblclick=()=>{dockPosition=null;positionDock()};
+grip.onkeydown=e=>{
+ if(e.key==='Enter'||e.key===' '){e.preventDefault();grip.ondblclick();return}
+ const delta={ArrowUp:[0,-20],ArrowDown:[0,20],ArrowRight:[20,0],ArrowLeft:[-20,0]}[e.key];
+ if(!delta)return;
+ e.stopPropagation();e.preventDefault();
+ dockPosition={x:dock.offsetLeft+delta[0],y:dock.offsetTop+delta[1]};
+ positionDock()
+};
+
 $('restore').onclick=()=>visit(index);$('prev').onclick=()=>visit(Math.max(0,index-1));$('next').onclick=()=>visit((index+1)%steps.length);
 $('groups').onchange=e=>{pausePlayback();selectGroup(+e.target.value,false);e.target.blur()};
 $('reset').onclick=()=>selectGroup(editingB?groups.findIndex(g=>g.name===comparison.Group):group,editingB);
@@ -1164,6 +1323,7 @@ canvas.onpointerup=e=>{
 };
 canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(drag?.id===e.pointerId)setTool('pan')};
 document.onkeydown=e=>{
+ if(!$('dlg').open&&e.key==='Escape'&&!$('dockMixer').hidden){$('dockDone').click();return}
  if(e.key==='Escape'&&!$('rotationPanel').hidden){$('closeRotation').click();return}
  if($('dlg').open||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
  if(drag&&e.key!=='Escape'){e.preventDefault();return}
@@ -1171,6 +1331,7 @@ document.onkeydown=e=>{
   e.preventDefault();if(!e.repeat)playButton.click();return
  }
  if(e.key==='Escape')pausePlayback();
+ if(e.key==='1'||e.key==='2'){setLayout(e.key==='1'?'standard':'focus');return}
  const key={'[':'turnLeft',']':'turnRight',ArrowRight:'next',ArrowLeft:'prev','+':'in','=':'in','-':'out','0':'fit',f:'full',l:'lens',b:'compare',v:'pan',r:'box',c:'circle',e:'ellipse',a:'arrow',p:'polygon',Escape:'pan'}[e.key];
  if(key){e.preventDefault();$(key).click()}
 };
@@ -1188,7 +1349,7 @@ function edit(add){
 }
 $('add').onclick=()=>edit(true);$('edit').onclick=()=>edit(false);
 $('help').onclick=()=>{
- modal('About this image','<div id="helptext"><p id="about"></p><p class="muted" id="credit"></p><h3>Explore</h3><p>Drag to pan, scroll to zoom, or press 0 to fit. Use ← and → for waypoints. Autoplay shows each loaded view for 1–600 seconds. Select Loop to repeat. Press Escape to pause. Choose Record video to save the tour as MP4 or WebM. Clear Play all saved waypoints once to record a manual walkthrough. Change a channel color by clicking its swatch. The slider changes brightness.</p><h3>Author</h3><p>Press B or choose Side by side to compare two groups. Pan or zoom in either pane. Adjust A or B independently and use the central arrows to swap views. Press L or choose Lens beside Channels to compare a second group in the same field. In Pan mode drag inside the lens to move it or drag its rim to resize. Save the lens with the waypoint. Use Rotate beside Fit to set an angle. Press [ or ] for quarter turns. Save to waypoint updates just its angle. Apply to all replaces all waypoint angles. Choose a category before drawing an area. Drag a circle from its center (C), an oval from opposite corners (E), a box (R) or an arrow (A). Open ROIs to manage categories and import or export CSV, GeoJSON or QuPath GeoJSON. For a freehand region of interest, press P and drag around the boundary. Release to close the polygon or press Esc to cancel. Undo removes the last mark. Save before changing waypoints. Use Studio to organize waypoints, rename groups and edit project settings. Choose From URL for a public Minerva story. Use the pencil to update a waypoint or + to add one. The + beside Channels saves a new group from visible channels. Export before closing. Changes are held in memory.</p><p class="muted">Mosaic 2.0.1 • Independent viewer for display images. Single-image stories only. Masks, linked plots, audio and rich formatting are omitted. Brightness is for visualization only.</p></div>');
+ modal('About this image','<div id="helptext"><p id="about"></p><p class="muted" id="credit"></p><h3>Explore</h3><p>Drag to pan, scroll to zoom, or press 0 to fit. Use ← and → for waypoints. Autoplay shows each loaded view for 1–600 seconds. Select Loop to repeat. Press Escape to pause. Press 2 for floating channels, 1 to restore the sidebar, or F for the full image. Drag the handle to reposition the toolbar. Choose Record video to save the tour as MP4 or WebM. Clear Play all saved waypoints once to record a manual walkthrough. Change a channel color by clicking its swatch. The slider changes brightness.</p><h3>Author</h3><p>Press B or choose Side by side to compare two groups. Pan or zoom in either pane. Adjust A or B independently and use the central arrows to swap views. Press L or choose Lens beside Channels to compare a second group in the same field. In Pan mode drag inside the lens to move it or drag its rim to resize. Save the lens with the waypoint. Use Rotate beside Fit to set an angle. Press [ or ] for quarter turns. Save to waypoint updates just its angle. Apply to all replaces all waypoint angles. Choose a category before drawing an area. Drag a circle from its center (C), an oval from opposite corners (E), a box (R) or an arrow (A). Open ROIs to manage categories and import or export CSV, GeoJSON or QuPath GeoJSON. For a freehand region of interest, press P and drag around the boundary. Release to close the polygon or press Esc to cancel. Undo removes the last mark. Save before changing waypoints. Use Studio to organize waypoints, rename groups and edit project settings. Choose From URL for a public Minerva story. Use the pencil to update a waypoint or + to add one. The + beside Channels saves a new group from visible channels. Export before closing. Changes are held in memory.</p><p class="muted">Mosaic 2.1.0 • Independent viewer for display images. Single-image stories only. Masks, linked plots, audio and rich formatting are omitted. Brightness is for visualization only.</p></div>');
  put('about',plain(ex.Header)||im.Description||ex.Title);put('credit',ex.Credit||'')
 };
 function option(id,k,title,sub){return '<button class="option" id="'+id+'">'+icon(k)+'<span>'+title+'<small>'+sub+'</small></span></button>'}
@@ -2591,7 +2752,8 @@ function comparisonUI(){
  $('compare').classList.toggle('on',on);
  $('pairControls').hidden=$('mixEditor').hidden=!on;
  $('matchPoint').hidden=true;
- const container=$(on?'slotA':'groupHome');
+ const container=$(on?'slotA':focused()?'dockGroup':'groupHome');
+ $('dockGroup').hidden=on;
  if($('groups').parentNode!==container)container.append($('groups'));
  $('groups').setAttribute('aria-label',on?'Left channel group':'Channel group');
  if(on){
@@ -3304,7 +3466,7 @@ videoButton.onclick=videoOptions;
 window.addEventListener('pagehide',()=>finishVideo('Page closed.'));
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&movie?.started)finishVideo('Stopped when Mosaic was hidden.')});
 
-resize();new ResizeObserver(resize).observe(canvas);
+resize();new ResizeObserver(()=>resize()).observe(canvas);
 try{
  const opening=minervaOpening(boot.exhibit,location.hash);
  start(boot.exhibit,boot.assets,boot.linked,null,false,opening);delete boot.assets;delete boot.exhibit}catch(e){problem(e)}
