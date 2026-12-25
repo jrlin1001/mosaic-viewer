@@ -2,6 +2,7 @@
 const $=id=>document.getElementById(id);
 const dialog=document.querySelector('dialog'), aside=document.querySelector('aside');
 const icons={
+ cloud:'M7 18a5 5 0 1 1 0-10 6 6 0 0 1 11.6 1.6A4.3 4.3 0 0 1 18 18Z',
  link:'M10 13a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l2-2',
  sliders:'M4 6h4m4 0h8M4 12h10m4 0h2M4 18h2m4 0h10M8 4h4v4H8zM14 10h4v4h-4zM6 16h4v4H6z',
  move:'M3 12h17m-6-6 6 6-6 6',undo:'M9 4 3 10l6 6M4 10h10a6 6 0 0 1 6 6v3',
@@ -551,12 +552,13 @@ refresh();
 
 // Folder import is a separate workflow. The launcher holds the preview so paths
 // and image data never have to be uploaded from the browser.
-$('folderImport').onclick=()=>{
+$('folderImport').onclick=()=>importFolder();
+function importFolder(sharedPath=''){
  const parent=byId.get(place);
- const initial=parent?.kind==='dataset'?parent.parent:parent?.id;
+ const initial=sharedPath?null:parent?.kind==='dataset'?parent.parent:parent?.id;
  const location=destinations(nodes.filter(n=>n.kind!=='dataset'),initial,true,'Destination','parent');
  location.lastChild.options[0].text='Use folder name as project';
- const path=field('Folder path','folderPath');
+ const path=field('Folder path','folderPath',sharedPath);
  const input=path.lastChild;
  input.placeholder='Paste a full path or browse below';input.maxLength=32767;input.required=true;
  const copies=node('label','','compareCopies'),check=node('input');
@@ -593,7 +595,7 @@ $('folderImport').onclick=()=>{
   dialog.close();
  }
  function setup(){
-  controls('setup','Import folder','Scan folder','Cancel');token=null;
+  controls('setup',sharedPath?'Import from Dropbox':'Import folder','Scan folder','Cancel');token=null;
   input.focus();
  }
  function progress(data){
@@ -640,7 +642,7 @@ $('folderImport').onclick=()=>{
   if(preview)group('Stories ready to import',data.files);
   if(!preview)group('Planned datasets',routes);
   const download=button('Download report',()=>{
-   const lines=['Mosaic Library 0.3',input.value,location.lastChild.selectedOptions[0].text,
+   const lines=['Mosaic Library 0.5',input.value,location.lastChild.selectedOptions[0].text,
     data.found+' HTML files, '+data.added+' imported, '+data.skipped+' skipped, '+data.errors+' errors',data.failure];
    for(const [heading,rows] of [['Planned datasets',routes],['Ready',data.files||[]],['Imported files',data.imported||[]],['Errors',data.issues],['Skipped',data.duplicates]]){
     lines.push('',heading);for(const [a,b] of rows)lines.push(a+'  —  '+b);
@@ -669,6 +671,7 @@ $('folderImport').onclick=()=>{
    if(data.added){
     resetSelection();place=data.location;$('search').value='';$('workspace').scrollTop=0;
     await refresh();
+    if(sharedPath)checkShare();
    }
    results(data);
   }catch(error){
@@ -687,4 +690,4 @@ $('folderImport').onclick=()=>{
  back.onclick=()=>['review','failed'].includes(phase)?setup():close();
  cancel.onclick=close;dialog.oncancel=e=>{e.preventDefault();close()};
  dialog.classList.add('importDialog');dialog.showModal();setup();
-};
+}

@@ -17,6 +17,7 @@ from urllib.parse import unquote, urlsplit
 from catalog import Catalog, status
 from folder_import import FolderImport
 from storage import Storage, startup
+from sharing import Sharing
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -24,6 +25,7 @@ sys.path.insert(0, str(ROOT / 'tools'))
 from mosaic import collect, encode
 
 STATIC = {'': ('index.html', 'text/html'), 'app.js': ('app.js', 'text/javascript'),
+          'sharing.js': ('sharing.js', 'text/javascript'),
           'online.js': ('online.js', 'text/javascript'),
           'style.css': ('style.css', 'text/css'), 'crc.jpg': ('crc.jpg', 'image/jpeg'),
           'kidney.jpg': ('kidney.jpg', 'image/jpeg')}
@@ -128,6 +130,8 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 < length <= 512000:
                 raise ValueError('Request too large.')
             args = json.loads(self.rfile.read(length))
+            if route == 'sharing':
+                return self.reply(server.sharing.command(args))
             if route == 'settings':
                 return self.reply(server.storage.configure(args))
             if route == 'browse':
@@ -210,6 +214,7 @@ def make_server(database, settings_file=None, fixed=False):
     server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
     server.catalog = catalog
     server.storage = storage
+    server.sharing = Sharing(storage)
     server.folders = FolderImport(catalog)
     server.tiles = {}
     server.host = '127.0.0.1:'+str(server.server_port)
@@ -226,7 +231,7 @@ if __name__ == '__main__':
     database, settings_file = startup(base, args.catalog)
     with make_server(database, settings_file, fixed=bool(args.catalog)) as app:
         url = 'http://'+app.host+app.prefix
-        print('Mosaic Library 0.4   |   Catalog:', database, flush=True)
+        print('Mosaic Library 0.5   |   Catalog:', database, flush=True)
         print('Open in a browser on this computer:', url, flush=True)
         print('Keep this window open. Press Ctrl+C to stop.', flush=True)
         if not args.no_browser:

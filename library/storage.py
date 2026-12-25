@@ -81,17 +81,72 @@ class Storage:
         self.catalog = catalog
         self.file = settings_file
         self.fixed = fixed
-        self.downloads = Path(preferences(self.file).get('downloads', catalog.path.parent/'Stories'))
+        saved = preferences(self.file)
+        self.downloads = Path(saved.get('downloads', catalog.path.parent/'Stories'))
+        self.dropbox = saved.get('dropbox', '')
+        self.publish = bool(self.dropbox) and saved.get('publishFolder') == self.dropbox
+        self.check_local(self.dropbox, catalog.path)
+
+    def check_local(self, root, db):
+        if root and any(p.resolve().is_relative_to(Path(root)) for p in (db, self.file)):
+            raise ValueError('Keep the active catalog and settings outside the shared folder.')
+
+    def check_downloads(self, path):
+        if self.dropbox and not self.publish and path.resolve().is_relative_to(Path(self.dropbox)):
+            raise ValueError('Dropbox is read-only in Mosaic. Choose a local Downloaded stories folder in Settings.')
+
+    def connect(self, args):
+        # A read-only share may have no write permissions, even for temporary files.
+        with self.catalog._mutex:
+            if args['previous'] != self.dropbox:
+                raise ValueError('Shared folder changed. Reopen Dropbox.')
+            name = args['path'].strip().strip('"')
+            if name:
+                root = Path(name).expanduser()
+                if not root.is_absolute() or not root.name or not root.is_dir():
+                    raise ValueError('Choose an existing, locally synced Dropbox subfolder.')
+                root = root.resolve(strict=True)
+                if not root.name:
+                    raise ValueError('Choose a named subfolder.')
+                self.check_local(str(root), self.catalog.path)
+                with os.scandir(root):
+                    pass
+                name = str(root)
+            publish = bool(name) and args.get('publish') is True
+            self.persist(self.catalog.path, self.downloads, name, publish)
+            self.dropbox, self.publish = name, publish
+            return self.locations()
+
+    def persist(self, db, downloads, root, publish):
+        data = dict(catalog=str(db), downloads=str(downloads))
+        if root:
+            data['dropbox'] = root
+            # Keep 0.4 settings readable and scope permission to this exact folder.
+            if publish:
+                data['publishFolder'] = root
+        tmp = None
+        try:
+            with tempfile.NamedTemporaryFile(mode='w', dir=self.file.parent, encoding='utf8',
+                                             delete=False) as out:
+                tmp = Path(out.name)
+                json.dump(data, out)
+            os.replace(tmp, self.file)
+        finally:
+            if tmp:
+                tmp.unlink(missing_ok=True)
 
     def locations(self):
         return dict(catalog=str(self.catalog.path), folder=str(self.catalog.path.parent),
-                    downloads=str(self.downloads), fixed=self.fixed)
+                    downloads=str(self.downloads), fixed=self.fixed,
+                    dropbox=self.dropbox, publish=self.publish)
 
     def configure(self, args):
         cat = self.catalog
         with cat._mutex:
             if args['catalog'] != str(cat.path):
                 raise ValueError('Storage settings changed. Reopen Settings.')
+            self.check_local(self.dropbox, Path(args['folder'].strip().strip('"')).expanduser()/cat.path.name)
+            self.check_downloads(Path(args['downloads'].strip().strip('"')).expanduser())
             folder = directory(args['folder'])
             downloads = directory(args['downloads'])
             new = folder/cat.path.name
@@ -102,16 +157,9 @@ class Storage:
                 raise ValueError('Confirm that you want to copy the catalog to the new folder.')
             if moving:
                 snapshot(cat, new)
-            tmp = None
             try:
-                with tempfile.NamedTemporaryFile(mode='w', dir=self.file.parent, encoding='utf8',
-                                                 delete=False) as out:
-                    tmp = Path(out.name)
-                    json.dump(dict(catalog=str(new), downloads=str(downloads)), out)
-                os.replace(tmp, self.file)
+                self.persist(new, downloads, self.dropbox, self.publish)
             except BaseException:
-                if tmp:
-                    tmp.unlink(missing_ok=True)
                 if moving:
                     new.unlink(missing_ok=True)
                 raise
@@ -133,6 +181,7 @@ class Storage:
         location = self.downloads
         if info['downloads'] != str(location):
             raise ValueError('The download location changed. Open From URL again.')
+        self.check_downloads(location)
         root = directory(str(location))
         digest = sha256()
         with tempfile.NamedTemporaryFile(dir=root, suffix='.part', delete=False) as out:

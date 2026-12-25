@@ -71,7 +71,9 @@ def children(root, errors, stop):
                         return
                     try:
                         info = item.stat(follow_symlinks=False)
-                        if is_link(info):
+                        if is_link(info) or item.name.startswith('.mosaic-building-'):
+                            continue
+                        if item.name == 'index.html' and (folder/'mosaic-library.json').is_file():
                             continue
                         if stat.S_ISDIR(info.st_mode):
                             pending.append(Path(item.path))
@@ -104,7 +106,40 @@ def ensure(db, parent, kind, name):
     return add_node(db, kind, parent, name)
 
 
-def store_story(db, parent, project, route, file):
+def snapshot_metadata(root, candidates, errors):
+    """Read bounded metadata from published folders. Manifest strings never become disk paths."""
+    pending = {rel.parent for _, rel in candidates}
+    folders = pending.union(*(p.parents for p in pending))
+    records = {}
+    for folder in sorted(folders, key=lambda p: len(p.parts)):
+        path = root/folder/'mosaic-library.json'
+        try:
+            if not path.exists():
+                continue
+            info = path.lstat()
+            if is_link(info) or not stat.S_ISREG(info.st_mode) or path.resolve(strict=True) != path:
+                continue
+            with path.open('rb') as stream:
+                raw = stream.read(16_000_001)
+            if len(raw) > 16_000_000:
+                raise ValueError('Snapshot metadata is over 16 MB.')
+            doc = json.loads(raw)
+            if not isinstance(doc, dict) or doc.get('format') != 'mosaic-library/1':
+                continue
+            prefix = folder.as_posix()+'/' if folder.parts else ''
+            for entry in doc['stories']:
+                fields = (label(entry['title']), entry.get('tags',''), entry.get('notes',''))
+                if not all(isinstance(v,str) for v in fields) or len(fields[1])>600 or len(fields[2])>5000:
+                    raise ValueError('Invalid catalog metadata.')
+                for value in fields:
+                    value.encode('utf8')
+                records[prefix+entry['file']] = fields
+        except (OSError, ValueError, KeyError, TypeError, RecursionError) as exc:
+            errors.append([str(path.relative_to(root)), 'Could not read snapshot metadata. '+str(exc)])
+    return records
+
+
+def store_story(db, parent, project, route, file, metadata=None):
     path, key = file[:2]
     # Detect changes between the preview and confirmation.
     if source(path) != file:
@@ -123,7 +158,9 @@ def store_story(db, parent, project, route, file):
         for name in route[:-1]:
             dest = ensure(db, dest, 'folder', name)
         target = ensure(db, dest, 'dataset', route[-1])
-        add_image(db, path, target)
+        image = add_image(db, path, target)
+        if metadata:
+            db.execute('UPDATE images SET title=?, tags=?, notes=? WHERE id=?', (*metadata, image))
         return location
 
 
@@ -260,6 +297,7 @@ class Job:
                 self.errors.append([str(rel), str(exc)])
             finally:
                 self.done += 1
+        self.metadata = snapshot_metadata(root, candidates, self.errors)
         for file, rel in candidates:
             route = list(rel.parent.parts)
             if self.parent:
@@ -279,7 +317,8 @@ class Job:
             for file, route, rel in self.plan:
                 self.current = rel
                 try:
-                    location = store_story(db, self.parent, self.project, route, file)
+                    meta = self.metadata.get(Path(rel).as_posix())
+                    location = store_story(db, self.parent, self.project, route, file, meta)
                     if location:
                         self.location = location
                         self.added += 1

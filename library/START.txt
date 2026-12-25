@@ -1,4 +1,4 @@
-MOSAIC LIBRARY 0.4  |  WINDOWS x64
+MOSAIC LIBRARY 0.5  |  WINDOWS x64
 
 1. Extract the entire ZIP into a permanent folder on your computer.
 2. Double-click "Start Mosaic Library.cmd". Keep the console window open.
@@ -10,8 +10,18 @@ MOSAIC LIBRARY 0.4  |  WINDOWS x64
 5. Close Mosaic tabs and press Ctrl+C in the launcher window to stop.
 
 Upgrading from an earlier release? Back up the catalog and close the old launcher.
-Extract 0.4 separately. It reuses your local catalog. Keep the old sample
+Extract 0.5 separately. It reuses your local catalog. Keep the old sample
 files or relink those records to the new examples.
+
+Dropbox (optional)
+Choose Dropbox in the sidebar and browse to a locally synced team folder.
+Keep your active catalog and private downloads outside the shared folder.
+Make stories available offline, then choose Save folder. Reopen Dropbox
+and choose Import from folder to scan and review new HTML stories.
+Publishing is off by default. Enable it only for an approved destination.
+Choose a project or dataset, review the copies and select Publish copies.
+Wait for sync, then open index.html in the complete downloaded folder.
+See library/README.md for privacy, file limits and troubleshooting.
 
 Select Settings to choose folders for the catalog and downloaded stories.
 Changing the catalog folder copies your database, retains the previous

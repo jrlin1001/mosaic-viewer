@@ -182,3 +182,15 @@ dialog.streamPreview{width:97vw;max-width:97vw;max-height:97dvh;padding:12px}
 .streamPreview .end{bottom:0;padding:4px 0;margin:0}
 @media(max-width:610px){.foot{flex-wrap:wrap;gap:4px}.foot button,.foot a{gap:4px}.foot svg{width:14px}#fromURL{margin:4px 0;padding:6px 10px}}
 @media(max-width:460px){.netColumns{grid-template-columns:1fr;gap:0}}
+
+/* Dropbox desktop */
+#dropbox{margin-bottom:7px}
+#shareCount{color:#80e0d6}
+.sharePanel,.sharePath{background:#f4f2ff;color:#42367d;padding:14px;border-radius:10px;overflow-wrap:anywhere}
+.sharePanel,.shareList{margin-top:16px}
+#inputs .sharePanel p{margin:5px 0}
+#inputs .sharePanel button{margin-top:6px;font-size:13px;white-space:normal}
+.shareList{max-height:180px;overflow:auto;border:1px solid var(--line);border-radius:9px;font-size:13px}
+.shareList .reportRow:first-child{border:0}
+#inputs>p,#error{overflow-wrap:anywhere}
+@media(max-width:610px){#dropbox{margin:0;padding:6px 10px}}

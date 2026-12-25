@@ -336,6 +336,88 @@ def check_folder_import(browser, work):
         server.server_close()
 
 
+def check_sharing(browser, work):
+    import shutil
+    local = work/'Local'
+    share = work/'Dropbox'/'TIP'
+    share.mkdir(parents=True)
+    server = serve(local/'catalog.sqlite')
+    page = browser.new_page(viewport={'width':1280,'height':860})
+    page.set_default_timeout(12000)
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    def click(name):
+        page.click('#'+name)
+    def shot(name):
+        if 'SNAPSHOT' in os.environ:
+            page.screenshot(path=os.environ['SNAPSHOT']+name+'.png')
+    try:
+        cat = server.catalog
+        project = cat.update('create',dict(kind='project',name='Kidney <study>'))
+        ds = cat.update('create',dict(kind='dataset',name='HTG-D',parent=project))
+        page.goto('http://'+server.host+server.prefix)
+        click('dropbox')
+        page.fill('#dropboxPath',str(share))
+        assert not page.is_checked('#allowPublish')
+        page.check('#allowPublish')
+        shot('connect')
+        click('save')
+        page.wait_for_selector('dialog', state='hidden')
+        # Load XT344 and CRC01 into a single dataset. Only the standalone story can travel.
+        click('samples')
+        page.select_option('#inputs select',ds)
+        click('save')
+        page.wait_for_selector('dialog',state='hidden')
+        click('dropbox')
+        page.select_option('[name=shareCollection]',project)
+        shot('publish')
+        page.get_by_text('Review publication',exact=True).click()
+        page.wait_for_selector('#shareNotes')
+        assert not page.is_checked('#shareNotes')
+        assert 'Skipped · Exhibit' in page.locator('.shareList').inner_text()
+        shot('review')
+        click('save')
+        page.get_by_text('Snapshot created',exact=True).wait_for()
+        click('save')
+        page.wait_for_selector('dialog',state='hidden')
+        snapshot, = share.iterdir()
+        # A second computer can open the copied snapshot with the launcher offline.
+        moved = work/'Recipient'
+        shutil.copytree(snapshot,moved)
+        index = browser.new_page()
+        index.on('pageerror',lambda e: errors.append(str(e)))
+        index.goto((moved/'index.html').as_uri())
+        assert index.locator('img').evaluate('img=>img.naturalWidth>0')
+        index.fill('input','absent')
+        assert not index.locator('a').is_visible()
+        index.fill('input','xt344')
+        with index.expect_popup() as pop:
+            index.locator('a').click()
+        pop.value.wait_for_load_state('load')
+        pop.value.wait_for_function('()=>!!im&&!dirty&&!missing&&!waiting')
+        assert pop.value.evaluate('steps.length===8')
+        pop.value.close()
+        index.close()
+        page.reload()
+        page.get_by_text('1 unlinked', exact=True).wait_for()
+        page.set_viewport_size({'width':390,'height':844})
+        click('dropbox')
+        shot('share-mobile')
+        assert page.evaluate('document.querySelector("dialog").scrollWidth <= document.querySelector("dialog").clientWidth')
+        click('save')
+        assert page.input_value('#folderPath')==str(share)
+        click('save')
+        page.get_by_text('Review folder',exact=True).wait_for()
+        assert page.locator('.stats strong').all_text_contents()==['0','1','0']
+        click('save')
+        assert not errors, errors
+        print('Dropbox setup, publication, offline index, XT344 playback and duplicate review passed')
+    finally:
+        page.close()
+        server.shutdown()
+        server.server_close()
+
+
 def check_online(browser, work):
     """Exercise both save formats and the public-page boundary without network access."""
     import io
@@ -460,6 +542,7 @@ def check_online(browser, work):
 if __name__=='__main__':
     with tempfile.TemporaryDirectory() as td, sync_playwright() as pw:
         b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM') or None)
+        check_sharing(b,Path(td))
         check_online(b,Path(td))
         check_folder_import(b,Path(td))
         check_organization(b,Path(td))
