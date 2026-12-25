@@ -1,4 +1,4 @@
-MOSAIC LIBRARY 0.6.0  |  WINDOWS x64
+MOSAIC LIBRARY 0.7.0  |  WINDOWS x64
 
 1. Extract the entire ZIP into a permanent folder on your computer.
 2. Double-click "Start Mosaic Library.cmd". Keep the console window open.
@@ -10,8 +10,20 @@ MOSAIC LIBRARY 0.6.0  |  WINDOWS x64
 5. Close Mosaic tabs and press Ctrl+C in the launcher window to stop.
 
 Upgrading from an earlier release? Back up the catalog and close the old launcher.
-Extract 0.6.0 separately. It reuses your local catalog. Keep the old sample
+Extract 0.7.0 separately. It reuses your local catalog. Keep the old sample
 files or relink those records to the new examples.
+
+Batch rendering (regular edition)
+1. Right-click a local reference HTML and choose Copy rendering settings.
+   For live changes, choose Copy to Library below the viewer's channels.
+2. Select destinations, choose Apply rendering and review the settings.
+   Enable Update matching waypoint mixes to update saved overrides.
+3. Start with local copies or back up and replace original files.
+   Copies keep the same dataset links, including published projects.
+4. Preview matches and check markers. Partial matches need approval.
+   Confirm and apply. Leave the launcher running until the report appears.
+5. Use Rendering to reopen the report or restore an original. See
+   library/README.md for manual recovery and optional Dropbox cleanup.
 
 Shared Library Mode (one publisher)
 1. Keep the catalog, downloads and application outside Dropbox. Create
@@ -35,7 +47,7 @@ type RESET and confirm. Source files and shared Dropbox stories stay intact.
 Each reset saves a backup. Follow RESTORE.txt in that backup to recover.
 
 Retrying a Dropbox publication after WinError 32? Close the old launcher,
-start 0.6.0 and publish the same collection again. Keep the catalog local.
+start 0.7.0 and publish the same collection again. Keep the catalog local.
 Wait for Snapshot created and Dropbox sync before sharing the new folder.
 
 Manual Dropbox imports and dated snapshots (optional)

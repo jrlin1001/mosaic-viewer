@@ -221,3 +221,32 @@ dialog:has(.resetChoices :checked) #save:enabled{background:#a2314c}
 #inputs .compareCopies input{flex:none;accent-color:var(--purple)}
 .replica :is(#project,#undo,#folderImport,#add,#samples,#fromURL,#settings,#dropbox,.foot a),.collaborator #fromURL{display:none}
 @media(max-width:740px){#liveBar{padding:10px 16px}#liveBar div{flex-basis:100%}#liveBar button{font-size:12px;padding:6px 9px}}
+
+/* Batch rendering */
+.replica #renderTools,.collaborator #renderTools{display:none}
+dialog:has(.renderBody){width:min(620px,95vw);max-height:93dvh;overflow:auto}
+.renderBody{overflow-wrap:anywhere}
+.renderBody .sharePanel{position:relative;padding-right:145px}
+#inputs .renderBody .sharePanel button{position:absolute;right:10px;top:6px;font-size:12px}
+.renderColumns,.renderFlags{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+#inputs .renderFlags label{margin-top:13px;font-weight:500;align-items:flex-start}
+#inputs .renderFlags input{height:17px}
+.renderList{margin-top:12px;max-height:40dvh;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
+.renderItem{border-bottom:1px solid var(--line);padding:12px 4px}
+#inputs .renderItem input[type=checkbox]{accent-color:var(--purple);width:17px;height:17px;flex:none;margin:0}
+.renderBadge{margin-left:auto;border-radius:6px;font-size:12px;font-weight:600;padding:3px 8px;background:#eeeef6;color:#535569}
+.renderBadge.Ready{color:#136945;background:#dff6ed}
+.renderBadge.Partial{color:#894a10;background:#fff1da}
+#inputs .renderItem .renderPath{font-size:11px;margin:4px 0;color:#717488}
+#inputs .renderItem label{display:flex;align-items:center;gap:8px;margin:6px 0}
+#inputs .renderItem select{max-width:55%;margin:0 0 0 auto;padding:5px 8px}
+.renderBody progress{width:100%;margin:24px 0 8px;accent-color:var(--purple)}
+#menu{max-height:calc(100dvh - 16px);overflow:auto}
+@media(max-width:560px){
+ .renderColumns,.renderFlags{grid-template-columns:1fr}
+ .renderBody .sharePanel{padding-right:12px}
+ #inputs .renderBody .sharePanel button{position:static}
+ dialog:has(.renderBody){padding:15px}
+}
+.renderFrame{position:fixed;left:0;top:0;width:1080px;height:580px;opacity:0;pointer-events:none;z-index:-1;border:none}
+#inputs .renderWarning{color:#88501c}

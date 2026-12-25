@@ -77,6 +77,8 @@ def apply(storage, mode):
                 db.execute('DELETE FROM membership')
                 db.execute('DELETE FROM images')
                 db.execute('DELETE FROM nodes')
+                db.execute('DELETE FROM render_history')
+                db.execute('DELETE FROM retired_assets')
                 db.execute("UPDATE shared_library SET config='{}', manifest='null'")
                 if preferences:
                     storage.persist(target, downloads, '', False)
@@ -130,6 +132,9 @@ def reset(server, args):
             raise ValueError(f'Reset failed. Backup saved in {folder}. {exc}') from exc
         if mode == 'settings':
             server.catalog.clear_shared()
+        if hasattr(server,'rendering'):
+            server.rendering.source = server.rendering.plan = None
+            server.rendering.state = dict(running=False)
         server.folders.job = None
         if mode != 'settings':
             server.tiles.clear()

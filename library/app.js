@@ -277,6 +277,8 @@ function showDetails(){
   row.append(node('span',text,'clip'),remove);row.firstChild.title=text;d.append(row);
  }
  if(!pic.datasets.length)d.append(node('p','Unfiled'));
+ if(pic.kind==='Mosaic HTML'&&!document.body.classList.contains('collaborator'))
+  d.append(button('Copy rendering settings',()=>copyRendering(pic),'','sliders'));
  d.append(button('Link to dataset',()=>link(pic),'quiet','plus'),label('Tags and notes'),
   node('p',pic.tags||'No tags'),node('p',pic.notes),button('Edit details',()=>edit(pic),'quiet'));
  if(!pic.datasets.length)d.append(button('Forget image',()=>confirmAction('Forget image',
@@ -385,7 +387,11 @@ function actions(pics){
   move.disabled=remove.disabled=true;
   move.title=remove.title='Select images with a shared dataset to move or remove links.';
  }
- return [move,copy,remove];
+ const actions=[move,copy,remove];
+ if(!document.body.classList.contains('collaborator')&&pics.some(p=>p.kind==='Mosaic HTML')){
+  actions.push(button('Apply rendering…',()=>renderOptions(pics),'','sliders'));
+ }
+ return actions;
 }
 async function change(op,data,message){
  const result=await api(op,data);
@@ -477,6 +483,8 @@ function imageMenu(e,pic){
  const pics=selection(),items=actions(pics);
  if(pics.length===1)items.unshift(button(pic.status==='Available'?'Open in Mosaic':'Relink file',()=>openSource(pic),'','open'),
   button('Edit details',()=>edit(pic),'','edit'));
+ if(pics.length===1&&pic.kind==='Mosaic HTML'&&!document.body.classList.contains('collaborator'))
+  items.unshift(button('Copy rendering settings',()=>copyRendering(pic),'','copy'));
  menuAt(e,items);
 }
 function collectionMenu(e,n){
@@ -660,7 +668,7 @@ function importFolder(sharedPath=''){
   if(preview)group('Stories ready to import',data.files);
   if(!preview)group('Planned datasets',routes);
   const download=button('Download report',()=>{
-   const lines=['Mosaic Library 0.6.0',input.value,location.lastChild.selectedOptions[0].text,
+   const lines=['Mosaic Library 0.7.0',input.value,location.lastChild.selectedOptions[0].text,
     data.found+' HTML files, '+data.added+' imported, '+data.skipped+' skipped, '+data.errors+' errors',data.failure];
    for(const [heading,rows] of [['Planned datasets',routes],['Ready',data.files||[]],['Imported files',data.imported||[]],['Errors',data.issues],['Skipped',data.duplicates]]){
     lines.push('',heading);for(const [a,b] of rows)lines.push(a+'  —  '+b);

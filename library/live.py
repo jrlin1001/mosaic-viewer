@@ -192,6 +192,13 @@ class Live:
 
     def save(self, config, doc):
         with self.cat.connection() as db:
+            if config.get('role')=='publish' and doc:
+                old = json.loads(db.execute('SELECT manifest FROM shared_library').fetchone()[0])
+                if old and old['library']==doc['library'] and old['writer']==self.writer:
+                    active = {s[k] for s in doc['stories'] for k in ('asset','preview')}
+                    db.executemany('INSERT OR IGNORE INTO retired_assets VALUES (?,?,?)',
+                        [(doc['library'],s[k],ext) for s in old['stories']
+                         for k,ext in [('asset','.html'),('preview','.jpg')] if s[k] and s[k] not in active])
             db.execute('UPDATE shared_library SET config=?,manifest=?',
                        (json.dumps(config), encoded(doc).decode()))
 
@@ -349,7 +356,7 @@ class Live:
         def watch():
             while not self.stop.is_set():
                 try:
-                    if self.info().get('role') and not self.busy:
+                    if not self.lock.locked() and self.info().get('role') and not self.busy:
                         self.command({'action':'sync'})
                 except Exception as exc:
                     self.message=str(exc)

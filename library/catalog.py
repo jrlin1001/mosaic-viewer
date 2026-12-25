@@ -119,6 +119,12 @@ class Catalog:
             db.execute('INSERT OR IGNORE INTO shared_library VALUES (1, ?, ?, ?)',
                        (str(uuid.uuid4()), '{}', 'null'))
 
+            db.execute('''CREATE TABLE IF NOT EXISTS render_history(
+                id INTEGER PRIMARY KEY, image TEXT NOT NULL, source TEXT NOT NULL,
+                backup TEXT NOT NULL, original TEXT NOT NULL, modified TEXT NOT NULL, saved TEXT NOT NULL)''')
+            db.execute('''CREATE TABLE IF NOT EXISTS retired_assets(
+                library TEXT, digest TEXT, ext TEXT, PRIMARY KEY(library,digest,ext))''')
+
     def clear_shared(self):
         with self.connection() as db:
             db.execute("UPDATE shared_library SET config='{}', manifest='null'")

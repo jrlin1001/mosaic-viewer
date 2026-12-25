@@ -1,21 +1,26 @@
 // Loaded after Mosaic serializes its export template. No catalog paths in exports.
 (async function (item) {
  const imageId=location.pathname.split('/').at(-2);
+ const previewFrame=location.pathname.endsWith('/preview-frame');
+ function previewDone(ok){
+  if(previewFrame)parent.postMessage({preview:imageId,ok},location.origin)
+ }
  const note=message=>modal('Mosaic Library','<p id="catalogNote"></p>')||put('catalogNote',message);
  // A small display preview, never the original image or an executable story.
  async function preview(){
-  if(seq!==1||!im||missing)return;
+  if(seq!==1||!im||missing)return previewDone(false);
   if(waiting||dirty){setTimeout(preview,400);return}
   const thumb=document.createElement('canvas');
   thumb.width=480;thumb.height=300;
   const c=thumb.getContext('2d'),k=Math.max(480/canvas.width,300/canvas.height);
   c.drawImage(canvas,(480-canvas.width*k)/2,(300-canvas.height*k)/2,canvas.width*k,canvas.height*k);
   const details=width+' × '+height+' px · '+channels.length+' layers\n'+channels.map(ch=>ch.name).join(', ');
-  await fetch('../../preview',{method:'POST',headers:{'Content-Type':'application/json'},
+  const response=await fetch('../../preview',{method:'POST',headers:{'Content-Type':'application/json'},
    body:JSON.stringify({id:imageId,stamp:item.stamp,details,data:thumb.toDataURL('image/jpeg',.82).split(',')[1]})});
+  previewDone(response.ok)
  }
  const watcher=imageId.startsWith('shared-')?null:setInterval(()=>{
-  if(seq){clearInterval(watcher);preview().catch(()=>{})}
+  if(seq){clearInterval(watcher);preview().catch(()=>previewDone(false))}
  },450);
  if(item.kind==='Exhibit')return;
  try{
@@ -57,10 +62,27 @@
     map.set(name,{size,blocks});
    }
    start(data.exhibit,map);
+   if(item.rendering){
+    // Added after the export shell was captured. No catalog API in exported HTML.
+    const copy=document.createElement('button');
+    copy.textContent='Copy to Library';copy.title='Copy live rendering settings for use on other stories';
+    copy.id='copyRendering';copy.style.cssText='width:100%;margin:10px 0;font-size:13px';
+    $('channelPanel').append(copy);
+    copy.onclick=async()=>{
+     if(seq!==1)return say('Reopen the original Library story first.');
+     const mix={Group:groups[group].name,MosaicLayers:layers,MosaicComparison:comparison,Lensing:lens};
+     try{
+      const result=await fetch('../../render',{method:'POST',headers:{'Content-Type':'application/json'},
+       body:JSON.stringify({action:'select',id:imageId,stamp:item.stamp,mix})});
+      if(!result.ok)throw Error(await result.text());
+      say('Settings copied. Select destinations in Library and choose Apply rendering.')
+     }catch(e){say(e.message)}
+    }
+   }
   }else{
    const f=new File([await response.blob()],item.name);
    if(item.kind==='ZIP')await readZip(f);
    else await loadSource(f);
   }
- }catch(e){problem(e)}
+ }catch(e){previewDone(false);problem(e)}
 })(/*RECORD*/);

@@ -1,4 +1,4 @@
-MOSAIC COLLABORATOR 0.6.0  |  WINDOWS x64
+MOSAIC COLLABORATOR 0.7.0  |  WINDOWS x64
 
 1. Accept the publisher's Dropbox invitation. In Dropbox desktop, make
    the shared folder available offline and wait for sync to finish.
@@ -16,6 +16,9 @@ MOSAIC COLLABORATOR 0.6.0  |  WINDOWS x64
 6. Choose My library to browse your personal catalog. To disconnect, use
    Shared library > Manage sync > Stop sync. Published files stay in place.
    Press Ctrl+C in the launcher to exit. Restart it to resume following.
+
+The publisher controls batch rendering. Reopen a story after a sync to
+see new settings. No manual import or rendering update is needed.
 
 Your personal catalog stays under %LOCALAPPDATA%\MosaicCollaborator.
 Never copy a SQLite database into Dropbox. Open only trusted stories.

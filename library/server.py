@@ -20,6 +20,7 @@ from folder_import import FolderImport
 from storage import Storage, startup
 from sharing import Sharing
 from live import Live
+from batch import Rendering
 from reset import reset, review
 
 HERE = Path(__file__).resolve().parent
@@ -28,6 +29,7 @@ sys.path.insert(0, str(ROOT / 'tools'))
 from mosaic import collect, encode
 
 STATIC = {'': ('index.html', 'text/html'), 'app.js': ('app.js', 'text/javascript'),
+          'render.js': ('render.js', 'text/javascript'),
           'live.js': ('live.js', 'text/javascript'),
           'sharing.js': ('sharing.js', 'text/javascript'),
           'online.js': ('online.js', 'text/javascript'),
@@ -79,7 +81,8 @@ def viewer(row, server, engine=False):
     if engine:
         engine_js = (HERE/'engine.js').read_text(encoding='utf8')
         return template.replace('</body></html>', '<script>'+engine_js+'</script></body></html>')
-    info = dict(kind=row['kind'], name=p.name, size=row['bytes'], stamp=str(row['stamp']))
+    info = dict(rendering=not server.live.collaborator and not row['id'].startswith('shared-'),
+                kind=row['kind'], name=p.name, size=row['bytes'], stamp=str(row['stamp']))
     bridge = (HERE / 'bridge.js').read_text(encoding='utf8').replace('/*RECORD*/', encode(info))
     return template.replace('</body></html>', '<script>'+bridge+'</script></body></html>')
 
@@ -94,7 +97,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Content-Length', str(length))
         self.send_header('Cache-Control', 'no-store')
         self.send_header('X-Content-Type-Options', 'nosniff')
-        self.send_header('X-Frame-Options', 'SAMEORIGIN' if self.path == self.server.prefix+'engine' else 'DENY')
+        internal = self.path == self.server.prefix+'engine' or self.path.endswith('/preview-frame')
+        self.send_header('X-Frame-Options', 'SAMEORIGIN' if internal else 'DENY')
         self.send_header('Referrer-Policy', 'no-referrer')
         self.send_header('Cross-Origin-Resource-Policy', 'same-origin')
         if attachment:
@@ -135,6 +139,8 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 < length <= 512000:
                 raise ValueError('Request too large.')
             args = json.loads(self.rfile.read(length))
+            if route == 'render':
+                return self.reply(server.rendering.command(args))
             if route == 'live':
                 return self.reply(server.live.command(args))
             if route == 'reset':
@@ -146,7 +152,12 @@ class Handler(BaseHTTPRequestHandler):
             if route == 'settings':
                 if server.live.collaborator:
                     raise ValueError('Collaborator storage stays local.')
-                return self.reply(server.storage.configure(args))
+                if not server.sharing.lock.acquire(False):
+                    raise ValueError('Finish the batch or publication before changing storage.')
+                try:
+                    return self.reply(server.storage.configure(args))
+                finally:
+                    server.sharing.lock.release()
             if route == 'browse':
                 return self.reply(browse(args.get('folder', False)))
             if route == 'folder':
@@ -203,7 +214,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(row['thumb'], 'image/jpeg')
             if status(row) != 'Available':
                 raise ValueError('Source unavailable or changed. Refresh Library and relink the file.')
-            if not item:
+            if not item or (item=='preview-frame' and row['kind']=='Mosaic HTML' and not key.startswith('shared-')):
                 return self.reply(viewer(row, server), 'text/html')
             source = Path(row['path'])
             if item == 'source' and row['kind'] != 'Exhibit':
@@ -253,6 +264,7 @@ def make_server(database, settings_file=None, fixed=False, collaborator=False):
     server.sharing = Sharing(storage)
     server.live = Live(server.sharing,collaborator)
     server.folders = FolderImport(catalog)
+    server.rendering = Rendering(server)
     server.tiles = {}
     server.host = '127.0.0.1:'+str(server.server_port)
     server.prefix = '/'+secrets.token_urlsafe(24)+'/'
@@ -271,7 +283,7 @@ if __name__ == '__main__':
     database, settings_file = startup(base, args.catalog)
     with make_server(database, settings_file, fixed=bool(args.catalog), collaborator=args.collaborator) as app:
         url = 'http://'+app.host+app.prefix
-        print('Mosaic Library 0.6.0   |   Catalog:', database, flush=True)
+        print('Mosaic Library 0.7.0   |   Catalog:', database, flush=True)
         print('Open in a browser on this computer:', url, flush=True)
         print('Keep this window open. Press Ctrl+C to stop.', flush=True)
         if not args.no_browser:
