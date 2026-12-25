@@ -1,6 +1,6 @@
 // Remote mode is opt-in. No URLs from project metadata are fetched on startup.
 let remote=null,requestJob=null;
-const networkHint='Check the URL and network. The server must allow cross-origin browser reads (CORS). If it does not, open a local Minerva folder or ZIP.';
+const networkHint='Check your connection and use the final public URL. The host must allow browser access (CORS). You can also open a local folder or ZIP.';
 function stopJob(){
  if(requestJob)requestJob.abort();
  requestJob=null;
@@ -26,7 +26,7 @@ function storyURL(value){
   check(resolved.origin===u.origin,'Paste the full exhibit.json address from the other host directly.');
   return resolved;
  }
- if(!/\.(?:html?|json|zip)$/i.test(u.pathname)){
+ if(!cycifSource(u)&&!/\.(?:html?|json|zip)$/i.test(u.pathname)){
   if(!u.pathname.endsWith('/'))u.pathname+='/';
   u=new URL('exhibit.json',u);
  }
@@ -140,35 +140,79 @@ function minervaOpening(d,hash){
 
 function cycifSource(url){
  if(!['https://www.cycif.org','https://cycif.org'].includes(url.origin))return null;
- const match=/^\/data\/([\w-]+)\/([\w-]+)\.html?$/.exec(url.pathname);
+ const match=/^\/data\/([\w-]+)\/([\w-]+)(?:\.html?)?\/?$/i.exec(url.pathname);
  if(!match)return null;
- return new URL('https://raw.githubusercontent.com/labsyspharm/cycif.org/master/_data/config-'+match[1]+'/'+match[2]+'.json');
+ // The published Jekyll page maps its 'figure' to a different filename.
+ const figure=match[1]==='lin-wang-coy-2021'&&match[2]==='viz'?'data-viz-97':match[2];
+ return new URL('https://raw.githubusercontent.com/labsyspharm/cycif.org/master/_data/config-'+match[1]+'/'+figure+'.json');
 }
 
+// Some legacy Minerva pages include a name-only dummy before or after i0.
+// Normalize before interpreting the deep link, which needs the real dimensions.
+function prepareRemote(d,url){
+ check(Array.isArray(d?.Images)&&Array.isArray(d.Groups)&&d.Groups.length,
+  'Missing Minerva images or channel groups. Choose a published exhibit.json or a Minerva story page.');
+ const images=d.Images.filter(im=>!(im&&Object.keys(im).length===1&&
+  /^workaround-decouple-storyname-image-description$/i.test(im.Name)));
+ check(images.length,'This exhibit contains no image. Check that the published story is complete.');
+ check(images.length===1,'This exhibit contains '+images.length+' images. Mosaic supports one image per story. Choose a single-image exhibit or open this layout in Minerva.');
+ check(images[0]?.Width>0&&images[0]?.Height>0,'Missing image dimensions. Choose a published exhibit.json with Width and Height.');
+ d.Images=images;
+ if(!d.Title&&!d.Name&&!d.Stories?.some(s=>s.Name)&&!images[0].Description&&cycifSource(url)){
+  d.Title=url.pathname.replace(/\/$/,'').split('/').pop().replace(/\.html?$/i,'');
+ }
+}
+function resourceName(url){
+ // Do not include query parameters, access tokens or the user's shared view.
+ return url.origin+url.pathname;
+}
+function readConfig(text){
+ try{return JSON.parse(text)}
+ catch{
+  throw Error(text.trimStart().startsWith('<')?
+   'Received a web page instead of JSON. Check for a sign-in page or paste the public Minerva story URL.':
+   'Invalid JSON. Use a published Minerva exhibit.json or an HTML page with embedded story data.');
+ }
+}
 async function fetchExhibit(url,signal,file){
  if(file){
   check(file.size<=16e6,'Saved configuration exceeds 16 MB.');
   const text=(await file.text()).trim();
-  const d=text.startsWith('{')?JSON.parse(text):embeddedExhibit(text);
+  const d=text.startsWith('{')?readConfig(text):embeddedExhibit(text);
   check(d,'No embedded Minerva configuration found. Choose the original HTML source or JSON file.');
   return {d,kind:'Saved Minerva configuration'};
  }
  const read=async(target,label)=>(await getBytes(target,signal,16e6,label)).text();
- if(/\.html?$/i.test(url.pathname)){
-  let html='';
-  try{
-   html=await read(url,'Minerva page');
-  }catch(error){
+ let pageFailure;
+ if(cycifSource(url)||/\.html?$/i.test(url.pathname)){
+  let html;
+  try{html=await read(url,'Minerva page')}
+  catch(error){
    if(signal.aborted||cycifSource(url))throw error;
+   pageFailure=error.message;
   }
-  const d=embeddedExhibit(html);
-  if(d)return {d,kind:'Embedded Minerva story'};
-  check(!cycifSource(url),'No embedded exhibit found on this CyCIF page.');
+  if(html!==undefined){
+   const d=embeddedExhibit(html);
+   if(d)return {d,kind:'Embedded Minerva story'};
+   pageFailure='No embedded Minerva configuration found at '+resourceName(url)+'.';
+   check(!cycifSource(url),pageFailure+' Try the CyCIF source below or choose a saved configuration.');
+  }
   url=new URL('exhibit.json',url);
  }
- const json=await read(url,'story manifest');
- try{return {d:JSON.parse(json),kind:'Story manifest'}}
- catch{throw Error('Expected a Minerva exhibit. Paste an HTML page with embedded JSON, a direct JSON URL or a ZIP.')}
+ try{
+  const text=await read(url,'Story manifest');
+  return {d:readConfig(text),kind:'Story manifest'};
+ }catch(error){
+  if(signal.aborted||!pageFailure)throw error;
+  throw Error(pageFailure+'\nThe fallback manifest also failed. '+error.message);
+ }
+}
+function httpFailure(status){
+ if(status===404||status===410)return 'File not found. Check the path and capitalization or ask the publisher for the current link.';
+ if(status===401||status===403)return 'Access denied. Use a public link that works without signing in, or open a local copy.';
+ if(status===429)return 'Too many requests. Wait a minute, then retry.';
+ if(status>=500)return 'The host could not serve the file. Retry later or open a local copy.';
+ return 'Use a public, directly readable URL.';
 }
 
 async function getBytes(url,signal,limit,description){
@@ -180,7 +224,8 @@ async function getBytes(url,signal,limit,description){
  try{
   const response=await fetch(url,{signal:ctl.signal,mode:'cors',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
   if(!response.ok){
-   const error=Error(description+' returned HTTP '+response.status+'. '+(response.status===404?'Check the file location.':'Use a public, directly readable URL.'));
+   const error=Error(description+' returned HTTP '+response.status+'. '+httpFailure(response.status)+'\n'+resourceName(url));
+   error.status=response.status;
    error.retryable=[408,429,500,502,503,504].includes(response.status);
    throw error;
   }
@@ -203,7 +248,8 @@ async function getBytes(url,signal,limit,description){
   if(signal.aborted)throw new DOMException('Canceled','AbortError');
   if(e.name==='AbortError'||e instanceof TypeError){
    const error=Error(e.name==='AbortError'?description+' timed out. Try a smaller download or use a local copy.':
-    'Could not read '+description+'. '+networkHint+' Use the final URL without redirects.');
+    'Could not read '+description+'. '+networkHint);
+   error.message+='\n'+resourceName(url);
    error.retryable=true;
    throw error;
   }
@@ -235,7 +281,7 @@ function remoteManifest(d,url){
  check(p.cc.every(c=>formats.has(c.p)),'Each remote layer needs a tile directory.');
  const overview=tileCount(p,0,p.m);
  check(overview<=4096&&overview*p.u*p.v<=1e9,'The image pyramid is missing overview levels. Open this story as a local folder.');
- return {p,base,formats};
+ return {p,base,formats,rebuilt:new Set()};
 }
 function tileCount(p,from=0,only=null){
  let n=0;
@@ -250,13 +296,60 @@ function tileAddress(source,key){
  const rel=key.slice(7).split('/').map(encodeURIComponent).join('/')+'.'+ext;
  return new URL(rel,source.base);
 }
-async function getRaster(source,key,signal){
- const blob=await getBytes(tileAddress(source,key),signal,32e6,'Image tile');
+async function fetchRaster(source,key,signal){
+ const url=tileAddress(source,key);
+ const blob=await getBytes(url,signal,32e6,'Image tile');
  const bytes=new Uint8Array(await blob.slice(0,12).arrayBuffer());
  const type=bytes[0]===255&&bytes[1]===216?'jpeg':bytes[0]===137&&bytes[1]===80?'png':
   String.fromCharCode(...bytes.slice(0,4))==='RIFF'&&String.fromCharCode(...bytes.slice(8))==='WEBP'?'webp':null;
- check(type,'The image server did not return a JPEG, PNG or WebP tile.');
+ check(type,'The image host returned an invalid tile. Expected JPEG, PNG or WebP. Check the tile path and access permissions.\n'+resourceName(url));
  return blob.slice(0,blob.size,'image/'+type);
+}
+// Some Minerva layers publish every other level. Only fill an interior
+// 404 with a complete set of same-layer, finer tiles. No upsampling,
+// substitutions across channels or recursively synthesized tiles.
+async function reduceTile(source,folder,z,x,y,signal){
+ const {u,v,w,h}=source.p,step=2**(z-1);
+ const width=Math.ceil(w/step)-2*x*u,height=Math.ceil(h/step)-2*y*v;
+ const canvas=document.createElement('canvas');
+ canvas.width=Math.min(u,Math.ceil(width/2));
+ canvas.height=Math.min(v,Math.ceil(height/2));
+ const ctx=canvas.getContext('2d');
+ ctx.imageSmoothingQuality='high';
+ for(let j=0;j<2&&j*v<height;j++)for(let i=0;i<2&&i*u<width;i++){
+  signal.throwIfAborted();
+  const child=folder+'/'+(z-1)+'_'+(x*2+i)+'_'+(y*2+j);
+  const blob=await fetchRaster(source,child,signal);
+  const img=await createImageBitmap(blob);
+  try{
+   const cw=Math.min(u,width-i*u),ch=Math.min(v,height-j*v);
+   check(img.width>=cw&&img.height>=ch&&img.width<=u&&img.height<=v,'Incomplete higher-resolution tile '+child);
+   ctx.drawImage(img,0,0,cw,ch,i*u/2,j*v/2,Math.ceil(cw/2),Math.ceil(ch/2));
+  }finally{img.close()}
+ }
+ signal.throwIfAborted();
+ const type='image/'+source.formats.get(folder).replace(/^jpg$/,'jpeg');
+ const blob=await new Promise(resolve=>canvas.toBlob(resolve,type,.96));
+ check(blob?.type===type&&blob.size<=32e6,'Could not encode the reduced tile.');
+ return blob;
+}
+async function getRaster(source,key,signal){
+ try{return await fetchRaster(source,key,signal)}
+ catch(error){
+  const slash=key.lastIndexOf('/'),folder=key.slice(0,slash);
+  const [z,x,y]=key.slice(slash+1).split('_').map(Number);
+  if(error.status!==404||!z||z>=source.p.m||source.p.u%2||source.p.v%2)throw error;
+  try{
+   const result=await reduceTile(source,folder,z,x,y,signal);
+   source.rebuilt.add(key);
+   return result;
+  }catch(cause){
+   if(signal.aborted)throw cause;
+   const failure=Error(error.message+'\nThe next finer level also failed. '+cause.message);
+   failure.retryable=cause.retryable;
+   throw failure;
+  }
+ }
 }
 function retireStream(){
  if(!remote)return;
@@ -279,7 +372,7 @@ function streamTile(key,rec,render){
    }).catch(error=>{
     if(remote!==source)return;
     job.rec.state=-1;
-    source.error=error.message;
+    job.rec.error=error.message;
     redraw();
    }).finally(()=>{source.active--;next()});
    break;
@@ -314,7 +407,7 @@ function wireURL(){
  async function inspect(useSource,file){
   put('error','');
   const job=newJob();
-  let fallback;
+  let fallback,offerSource=false,stage='Check the story URL';
   try{
    const url=storyURL(input.value),hash=new URL(input.value).hash;
    fallback=cycifSource(url);
@@ -322,19 +415,24 @@ function wireURL(){
    review.innerHTML='<div class="row pending"><progress class="grow"></progress><button id="stopFetch">Cancel</button></div>';
    $('stopFetch').onclick=()=>{stopJob();review.replaceChildren();btn.disabled=false};
    if(!file&&/\.zip$/i.test(url.pathname)){
+    stage='Could not open the ZIP archive';
     const blob=await getBytes(url,job.signal,ZIP_CONTAINER_LIMIT,'ZIP archive');
     if(!job.signal.aborted)await readZip(blob,job.signal,hash,review.querySelector("progress"));
     return;
    }
+   stage=file?'Could not read the saved configuration':useSource?'Could not fetch the CyCIF source on GitHub':'Could not fetch the Minerva story';
+   offerSource=!!fallback&&!useSource&&!file;
    const {d,kind}=await fetchExhibit(useSource?fallback:url,job.signal,file);
    if(job.signal.aborted)return;
-   check(d?.Images?.length&&d?.Groups?.length,'Expected a Minerva story with images and groups.');
+   offerSource=false;
+   stage='Could not open the Minerva configuration';
+   prepareRemote(d,url);
    const opening=minervaOpening(d,hash);
    const src=remoteManifest(d,url),p=src.p;
    review.innerHTML='<div class="review"><div class="eyebrow" id="sourceKind"></div><h3 id="remoteTitle"></h3><p id="remoteStats"></p><p id="openingView"></p><p id="host" class="muted"></p><div id="remoteWarnings"></div><div class="row actions"><button class="primary" id="streamStory">'+icon('eye')+'Stream story</button><button id="offlineStory">'+icon('export')+'Make offline copy</button></div></div>';
    put('sourceKind',useSource?'CyCIF source · GitHub':kind);
    put('remoteTitle',String(d.Title||d.Name||d.Stories?.[0]?.Name||p.image.Description||'Minerva story'));
-   put('remoteStats',p.w.toLocaleString()+' × '+p.h.toLocaleString()+' px'+(p.d.Rotation?' · '+p.d.Rotation+'°':'')+' · '+p.cc.length+' layers · '+p.wps.length+' waypoints');
+   put('remoteStats',p.w.toLocaleString()+' × '+p.h.toLocaleString()+' px'+(p.d.Rotation?' · '+p.d.Rotation+'°':'')+' · '+p.cc.length+' layers · '+p.wps.length+(p.wps.length===1?' waypoint':' waypoints'));
    put('openingView',openingSummary(opening,p));
    put('host','Tiles from '+src.base.origin+' · '+tileCount(p).toLocaleString()+' files at full resolution');
    const warnings=[];
@@ -345,11 +443,13 @@ function wireURL(){
    $('offlineStory').onclick=()=>offlinePanel(src,d,false,opening);
   }catch(error){
    if(job.signal.aborted)return;
-   review.replaceChildren();problem(error);
-   if(fallback&&!useSource&&!file){
+   const message=error instanceof TypeError?'Invalid configuration or image path. Choose a published single-image Minerva exhibit.':error.message;
+   review.replaceChildren();put('error',stage+'.\n'+message);
+   if(offerSource){
     review.innerHTML='<p>Try the corresponding public configuration on GitHub. Only the study and slide names are sent. Your view stays local.</p><button id="cycifSource">Use CyCIF source on GitHub</button>';
     $('cycifSource').onclick=()=>inspect(true);
    }
+   $('error').scrollIntoView({block:'nearest'});
   }finally{
    if(requestJob===job){requestJob=null;btn.disabled=false}
   }
@@ -435,18 +535,21 @@ function offlinePanel(source,manifestData,exportAfter,opening=null){
    await Promise.all(Array.from({length:4},worker));
    if(job.signal.aborted)return;
    check(entries.size===count,'Incomplete download. Select a smaller resolution or use a local exhibit.');
+   const rebuilt=[...verified.keys()].filter(key=>source.rebuilt.has(key)).length;
+   if(rebuilt)d.MosaicReducedTiles=rebuilt;
    requestJob=null;
    const selected=exportAfter?index:null;
    start(d,entries,false,null,approved,opening);
    if(selected!==null&&index!==selected)visit(selected);
    changed=true;
    if(exportAfter)$('export').click();
-   else say('Offline copy ready. Use Export story to save it.');
+   else say(rebuilt?'Offline copy ready. '+rebuilt+' preview tiles rebuilt from finer source tiles.':'Offline copy ready. Use Export story to save it.');
   }catch(e){
    if(job.signal.aborted)return;
-   stopJob();problem(e);bar.hidden=true;btn.disabled=picker.disabled=false;
+   stopJob();put('error','Offline copy failed.\n'+e.message);bar.hidden=true;btn.disabled=picker.disabled=false;
    btn.textContent='Retry download';
    put('transferText','Your previous story is unchanged. '+verified.size.toLocaleString()+' tiles saved for retry in this dialog. Retry or select a lower resolution.'+(failedKey?' Failed tile: '+failedKey:''));
+   $('error').scrollIntoView({block:'nearest'});
   }
  };
 }

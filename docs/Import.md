@@ -5,11 +5,26 @@ Use **Open** in the downloaded viewer. The import workflows below create an edit
 ## Fetch a Minerva story from a URL
 
 1. Choose **From URL** in the toolbar or **Studio → From URL**. Paste a public HTTPS address and select **Fetch story**.
-2. For an HTML link, Mosaic looks for embedded Minerva JSON. Ordinary viewer pages can fall back to a sibling `exhibit.json`. Directories use `exhibit.json`. You can also link to JSON directly or specify a same-origin `?exhibit=` URL. ZIP links download the archive before review.
+2. For HTML links and extensionless CyCIF study pages, Mosaic looks for embedded Minerva JSON. Ordinary viewer pages can fall back to a sibling `exhibit.json`. Directories use `exhibit.json`. You can also link to JSON directly or specify a same-origin `?exhibit=` URL. ZIP links download the archive before review.
 3. Check the story title, tile host, dimensions and file count. A tile server on a different origin is identified before Mosaic requests its images. No remote page scripts are run.
 4. **Stream story** downloads visible tiles as you navigate. A failed request appears in the footer. Use the retry icon after connectivity returns. Saving the settings JSON alone does not save pixels.
 5. **Make offline copy** fetches all layers from the selected resolution through the coarsest level. The displayed file count includes every layer. Large stories can use a lower resolution. Pixel calibration is rescaled, and positions retain the same relative coordinates. If you have unsaved changes, confirm the switch before downloading. The current project stays open until the new copy is complete. Mosaic retries transient errors twice. If a tile remains unavailable, use **Retry download** or select a lower resolution without closing the dialog. Verified tiles are reused while the dialog stays open. Canceling stops the transfer and discards the temporary tiles.
 6. When the download finishes, Mosaic opens the story and shows its waypoint panel. Use **Export story** to write HTML or ZIP. During streaming, use **Export → Download for offline use** to bring your edits into the offline copy. Review your rights to share the imagery and check hidden layers and metadata.
+
+### Fetch troubleshooting
+
+| Message or behavior | What to do |
+| --- | --- |
+| HTTP 404 or 410 | Check the exact path, spelling and capitalization. On CyCIF pages, try **Use CyCIF source on GitHub** if offered. |
+| HTTP 401 or 403 | Use a public link that works without signing in, or open an authorized local copy. |
+| HTTP 429, server error or timeout | Wait and retry. Offline downloads reuse verified tiles while the dialog stays open. |
+| Browser could not read the URL | Check connectivity, redirects and cross-origin permissions. Browsers can hide HTTP details when CORS blocks a response. |
+| Configuration error | Check for a published Minerva exhibit with a single image. A known legacy name-only placeholder is ignored. Real multi-image layouts still need Minerva. |
+| Unavailable tiles | Select **Details** in the footer to see the failed resource and cause. Close the dialog and retry with the circular arrow. |
+
+Some layers omit intermediate zoom levels. For a missing intermediate tile (HTTP 404), Mosaic can downsample the complete corresponding region from the next finer level of the same layer. The footer reports rebuilt previews, and offline copies retain the count. Rebuilding may request additional tiles. If the source region is incomplete, Mosaic reports the failure. It never fills missing full-resolution pixels from a coarser view.
+
+The [graphical abstract](https://www.cycif.org/data/lin-wang-coy-2021/viz.html) and [CRC01 introduction](https://www.cycif.org/data/HTA-CRCATLAS-1/crc01-introduction) use the legacy placeholder. [Orion CRC02](https://www.cycif.org/data/orion-crc/P37_S30-CRC02) provides a single overview with an H&E lens.
 
 ### Shared Minerva views
 

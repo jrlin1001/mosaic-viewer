@@ -170,6 +170,11 @@ $('export').onclick=()=>studio('outputs');
 $('fromURL').onclick=()=>studio('url');
 $('dlg').addEventListener('cancel',stopJob);
 $('close').onclick=()=>{stopJob();$('dlg').close()};
+$('tileError').onclick=()=>{
+ if(!remote)return;
+ modal('Image tiles unavailable','<p id="tileFailure"></p><p>Close this dialog and use the retry icon in the footer to reload missing tiles.</p>');
+ put('tileFailure',remote.error||'A tile could not be decoded. Check the image files on '+remote.base.origin+'.');
+};
 $('retry').onclick=()=>{
  for(const [key,record] of cache)if(record.state<0)cache.delete(key);
  redraw();

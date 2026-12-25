@@ -1,4 +1,4 @@
-MOSAIC 2.0.0  |  Offline multiplex image stories
+MOSAIC 2.0.1  |  Offline multiplex image stories
 ==============================================
 
 START HERE
@@ -144,6 +144,9 @@ MAKE A STORY WITHOUT INSTALLING SOFTWARE
    choose Retry download or a lower resolution in the same dialog to
    reuse verified tiles. Cancel discards these tiles. The story panel
    opens when the copy is complete. Choose Export story to save it.
+   If tiles fail to stream, choose Details in the footer to see the
+   failed request. Rebuilt previews use the same layer at the next
+   finer level. The footer shows how many previews were rebuilt.
    During streaming, Export > Download for offline use
    keeps the current edits. ZIP links download the archive immediately.
    Both servers must allow cross-origin browser access. Use a local folder

@@ -65,7 +65,7 @@ def viewer(row, server):
     template = template[:start] + encode(boot) + template[end:]
     hook = 'try{\n const opening=minervaOpening(boot.exhibit,location.hash);'
     if hook not in template:
-        raise ValueError('Use the bundled Mosaic Viewer 2.0.0.')
+        raise ValueError('Use the bundled Mosaic Viewer 2.0.1.')
     template = template.replace(hook, 'if(boot.exhibit)'+hook)
     info = dict(kind=row['kind'], name=p.name, size=row['bytes'], stamp=str(row['stamp']))
     bridge = (HERE / 'bridge.js').read_text(encoding='utf8').replace('/*RECORD*/', encode(info))

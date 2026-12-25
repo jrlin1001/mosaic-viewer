@@ -1,6 +1,6 @@
 # Mosaic Library 0.3
 
-Mosaic Library is an optional local catalog for Mosaic Viewer 2.0.0. Use one workstation and one editing session. No Mosaic account, hosted service or online connection is needed to work with local files. Standalone Mosaic HTML stories still work independently.
+Mosaic Library is an optional local catalog for Mosaic Viewer 2.0.1. Use one workstation and one editing session. No Mosaic account, hosted service or online connection is needed to work with local files. Standalone Mosaic HTML stories still work independently.
 
 ## Start
 

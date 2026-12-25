@@ -62,6 +62,7 @@ dialog{max-width:min(470px,94vw);width:100%;border:1px solid #414251;border-radi
 dialog::backdrop{background:#03040ab0;backdrop-filter:blur(4px)}
 dialog h2{font-size:20px}dialog p{margin:12px 0}dialog input:not([type=checkbox]),dialog textarea{width:100%;display:block;margin:6px 0 12px}dialog textarea{resize:vertical}
 dialog label{display:block;color:#dcdcea;margin:14px 0;font-size:13px}.option{width:100%;white-space:normal;justify-content:start;text-align:left;margin:10px 0;padding:14px;gap:14px}.option svg{color:var(--accent);width:23px;height:23px}.option small{display:block;margin-top:2px;font-weight:400}
+#tileFailure{overflow-wrap:anywhere;white-space:pre-wrap}#tileError{padding:2px 7px;color:#ffb4ae;font-size:12px}#loading{flex-shrink:0}
 .danger{color:#ff9da9}#error{color:#ffacac;white-space:pre-wrap;overflow-wrap:anywhere}#helptext{max-height:54vh;overflow:auto}kbd{color:var(--accent)}
 [hidden]{display:none!important}#compact{display:none}
 @media (max-height:760px){section{padding:13px 18px}.channel{min-height:38px}header{height:56px}.nav{margin-top:12px}h3{margin:9px 0 6px;font-size:20px}}
@@ -201,7 +202,7 @@ dialog label{display:block;color:#dcdcea;margin:14px 0;font-size:13px}.option{wi
 </div>
 <div id="notice" role="status" hidden></div><div id="scale"></div>
 </div>
-<footer><span class="clip" id="sample"></span><span id="dims"></span><div class="grow"></div><span id="coords"></span><span id="loading" role="status"></span><button class="icon" id="retry" title="Retry missing tiles" data-i="reset" hidden></button></footer>
+<footer><span class="clip" id="sample"></span><span id="dims"></span><div class="grow"></div><span id="coords"></span><span id="loading" role="status"></span><button id="tileError" hidden>Details</button><button class="icon" id="retry" title="Retry missing tiles" data-i="reset" hidden></button></footer>
 </div>
 <aside>
 <section>
@@ -532,7 +533,10 @@ function paint(){
    for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
     const key=path(c.p,z+'_'+x+'_'+y),r=tile(key);
     if(!r.state){waiting++;continue}
-    if(r.state<0){missing++;continue}
+    if(r.state<0){
+     if(remote&&!missing)remote.error=r.error||'Could not decode the image tile '+key+'. Check the source format.';
+     missing++;continue
+    }
     const a=X(x*dx),b=Y(y*dy),w=X(Math.min((x+1)*dx,width))-a,h=Y(Math.min((y+1)*dy,height))-b;
     if(!w||!h)continue;
     const im=r.img,pw=Math.min(im.naturalWidth,Math.ceil(width/unit)-x*tw),ph=Math.min(im.naturalHeight,Math.ceil(height/unit)-y*th);
@@ -575,10 +579,12 @@ function paint(){
  scheduleAdvance();
  put('percent',+(scale*100).toFixed(scale<.1?2:0)+'%');
  $('retry').hidden=!missing;
- $('loading').title=missing&&remote?remote.error||'Check the tile host and CORS permissions.':'';
+ $('tileError').hidden=!missing||!remote;
+ const reduced=remote?.rebuilt.size||Number(ex.MosaicReducedTiles)||0;
+ $('loading').title=missing&&remote?remote.error:reduced?'Unavailable preview tiles were rebuilt from the next finer level of the same layer.':'';
  const off=mix=>!mix.some(l=>l.on&&l.gain);
  const disabled=comparison?[off(layers)?'A off':'',off(comparison.MosaicLayers)?'B off':''].filter(Boolean).join(' · '):off(layers)?'Channels off':'';
- put('loading',missing?missing+(remote?' unavailable · Check URL or CORS':' missing tiles'):waiting?'Loading…':disabled);
+ put('loading',missing?missing+(remote?' unavailable':' missing tiles'):waiting?'Loading…':disabled||(reduced?'Rebuilt previews · '+reduced:''));
  const ppm=Number(ex.PixelsPerMicron)>0?Number(ex.PixelsPerMicron):0;
  const target=95/(scale*(ppm||1)),power=10**Math.floor(Math.log10(target)),d=power*(target/power>=5?5:target/power>=2?2:1);
  $('scale').innerHTML=Number(d.toPrecision(3))+(ppm?' µm':' px')+'<div style="width:'+d*scale*(ppm||1)+'px"></div>';
@@ -867,7 +873,7 @@ function edit(add){
 }
 $('add').onclick=()=>edit(true);$('edit').onclick=()=>edit(false);
 $('help').onclick=()=>{
- modal('About this image','<div id="helptext"><p id="about"></p><p class="muted" id="credit"></p><h3>Explore</h3><p>Drag to pan, scroll to zoom, or press 0 to fit. Use ← and → for waypoints. Autoplay shows each loaded view for 1–600 seconds. Select Loop to repeat. Press Escape to pause. Choose Record video to save the tour as MP4 or WebM. Clear Play all saved waypoints once to record a manual walkthrough. Change a channel color by clicking its swatch. The slider changes brightness.</p><h3>Author</h3><p>Press B or choose Side by side to compare two groups. Pan or zoom in either pane. Adjust A or B independently and use the central arrows to swap views. Press L or choose Lens beside Channels to compare a second group in the same field. In Pan mode drag inside the lens to move it or drag its rim to resize. Save the lens with the waypoint. Use Rotate beside Fit to set an angle. Press [ or ] for quarter turns. Save to waypoint updates just its angle. Apply to all replaces all waypoint angles. Choose a category before drawing an area. Drag a circle from its center (C), an oval from opposite corners (E), a box (R) or an arrow (A). Open ROIs to manage categories and import or export CSV, GeoJSON or QuPath GeoJSON. For a freehand region of interest, press P and drag around the boundary. Release to close the polygon or press Esc to cancel. Undo removes the last mark. Save before changing waypoints. Use Studio to organize waypoints, rename groups and edit project settings. Choose From URL for a public Minerva story. Use the pencil to update a waypoint or + to add one. The + beside Channels saves a new group from visible channels. Export before closing. Changes are held in memory.</p><p class="muted">Mosaic 2.0.0 • Independent viewer for display images. Single-image stories only. Masks, linked plots, audio and rich formatting are omitted. Brightness is for visualization only.</p></div>');
+ modal('About this image','<div id="helptext"><p id="about"></p><p class="muted" id="credit"></p><h3>Explore</h3><p>Drag to pan, scroll to zoom, or press 0 to fit. Use ← and → for waypoints. Autoplay shows each loaded view for 1–600 seconds. Select Loop to repeat. Press Escape to pause. Choose Record video to save the tour as MP4 or WebM. Clear Play all saved waypoints once to record a manual walkthrough. Change a channel color by clicking its swatch. The slider changes brightness.</p><h3>Author</h3><p>Press B or choose Side by side to compare two groups. Pan or zoom in either pane. Adjust A or B independently and use the central arrows to swap views. Press L or choose Lens beside Channels to compare a second group in the same field. In Pan mode drag inside the lens to move it or drag its rim to resize. Save the lens with the waypoint. Use Rotate beside Fit to set an angle. Press [ or ] for quarter turns. Save to waypoint updates just its angle. Apply to all replaces all waypoint angles. Choose a category before drawing an area. Drag a circle from its center (C), an oval from opposite corners (E), a box (R) or an arrow (A). Open ROIs to manage categories and import or export CSV, GeoJSON or QuPath GeoJSON. For a freehand region of interest, press P and drag around the boundary. Release to close the polygon or press Esc to cancel. Undo removes the last mark. Save before changing waypoints. Use Studio to organize waypoints, rename groups and edit project settings. Choose From URL for a public Minerva story. Use the pencil to update a waypoint or + to add one. The + beside Channels saves a new group from visible channels. Export before closing. Changes are held in memory.</p><p class="muted">Mosaic 2.0.1 • Independent viewer for display images. Single-image stories only. Masks, linked plots, audio and rich formatting are omitted. Brightness is for visualization only.</p></div>');
  put('about',plain(ex.Header)||im.Description||ex.Title);put('credit',ex.Credit||'')
 };
 function option(id,k,title,sub){return '<button class="option" id="'+id+'">'+icon(k)+'<span>'+title+'<small>'+sub+'</small></span></button>'}
