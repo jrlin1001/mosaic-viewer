@@ -76,7 +76,7 @@ def children(root, errors, stop):
                         return
                     try:
                         info = item.stat(follow_symlinks=False)
-                        if is_link(info) or item.name.startswith('.mosaic-building-'):
+                        if is_link(info) or item.name.startswith('.mosaic-building-') or item.name=='Mosaic.assets':
                             continue
                         if item.name == 'index.html' and (folder/'mosaic-library.json').is_file():
                             continue
@@ -243,6 +243,8 @@ class Job:
         root = self.root.resolve(strict=True)
         if not root.is_dir() or not root.name:
             raise ValueError('Choose a named folder containing Mosaic stories.')
+        if 'Mosaic.assets' in root.parts:
+            raise ValueError('Use Shared library to follow this folder automatically.')
         self.project = label(root.name)
         with self.catalog.connection() as db:
             if self.parent and get(db, 'nodes', self.parent)['kind'] == 'dataset':

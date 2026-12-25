@@ -1,6 +1,6 @@
-# Mosaic Library 0.5.2
+# Mosaic Library 0.6.0
 
-Mosaic Library is an optional local catalog for Mosaic Viewer 2.0.1. Use one workstation and one editing session. No Mosaic account, hosted service or online connection is needed to work with local files. Standalone Mosaic HTML stories still work independently.
+Mosaic Library is an optional local catalog for Mosaic Viewer 2.0.1. Use one editing session per local catalog. No Mosaic account, hosted service or online connection is needed to work with local files. Standalone Mosaic HTML stories still work independently.
 
 ## Start
 
@@ -9,9 +9,47 @@ Mosaic Library is an optional local catalog for Mosaic Viewer 2.0.1. Use one wor
 - **Browser** — Use a recent desktop Chrome or Edge. If the browser does not start, paste the local address printed by the launcher into your browser on the same computer. Treat the address as private. The port and address change on restart.
 - **Exit** — Export unfinished stories, close the tabs and press Ctrl+C in the console. Restart the launcher to return to the same catalog.
 
-## Upgrade from 0.1 through 0.5.1
+## Upgrade from 0.1 through 0.5.2
 
-Use **Back up catalog** and close the old launcher before starting 0.5.2. Extract the new package into a separate folder. The launcher uses the same catalog and schema. No reimport is needed. If you used a custom `--catalog` path, use it again. Existing sample links still point to the old installation. Keep those samples or use **Relink file** to point to the matching files in the new folder.
+Use **Back up catalog** and close the old launcher before starting 0.6.0. Extract the new package into a separate folder. The launcher reuses your catalog and adds a table for shared library settings and metadata. No reimport is needed. If you used a custom `--catalog` path, use it again. Existing sample links still point to the old installation. Keep those samples or use **Relink file** to point to the matching files in the new folder.
+
+## Shared Library Mode
+
+One publisher shares selected projects. Collaborators automatically see the hierarchy and stories in a separate, read-only **Shared library** view. **My library** stays private on each computer. Only Dropbox desktop needs to be signed in. A single active catalog follows or publishes one folder at a time.
+
+### Publisher setup
+
+1. Back up the catalog, close the previous launcher and start Mosaic Library 0.6.0 locally. Keep **Settings → Catalog folder** and **Downloaded stories** outside Dropbox.
+2. Create or open a project, add folders and datasets, then link standalone Mosaic HTML stories to the datasets. For example, create **CRC → Orion** and add two HTML stories to the Orion dataset.
+3. Create a dedicated Dropbox folder, such as `D:\Dropbox\Mosaic_folder\CRC-Team`. Choose **Shared library → Browse**, select that folder, enable **Enable publishing from Mosaic on this computer** and choose **Save folder**. If Dropbox is already connected, verify the destination and use **Enable publishing in Dropbox…** or **Dropbox → Change folder or permissions** as needed.
+4. Select the projects to share. Check the counts and decide whether to include tags or notes. Notes may contain saved source URLs. Confirm sharing of current and future stories, then choose **Start publishing**.
+5. Check the shared view and wait for Dropbox to finish syncing. Invite trusted recipients with view-only access to this dedicated folder. Send them the collaborator ZIP separately. The entire folder is visible to its members.
+6. Return to **My library** to add stories or change records. Selected projects include new subfolders and datasets automatically. **Select all current projects** applies only to today's selection. Add new projects through **Shared library → Manage sync → Update sharing**.
+
+### Collaborator setup
+
+1. Accept the Dropbox invitation. Use Dropbox desktop to make the whole shared folder available offline.
+2. Extract the collaborator ZIP outside Dropbox and launch **Start Mosaic Library.cmd**. From source, use `python library/server.py --collaborator`. This edition disables publication and uses its own local catalog under `%LOCALAPPDATA%\MosaicCollaborator` on Windows or `~/.mosaic-collaborator` elsewhere. The regular edition can also follow with publishing disabled.
+3. Select **Shared library → Browse** and choose the folder containing `mosaic-shared.json`. Choose **Save folder → Follow library**. No manual import is needed. Double-click a story to open it. Export edits as a personal copy.
+4. Keep the launcher running. Mosaic checks the local Dropbox folder at startup and about every 30 seconds. **Sync now** checks immediately. Dropbox transfer time is additional. Once files are local you can browse offline. Reopen the launcher to resume updates.
+
+### What belongs in Dropbox
+
+| Location | Contents |
+| --- | --- |
+| Shared folder | One `mosaic-shared.json` manifest and the managed `Mosaic.assets` directory of HTML stories and available JPEG previews. The directory is created when there are files to share. Keep both together. |
+| Each computer | Application, `catalog.sqlite`, settings, downloads, backups, private notes and original source files. Never share a running catalog or its session URL. |
+
+- The manifest preserves project, folder and dataset IDs, names, parent links, empty collections, story titles, image details and all selected dataset memberships. Tags and notes are off by default. The complete HTML story can itself include annotations and sensitive information. Review it before sharing.
+- Only standalone Mosaic HTML files up to 300 MB per story are eligible. Unfiled records and other projects stay local. ZIP, OME-TIFF, linked exhibits and larger files are skipped. Export a standalone HTML story first. Missing, changed or invalid eligible sources pause publication until resolved. Use **Check files** to relink them.
+- Removing a link or deselecting a project changes the next shared view. **Stop sync**, changing Dropbox folders or publishing permissions, and resetting Library stop automatic updates on this computer. None removes previously copied files. Use Dropbox to manage access. For a different audience, use a fresh folder.
+- Existing dated snapshots remain independent. To switch, publish the original local projects to a fresh destination. **Import from folder** ignores the managed assets directory during ordinary scans.
+
+### Sync and recovery
+
+The local `shared_library` SQLite table holds the publisher identity, sync preferences and last complete manifest, separate from personal records. Content-addressed files are reused across links. Mosaic checks SHA-256 digests and publishes the manifest after copying assets. An unchanged library keeps its existing revision. A follower adopts a revision only when all referenced files are present and verified.
+
+If the manifest arrives first, leave Dropbox running. **Manage sync** shows errors. The last complete view remains available while its files are present. If no manifest is found at setup, check the folder and retry **Follow library** after Dropbox finishes. For a conflict, stop competing launchers and resolve the Dropbox copies with the original publisher. Never run two copies of a publisher catalog or restore its backup on a second active computer. This is one-way synchronization. Folder permissions and a trusted publisher are essential.
 
 ## Reset Library
 
@@ -37,7 +75,9 @@ The completion dialog shows the backup directory. To restore, shut down the laun
 
 Mosaic uses the local folder synced by Dropbox desktop. It needs no Dropbox credentials or cloud server. Each workstation keeps its own SQLite catalog. The Dropbox desktop app handles transfers and the folder owner manages access.
 
-### Connect and import
+### Manual import and one-time snapshots
+
+For automatic updates, use [Shared Library Mode](#shared-library-mode). The following steps describe manual imports and dated copies.
 
 1. Choose a dedicated, approved team subfolder in Dropbox desktop, for example `TIP/Mosaic/Kidney`. Make the stories available offline. Keep the launcher, settings, active catalog and private downloads on local storage outside the share.
 2. In Mosaic, choose **Dropbox → Browse**, select the local folder and choose **Save folder**. Leave publishing disabled for read-only access. This does not change anyone's Dropbox permissions.
@@ -52,7 +92,7 @@ Mosaic uses the local folder synced by Dropbox desktop. It needs no Dropbox cred
 3. Choose **Publish copies**. Each publication creates a new dated folder with one copy per dataset link, a searchable read-only `index.html`, available thumbnail images and a portable `mosaic-library.json` manifest. The manifest uses relative paths. The active database and local catalog paths are excluded. Shared folder members may see files while the snapshot is being built.
 4. Wait for Dropbox to finish syncing. Recipients sync or download the **entire snapshot folder**, extract it if zipped and open `index.html` locally in Chrome or Edge. Search and open stories offline. They can also import this folder in Mosaic Library. Only open HTML from trusted publishers.
 
-**Windows publishing in 0.5.2.** Previous versions could hit WinError 32 while renaming an entire synced folder. Windows now reserves the final name before copying stories, checks each copy and writes `index.html` last. Mosaic retries temporary Windows file locks. Wait for the completion message and Dropbox sync before opening or distributing the result. The `.mosaic-incomplete` marker tells this version to skip unfinished snapshots during folder scans. It does not control visibility in Dropbox.
+**Windows publishing since 0.5.2.** Previous versions could hit WinError 32 while renaming an entire synced folder. Windows now reserves the final name before copying stories, checks each copy and writes `index.html` last. Mosaic retries temporary Windows file locks. Wait for the completion message and Dropbox sync before opening or distributing the result. The `.mosaic-incomplete` marker tells this version to skip unfinished snapshots during folder scans. It does not control visibility in Dropbox.
 
 If a previous version failed during rename, close that launcher, start this version and publish the same collection again. Use your existing local catalog. If you still see a file lock, close open previews, wait for sync and retry. If Mosaic specifically says **All files were written** but the marker is locked, wait for sync and remove only the named marker from that completed snapshot. Leave incomplete folders alone while publication is running.
 
@@ -162,6 +202,6 @@ The catalog stores stable UUIDs and a versioned schema. A separate membership ta
 
 Run `python -m unittest discover -s library` for catalog tests. For desktop browser checks install Playwright and Chromium and run `python library/smoke.py`. Set `CHROMIUM` for a custom browser executable. Set `TEST_TIFF=1` with NumPy and tifffile installed for the synthetic TIFF check.
 
-To assemble the Windows package, obtain the [Python 3.14.3 embeddable x64 ZIP](https://www.python.org/ftp/python/3.14.3/python-3.14.3-embed-amd64.zip) and run `python library/bundle.py python-3.14.3-embed-amd64.zip Mosaic-Library-0.5.2-Win64.zip` from the repository. The builder verifies the pinned SHA-256 and includes the Python license. Build only from an unmodified checkout with the public examples.
+To assemble the Windows package, obtain the [Python 3.14.3 embeddable x64 ZIP](https://www.python.org/ftp/python/3.14.3/python-3.14.3-embed-amd64.zip) and run `python library/bundle.py python-3.14.3-embed-amd64.zip Mosaic-Library-0.6.0-Win64.zip` from the repository. Append `--collaborator` and choose a different output filename for the follower edition. The builder verifies the pinned SHA-256 and includes the Python license. Build only from an unmodified checkout with the public examples.
 
 The preview thumbnails use the public CRC01 and XT344 images included with Mosaic. See [CRC01 credits](../NOTICE.txt) and [XT344 source and attribution](../examples/XT344.md).

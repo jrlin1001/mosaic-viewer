@@ -19,6 +19,7 @@ from catalog import Catalog, status
 from folder_import import FolderImport
 from storage import Storage, startup
 from sharing import Sharing
+from live import Live
 from reset import reset, review
 
 HERE = Path(__file__).resolve().parent
@@ -27,6 +28,7 @@ sys.path.insert(0, str(ROOT / 'tools'))
 from mosaic import collect, encode
 
 STATIC = {'': ('index.html', 'text/html'), 'app.js': ('app.js', 'text/javascript'),
+          'live.js': ('live.js', 'text/javascript'),
           'sharing.js': ('sharing.js', 'text/javascript'),
           'online.js': ('online.js', 'text/javascript'),
           'style.css': ('style.css', 'text/css'), 'crc.jpg': ('crc.jpg', 'image/jpeg'),
@@ -133,11 +135,17 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 < length <= 512000:
                 raise ValueError('Request too large.')
             args = json.loads(self.rfile.read(length))
+            if route == 'live':
+                return self.reply(server.live.command(args))
             if route == 'reset':
                 return self.reply(reset(server, args))
             if route == 'sharing':
+                if server.live.collaborator and (args.get('publish') or args['action'] not in ('connect','discover')):
+                    raise ValueError('Publishing is disabled in the collaborator edition.')
                 return self.reply(server.sharing.command(args))
             if route == 'settings':
+                if server.live.collaborator:
+                    raise ValueError('Collaborator storage stays local.')
                 return self.reply(server.storage.configure(args))
             if route == 'browse':
                 return self.reply(browse(args.get('folder', False)))
@@ -166,11 +174,15 @@ class Handler(BaseHTTPRequestHandler):
             file, kind = STATIC[route]
             return self.send_path(HERE/file, kind)
         if route == 'settings':
-            return self.reply(server.storage.locations())
+            return self.reply(dict(server.storage.locations(),collaborator=server.live.collaborator))
         if route == 'reset':
             return self.reply(review(server.storage))
         if route == 'engine':
             return self.reply(viewer(None, server, engine=True), 'text/html')
+        if route == 'live':
+            return self.reply(server.live.info())
+        if route == 'shared-view':
+            return self.reply(server.live.view())
         if route == 'state':
             return self.reply(cat.state())
         if route == 'backup':
@@ -186,7 +198,7 @@ class Handler(BaseHTTPRequestHandler):
         match = re.fullmatch(r'view/([a-z0-9-]+)/(.*)', route)
         if match:
             key, item = match.groups()
-            row = cat.image(key)
+            row = server.live.image(key) if key.startswith('shared-') else cat.image(key)
             if item == 'thumbnail' and row['thumb']:
                 return self.reply(row['thumb'], 'image/jpeg')
             if status(row) != 'Available':
@@ -215,14 +227,31 @@ class Handler(BaseHTTPRequestHandler):
     do_POST = do_GET
 
 
-def make_server(database, settings_file=None, fixed=False):
+class LibraryServer(ThreadingHTTPServer):
+    def serve_forever(self, poll_interval=0.5):
+        self.live.start()
+        try:
+            super().serve_forever(poll_interval)
+        finally:
+            self.live.stop.set()
+
+    def server_close(self):
+        if hasattr(self,'live'):
+            self.live.stop.set()
+        super().server_close()
+
+
+def make_server(database, settings_file=None, fixed=False, collaborator=False):
     catalog = Catalog(Path(database).resolve())
     storage = Storage(catalog, settings_file or catalog.path.parent/'settings.json', fixed)
-    server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+    if collaborator:
+        storage.publish = False
+    server = LibraryServer(('127.0.0.1', 0), Handler)
     server.catalog = catalog
     server.storage = storage
     server.transfer = Lock()
     server.sharing = Sharing(storage)
+    server.live = Live(server.sharing,collaborator)
     server.folders = FolderImport(catalog)
     server.tiles = {}
     server.host = '127.0.0.1:'+str(server.server_port)
@@ -235,11 +264,14 @@ if __name__ == '__main__':
     base = Path(os.environ['LOCALAPPDATA'])/'MosaicLibrary' if os.name == 'nt' else Path.home()/'.mosaic-library'
     parser.add_argument('--catalog', type=Path)
     parser.add_argument('--no-browser', action='store_true')
+    parser.add_argument('--collaborator', action='store_true', help='Use a separate local catalog with publishing disabled.')
     args = parser.parse_args()
+    if args.collaborator:
+        args.catalog = base.with_name('MosaicCollaborator' if os.name=='nt' else '.mosaic-collaborator')/'catalog.sqlite'
     database, settings_file = startup(base, args.catalog)
-    with make_server(database, settings_file, fixed=bool(args.catalog)) as app:
+    with make_server(database, settings_file, fixed=bool(args.catalog), collaborator=args.collaborator) as app:
         url = 'http://'+app.host+app.prefix
-        print('Mosaic Library 0.5.2   |   Catalog:', database, flush=True)
+        print('Mosaic Library 0.6.0   |   Catalog:', database, flush=True)
         print('Open in a browser on this computer:', url, flush=True)
         print('Keep this window open. Press Ctrl+C to stop.', flush=True)
         if not args.no_browser:

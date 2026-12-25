@@ -6,19 +6,22 @@
 <title>Mosaic Library</title><link rel="stylesheet" href="style.css">
 <script src="app.js" defer></script>
 <script src="online.js" defer></script>
-<script src="sharing.js" defer></script></head>
+<script src="sharing.js" defer></script>
+<script src="live.js" defer></script></head>
 <body>
 <nav>
  <div class="brand"><svg viewBox="0 0 36 36" fill="none" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path stroke="#ad95ff" d="M3 12L18 3l15 9-15 9Z"/><path stroke="#5bdad4" d="M3 18l15 9 15-9"/><path stroke="#ed99d8" d="M3 24l15 9 15-9"/></svg>Mosaic <span>Library</span></div>
  <div class="scroll">
  <button id="fromURL" data-i="link">From URL</button>
  <button id="dropbox" data-i="cloud">Dropbox<span id="shareCount" class="count"></span></button>
+ <button id="liveLibrary" data-i="project">Shared library</button>
+ <button id="liveStatus" hidden></button>
  <div id="shortcuts"></div>
  <div class="projectLabel">Projects<button id="project" class="icon" title="New project" aria-label="New project" data-i="plus"></button></div>
  <div id="tree"></div>
  </div>
  <div class="foot"><button id="settings" data-i="sliders">Settings</button><button id="samples" data-i="sample">Try sample images</button><a href="backup" data-i="download" title="Download a snapshot of the catalog, without linked files">Back up catalog</a>
- <div class="local"><span class="lamp"></span>Local workspace <small>v0.5.2</small></div></div>
+ <div class="local"><span class="lamp"></span>Local workspace <small>v0.6.0</small></div></div>
 </nav>
 <main>
 <header><label class="search" data-i="search"><input id="search" type="search" placeholder="Search names, tags, notes or channels" aria-label="Search this collection"></label>
@@ -26,6 +29,8 @@
 <button id="refresh" class="icon" title="Refresh file status" aria-label="Refresh" data-i="refresh"></button>
 <button id="folderImport" data-i="folder">Import folder</button>
 <button class="primary" id="add" data-i="plus">Add images</button></header>
+<div id="liveBar" class="row" hidden><div><strong>Shared library</strong><span>Read only</span><p id="liveCaption" role="status"></p></div>
+<button id="syncNow" data-i="refresh">Sync now</button><button id="manageLive">Manage sync</button><button id="myLibrary">My library</button></div>
 <section id="workspace">
 <div id="crumbs" class="row"></div>
 <div class="workspaceHead"><div class="row"><h1 id="heading"></h1><button class="icon" id="manage" aria-label="Manage collection" data-i="dots" hidden></button></div>

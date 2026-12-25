@@ -206,3 +206,18 @@ dialog.streamPreview{width:97vw;max-width:97vw;max-height:97dvh;padding:12px}
 .resetPaths{font-size:13px;margin-top:12px;overflow-wrap:anywhere}
 .resetPaths summary{cursor:pointer;color:var(--purple);font-weight:550}
 dialog:has(.resetChoices :checked) #save:enabled{background:#a2314c}
+
+/* Shared library and local workspace */
+#liveLibrary{border:1px solid #514e70;color:#ded7ff}
+#liveStatus{font-size:12px;color:#8bedd9;padding:5px 12px;margin-bottom:7px}
+#liveStatus.syncError{color:#ffc192}
+#liveBar{flex-wrap:wrap;padding:14px 28px;background:#efecff;border-bottom:1px solid #dbd5ff;gap:8px}
+#liveBar div{min-width:150px;flex:1}
+#liveBar span{font-size:12px;margin-left:10px;color:#6546ae}
+#liveBar p{font-size:12px;overflow-wrap:anywhere;color:#5f5c74}
+#liveBar button{font-size:13px;padding:8px}
+.syncProjects{max-height:156px;overflow:auto;margin-top:8px;border:1px solid var(--line);border-radius:9px;padding:3px 12px 10px}
+#inputs .syncProjects label{margin-top:8px;overflow-wrap:anywhere}
+#inputs .compareCopies input{flex:none;accent-color:var(--purple)}
+.replica :is(#project,#undo,#folderImport,#add,#samples,#fromURL,#settings,#dropbox,.foot a),.collaborator #fromURL{display:none}
+@media(max-width:740px){#liveBar{padding:10px 16px}#liveBar div{flex-basis:100%}#liveBar button{font-size:12px;padding:6px 9px}}

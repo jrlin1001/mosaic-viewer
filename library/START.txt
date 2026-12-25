@@ -1,4 +1,4 @@
-MOSAIC LIBRARY 0.5.2  |  WINDOWS x64
+MOSAIC LIBRARY 0.6.0  |  WINDOWS x64
 
 1. Extract the entire ZIP into a permanent folder on your computer.
 2. Double-click "Start Mosaic Library.cmd". Keep the console window open.
@@ -10,8 +10,23 @@ MOSAIC LIBRARY 0.5.2  |  WINDOWS x64
 5. Close Mosaic tabs and press Ctrl+C in the launcher window to stop.
 
 Upgrading from an earlier release? Back up the catalog and close the old launcher.
-Extract 0.5.2 separately. It reuses your local catalog. Keep the old sample
+Extract 0.6.0 separately. It reuses your local catalog. Keep the old sample
 files or relink those records to the new examples.
+
+Shared Library Mode (one publisher)
+1. Keep the catalog, downloads and application outside Dropbox. Create
+   a dedicated team folder in Dropbox desktop. Only use approved data.
+2. Choose Shared library > Browse. Pick the team folder. Enable publishing
+   and Save folder. Already connected? Verify the destination in Dropbox.
+3. Choose projects, review tags and notes, confirm automatic sharing, and
+   select Start publishing. New stories in those projects sync automatically.
+   Use My library to make changes. Select new projects in Manage sync.
+4. Wait for Dropbox to sync. Share the folder containing mosaic-shared.json
+   and Mosaic.assets with view-only access. Send collaborators their own ZIP.
+5. Collaborators choose the same synced folder in Shared library and select
+   Follow library. Both launchers check for changes every 30 seconds.
+   Use standalone Mosaic HTML stories up to 300 MB. Stop sync leaves shared
+   files in Dropbox. Use a fresh folder when changing the audience.
 
 Starting over
 Choose Settings > Reset Library. Clear catalog keeps your storage settings.
@@ -20,10 +35,10 @@ type RESET and confirm. Source files and shared Dropbox stories stay intact.
 Each reset saves a backup. Follow RESTORE.txt in that backup to recover.
 
 Retrying a Dropbox publication after WinError 32? Close the old launcher,
-start 0.5.2 and publish the same collection again. Keep the catalog local.
+start 0.6.0 and publish the same collection again. Keep the catalog local.
 Wait for Snapshot created and Dropbox sync before sharing the new folder.
 
-Dropbox (optional)
+Manual Dropbox imports and dated snapshots (optional)
 Choose Dropbox in the sidebar and browse to a locally synced team folder.
 Keep your active catalog and private downloads outside the shared folder.
 Make stories available offline, then choose Save folder. Reopen Dropbox

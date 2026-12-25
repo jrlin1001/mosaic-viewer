@@ -2,9 +2,11 @@
 
 Mosaic is an offline-capable viewer and story editor for multiplex tissue imaging. Explore an image, mix fluorescence channels, annotate regions and distribute a guided tour as one HTML file or a ZIP of image tiles. Recipients can open either format without a server or a Python installation.
 
-## Mosaic Library 0.5.2 · Local catalog and Dropbox sharing
+## Mosaic Library 0.6.0 · Local catalog and Dropbox sharing
 
 Run `python library/server.py` from a checkout with Python 3.10+ or use **Start Mosaic Library.cmd** on Windows. [Mosaic Library](library/README.md) organizes projects, folders and datasets in a local SQLite catalog. Use [From URL](library/README.md#fetch-a-minerva-story) to preview a Minerva story and save it directly to a dataset. Choose where to keep the catalog and new offline stories in **Settings**. Link existing OME-TIFFs, Mosaic HTML stories, published ZIPs and local exhibits without copying originals. Use [Import folder](library/README.md#import-a-folder-of-html-stories) to scan HTML stories, mirror subfolders as datasets and review duplicate and error reports. Select multiple images and drag them to a dataset, copy links, move entire folders or undo recent organization changes. Open a record in Mosaic and use **Export story** to keep viewer edits. No catalog is required to view a standalone story.
+
+**[Shared Library Mode](library/README.md#shared-library-mode)** keeps selected projects, folders, datasets, metadata and new HTML stories in sync through one Dropbox manifest. One publisher manages the collection. Collaborators follow a read-only view using separate local SQLite catalogs.
 
 [Share stories with Dropbox](library/README.md#share-stories-with-dropbox) through a synced desktop folder. Review new HTML files, import datasets or publish a searchable snapshot that recipients can open offline. Each workstation keeps its own catalog.
 

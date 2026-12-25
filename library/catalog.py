@@ -112,6 +112,16 @@ class Catalog:
                 db.executescript('BEGIN;'+SCHEMA+'COMMIT;')
             elif version != 1:
                 raise ValueError('A newer Mosaic Library is needed for this catalog.')
+            # A read-only replica is kept apart from all personal IDs and memberships.
+            db.execute('''CREATE TABLE IF NOT EXISTS shared_library(
+                id INTEGER PRIMARY KEY CHECK(id=1), owner TEXT NOT NULL,
+                config TEXT NOT NULL, manifest TEXT NOT NULL)''')
+            db.execute('INSERT OR IGNORE INTO shared_library VALUES (1, ?, ?, ?)',
+                       (str(uuid.uuid4()), '{}', 'null'))
+
+    def clear_shared(self):
+        with self.connection() as db:
+            db.execute("UPDATE shared_library SET config='{}', manifest='null'")
 
     @contextmanager
     def connection(self):

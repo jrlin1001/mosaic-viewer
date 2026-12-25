@@ -10,7 +10,7 @@ RUNTIME = 'ad4961a479dedbeb7c7d113253f8db1b1935586b73c27488712beec4f2c894e6'
 FILES = (
     'Start Mosaic Library.cmd', 'index.html', 'exhibit.json', 'NOTICE.txt',
     'tools/mosaic.py', 'tools/minerva.py', 'tutorial/XT344.html', 'examples/XT344.md',
-    'library/reset.py', 'library/sharing.py', 'library/sharing.js',
+    'library/live.py', 'library/live.js', 'library/reset.py', 'library/sharing.py', 'library/sharing.js',
     'library/catalog.py', 'library/folder_import.py', 'library/organize.py', 'library/server.py', 'library/picker.py', 'library/bridge.js',
     'docs/Import.md', 'library/storage.py', 'library/online.js', 'library/engine.js',
     'library/index.html', 'library/app.js', 'library/style.css', 'library/crc.jpg',
@@ -18,17 +18,21 @@ FILES = (
 )
 
 
-def build(runtime, dest):
+def build(runtime, dest, collaborator=False):
     if sha256(runtime.read_bytes()).hexdigest() != RUNTIME:
         raise ValueError('Expected the official CPython 3.14.3 Windows x64 embeddable ZIP.')
     prefix = 'Mosaic Library/'
     with ZipFile(runtime) as source, ZipFile(dest, 'x', ZIP_DEFLATED) as out:
         for f in FILES:
             if f.endswith('.cmd'):
-                out.writestr(prefix + f, (ROOT/f).read_text().replace('\n', '\r\n'))
+                launcher = (ROOT/f).read_text()
+                if collaborator:
+                    launcher = launcher.replace('%*','--collaborator')
+                out.writestr(prefix + f, launcher.replace('\n', '\r\n'))
             else:
                 out.write(ROOT / f, prefix + f)
-        out.write(ROOT / 'library' / 'START.txt', prefix + 'START HERE.txt')
+        guide = 'COLLABORATOR.txt' if collaborator else 'START.txt'
+        out.write(ROOT / 'library' / guide, prefix + 'START HERE.txt')
         # Include only the published sample's tile paths, never scan local image folders.
         data = json.loads((ROOT/'exhibit.json').read_text(encoding='utf8'))
         image = data['Images'][0]
@@ -47,6 +51,6 @@ def build(runtime, dest):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) != 3:
-        raise SystemExit('Usage: python library/bundle.py <embedded-python.zip> <new-output.zip>')
-    build(Path(sys.argv[1]), Path(sys.argv[2]))
+    if len(sys.argv) != 3 and not (len(sys.argv)==4 and sys.argv[3]=='--collaborator'):
+        raise SystemExit('Usage: python library/bundle.py <embedded-python.zip> <new-output.zip> [--collaborator]')
+    build(Path(sys.argv[1]), Path(sys.argv[2]), len(sys.argv)==4)

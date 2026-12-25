@@ -18,6 +18,10 @@ $('settings').onclick=async()=>{
   const info=await api('settings');
   const files=storagePicker('Downloaded stories','downloads',info.downloads);
   const folder=storagePicker('Catalog folder','folder',info.folder);
+  if(info.collaborator){
+   const reset=button('Reset Library',resetLibrary,'remove','undo');reset.id='resetLibrary';
+   return form('Local storage',[node('p','Local catalog • '+info.catalog),node('p','Storage stays on this computer. Use Dropbox to choose the shared folder.'),reset],'Done',()=>{});
+  }
   const confirmation=node('label','','compareCopies'),accept=node('input');
   accept.type='checkbox';confirmation.append(accept,'Copy the catalog and switch to the new folder');
   confirmation.hidden=true;

@@ -113,6 +113,8 @@ class Storage:
                     pass
                 name = str(root)
             publish = bool(name) and args.get('publish') is True
+            if name!=self.dropbox or publish!=self.publish:
+                self.catalog.clear_shared()
             self.persist(self.catalog.path, self.downloads, name, publish)
             self.dropbox, self.publish = name, publish
             return self.locations()

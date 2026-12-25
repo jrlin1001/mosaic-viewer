@@ -1,5 +1,6 @@
 """Optional Playwright check with real files and a temporary catalog."""
 import os
+import shutil
 import sqlite3
 import tempfile
 from pathlib import Path
@@ -336,6 +337,109 @@ def check_folder_import(browser, work):
         server.server_close()
 
 
+def check_live(browser, work):
+    from unittest.mock import patch
+    import live
+    root = work/'Shared Stories'
+    root.mkdir()
+    author = make_server(work/'publisher'/'catalog.sqlite')
+    follower = make_server(work/'subscriber'/'catalog.sqlite',collaborator=True)
+    pages = []
+    started = []
+    errors = []
+
+    def page_for(server):
+        started.append(server)
+        Thread(target=server.serve_forever,daemon=True).start()
+        page = browser.new_page(viewport={'width':1366,'height':880})
+        page.set_default_timeout(15000)
+        page.on('pageerror',lambda err: errors.append(str(err)))
+        page.goto('http://'+server.host+server.prefix)
+        pages.append(page)
+        return page
+
+    def connect(page, publish):
+        page.click('#liveLibrary')
+        page.fill('#dropboxPath',str(root))
+        if publish:
+            page.check('#allowPublish')
+        else:
+            assert not page.is_visible('#allowPublish')
+        page.click('#save')
+        page.get_by_role('heading',name='Shared library',exact=True).wait_for()
+
+    def shot(page,label):
+        if 'SNAPSHOT' in os.environ:
+            page.screenshot(path=os.environ['SNAPSHOT']+label+'.png')
+
+    with patch.object(live,'INTERVAL',1):
+        try:
+            cat=author.catalog
+            pj=cat.update('create',dict(kind='project',name='Kidney'))
+            folder=cat.update('create',dict(kind='folder',name='Orion',parent=pj))
+            ds=cat.update('create',dict(kind='dataset',name='HTG-D',parent=folder))
+            user=page_for(author)
+            user.click('#samples')
+            user.select_option('#inputs select',ds)
+            user.click('#save')
+            user.wait_for_selector('dialog',state='hidden')
+            connect(user,True)
+            user.check('#shareAll')
+            user.check('#liveTags')
+            user.check('#liveConsent')
+            shot(user,'live-setup')
+            user.click('#save')
+            user.wait_for_selector('#liveBar')
+            assert user.locator('.card').count()==1
+            viewer=page_for(follower)
+            connect(viewer,False)
+            viewer.click('#save')
+            viewer.wait_for_selector('#liveBar')
+            assert viewer.locator('.card').count()==1
+            assert not viewer.is_visible('#add') and not viewer.is_visible('#project')
+            viewer.locator('.card').first.click()
+            assert not viewer.get_by_text('Edit details',exact=True).is_visible()
+            shot(viewer,'live-view')
+            with viewer.expect_popup() as pop:
+                viewer.locator('.card').first.dblclick()
+            pop.value.wait_for_load_state('load')
+            pop.value.wait_for_function('()=>!!im&&!dirty&&!missing&&!waiting')
+            assert pop.value.evaluate('steps.length===8')
+            pop.value.close()
+            user.click('#myLibrary')
+            key = next(i['id'] for i in cat.state()['images'] if 'XT344' in i['title'])
+            cat.update('edit',dict(id=key,title='Updated title',tags='kidney, trial',notes='private notes'))
+            cat.update('rename',dict(id=folder,name='Renamed folder'))
+            second = work/'Another case.html'
+            shutil.copyfile(ROOT/'tutorial/XT344.html',second)
+            cat.update('add',dict(paths=[str(second)],dataset=ds))
+            # Both launchers must propagate changes without clicking Sync or reloading.
+            viewer.get_by_text('Renamed folder',exact=True).first.wait_for()
+            viewer.locator('.card').filter(has_text='Updated title').wait_for()
+            viewer.locator('.card').filter(has_text='Another case').wait_for()
+            assert viewer.locator('.card').count()==2
+            assert 'private notes' not in viewer.locator('body').inner_text()
+            assert not follower.catalog.state()['images']
+            viewer.reload()
+            viewer.wait_for_selector('#liveBar')
+            viewer.set_viewport_size({'width':390,'height':844})
+            assert viewer.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            shot(viewer,'live-mobile')
+            viewer.click('#manageLive')
+            viewer.get_by_text('Stop sync',exact=True).click()
+            viewer.click('#save')
+            viewer.wait_for_selector('#liveBar',state='hidden')
+            assert not errors,errors
+            print('Two launchers, automatic updates, private notes, shared XT344, reconnect and stop passed')
+        finally:
+            for page in pages:
+                page.close()
+            for server in (author,follower):
+                if server in started:
+                    server.shutdown()
+                server.server_close()
+
+
 def check_reset(browser, work):
     local = work/'reset'
     server = serve(local/'catalog.sqlite')
@@ -605,6 +709,7 @@ def check_online(browser, work):
 if __name__=='__main__':
     with tempfile.TemporaryDirectory() as td, sync_playwright() as pw:
         b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM') or None)
+        check_live(b,Path(td))
         check_reset(b,Path(td))
         check_sharing(b,Path(td))
         check_online(b,Path(td))

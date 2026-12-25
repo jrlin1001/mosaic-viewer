@@ -24,15 +24,16 @@ function shareOption(id,caption,selected=false){
  label.append(input,caption);return label;
 }
 
-function connectShare(info){
+function connectShare(info,next){
  const folder=storagePicker('Synced folder','dropboxPath',info.dropbox);
  const input=folder.querySelector('input');
  const permission=shareOption('allowPublish','Enable publishing from Mosaic on this computer',info.publish);
  input.oninput=()=>permission.firstChild.checked=false;
+ if(info.collaborator)permission.hidden=true;
  const fields=[
   node('p','Choose an existing project folder synced by Dropbox desktop. Make its stories available offline before importing.'),
   folder,permission,
-  node('p','Mosaic checks file names once a minute while the Library tab is active. The catalog stays local. Dropbox manages sharing permissions.','hint')
+  node('p','Your catalog stays local. Changing folders or publishing permissions stops automatic sync. Dropbox manages folder access.','hint')
  ];
  if(info.dropbox)fields.push(button('Disconnect folder',()=>{
   dialog.close();
@@ -45,7 +46,8 @@ function connectShare(info){
   if(!data.dropboxPath.trim())throw Error('Choose a folder.');
   await api('sharing',{action:'connect',previous:info.dropbox,path:data.dropboxPath,publish:permission.firstChild.checked});
   checkShare();
-  notify('Folder saved. Open Dropbox to review stories.');
+  if(next)return next;
+  notify('Folder saved. Open Shared library to sync, or Dropbox for snapshots.');
  });
 }
 
@@ -56,9 +58,9 @@ $('dropbox').onclick=async()=>{
   if(!info.dropbox)return connectShare(info);
   const panel=node('div','','sharePanel'),status=node('p','Checking local folder…');
   status.setAttribute('role','status');
-  const edit=button('Change folder or permissions',()=>{dialog.close();connectShare(info)},'quiet','sliders');
+  const edit=button(info.collaborator?'Change folder':'Change folder or permissions',()=>{dialog.close();connectShare(info)},'quiet','sliders');
   panel.append(node('strong',info.publish?'Publishing enabled':'Read-only access in Mosaic'),node('p',info.dropbox),status,edit);
-  const fields=[panel,node('p','Review standalone HTML files and skip duplicates before adding them to your local catalog. Dropbox may download online-only files during the scan.')];
+  const fields=[panel,button('Set up Shared library',()=>{dialog.close();liveSettings()},'','project'),node('p','Review standalone HTML files and skip duplicates before adding them to your local catalog. Dropbox may download online-only files during the scan.')];
   if(info.publish&&nodes.length){
    const choice=destinations(nodes,byId.has(place)?place:nodes[0].id,false,'Publish a project, folder or dataset','shareCollection');
    const review=button('Review publication',async()=>{

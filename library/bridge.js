@@ -14,7 +14,7 @@
   await fetch('../../preview',{method:'POST',headers:{'Content-Type':'application/json'},
    body:JSON.stringify({id:imageId,stamp:item.stamp,details,data:thumb.toDataURL('image/jpeg',.82).split(',')[1]})});
  }
- const watcher=setInterval(()=>{
+ const watcher=imageId.startsWith('shared-')?null:setInterval(()=>{
   if(seq){clearInterval(watcher);preview().catch(()=>{})}
  },450);
  if(item.kind==='Exhibit')return;

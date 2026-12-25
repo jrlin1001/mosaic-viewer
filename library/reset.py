@@ -77,6 +77,7 @@ def apply(storage, mode):
                 db.execute('DELETE FROM membership')
                 db.execute('DELETE FROM images')
                 db.execute('DELETE FROM nodes')
+                db.execute("UPDATE shared_library SET config='{}', manifest='null'")
                 if preferences:
                     storage.persist(target, downloads, '', False)
                     changed_settings = True
@@ -127,6 +128,8 @@ def reset(server, args):
             apply(storage, mode)
         except (OSError, sqlite3.Error, ValueError) as exc:
             raise ValueError(f'Reset failed. Backup saved in {folder}. {exc}') from exc
+        if mode == 'settings':
+            server.catalog.clear_shared()
         server.folders.job = None
         if mode != 'settings':
             server.tiles.clear()
