@@ -2,7 +2,7 @@
 
 Mosaic Library 0.8.0 and Viewer 2.2.0 keep the viewer, display settings and image tiles in one offline HTML file. Settings include channel groups, saved channel mixes, waypoints, text, ROIs, zoom, rotation, lens, comparison and playback preferences. The display tiles remain the same.
 
-## Save controls in Library 0.9 and Viewer 2.3
+## Save controls in Library 1.0.0 and Viewer 2.4
 
 See [Personal and master settings](Collaboration.md) for the current controls. Ctrl+S saves locally and Ctrl+Shift+S opens Update master. Older Viewer 2.2 files retain their original controls when opened outside Library. Use Open → Upgrade Mosaic HTML to create a new standalone copy. Upgrade older files in Library with Rendering → Upgrade HTML.
 

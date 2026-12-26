@@ -38,7 +38,7 @@ function areaMarks(w){
  const result=[];
  function add(type,i,shape){
   const meta=w.MosaicRegionInfo?.[type]?.[i];
-  result.push({type,...shape,name:typeof meta?.name==='string'?meta.name:'',
+  result.push({type,...shape,...annotationTags(meta?.layer,meta?.author),name:typeof meta?.name==='string'?meta.name:'',
    category:categories.has(meta?.category)?meta.category:uncategorized,
    holes:type==='polygon'&&meta?.holes?clone(meta.holes):undefined});
  }
@@ -54,7 +54,7 @@ function areaFields(){
   MosaicEllipses:byType('ellipse').map(({x,y,u,v})=>({x,y,u,v})),
   MosaicPolygons:byType('polygon').map(m=>clone(m.points)),
   MosaicRegionInfo:Object.fromEntries(roiTypes.map(t=>[t,byType(t).map(m=>({
-   name:m.name||'',category:m.category||uncategorized,holes:m.holes?clone(m.holes):undefined
+   name:m.name||'',layer:layerLabel(m),author:m.author||'',category:m.category||uncategorized,holes:m.holes?clone(m.holes):undefined
   }))]))
  };
 }
@@ -132,13 +132,13 @@ function exportAreas(format,all,frame){
  requireThat(list.length,'No area ROIs to export. Draw or import a region first.');
  const pixel=([x,y])=>[frame.x+x*height*frame.k,frame.y+y*height*frame.k].map(n=>+n.toFixed(8));
  const csv=format==='csv',qupath=format==='qupath';
- const rows=['roi_id,waypoint,shape,name,category,color,ring,vertex,x,y'],features=[];
+ const rows=['roi_id,waypoint,shape,name,category,color,ring,vertex,x,y,layer,author'],features=[];
  for(const [i,{m,wp}] of list.entries()){
   const color=categories.get(m.category)||'#ffe261',name=m.name||'',shape=shapeName(m);
   if(csv){
    const rings=m.points?areaRings(m):[[[m.x,m.y],[m.u,m.v]]];
    rings.forEach((ring,j)=>ring.forEach((p,v)=>rows.push(
-    [i+1,wp,shape,csvField(name),csvField(m.category),color,j,v,...pixel(p)].join(',')
+    [i+1,wp,shape,csvField(name),csvField(m.category),color,j,v,...pixel(p),csvField(layerLabel(m)),csvField(m.author||'')].join(',')
    )));
   }else{
    const coordinates=areaRings(m).map((ring,j)=>{
@@ -149,7 +149,7 @@ function exportAreas(format,all,frame){
     return [...pts,pts[0]];
    });
    const geometry={type:'Polygon',coordinates};
-   const properties={name,category:m.category,color,shape,waypoint:wp};
+   const properties={name,layer:layerLabel(m),author:m.author||'',category:m.category,color,shape,waypoint:wp};
    if(qupath){
     if(m.type==='ellipse')geometry.isEllipse=true;
     const rgb=color.slice(1).match(/../g).map(h=>parseInt(h,16));
@@ -193,7 +193,7 @@ function readCSV(text){
   const field=k=>get(k).replace(/^'(?='|\s*[=+@-])/,'');
   const key=get(id),n=Number(get('ring')||0);
   requireThat(key&&get('x').trim()&&get('y').trim()&&Number.isInteger(n)&&n>=0&&n<10000,'Missing CSV coordinates or invalid ring.');
-  if(!byId.has(key))byId.set(key,{shape:get('shape')||'Polygon',name:field('name'),category:field('category'),color:get('color'),rings:new Map()});
+  if(!byId.has(key))byId.set(key,{layer:field('layer'),author:field('author'),shape:get('shape')||'Polygon',name:field('name'),category:field('category'),color:get('color'),rings:new Map()});
   const item=byId.get(key);
   if(!item.rings.has(n))item.rings.set(n,[]);
   const ring=item.rings.get(n),i=Number(get('vertex')||ring.length);
@@ -224,7 +224,7 @@ function readGeoJSON(text,stats){
   const color=roiColor(c?.color??c?.colorRGB)||roiColor(p.color)||roiColor(p.stroke);
   for(const rings of g.type==='Polygon'?[g.coordinates]:g.coordinates){
    const shape=g.isEllipse?'Oval':p.shape;
-   items.push({rings,shape,name:p.name||p.label,category,color});
+   items.push({rings,shape,layer:p.layer,author:p.author,name:p.name||p.label,category,color});
   }
  }
  return items;
@@ -277,7 +277,7 @@ function readAreas(text,csv,frame){
    else stats.conflict=true;
   }
   used.add(category);
-  added.push({category,name,...(simple?{type:isOval?'ellipse':'box',...b}:{type:'polygon',points,holes})});
+  added.push({...annotationTags(item.layer||activeLayer,item.author),category,name,...(simple?{type:isOval?'ellipse':'box',...b}:{type:'polygon',points,holes})});
  }
  requireThat(palette.size<=1024,'Too many categories. Filter the file to area annotations.');
  return {added,palette,stats};
@@ -330,7 +330,7 @@ function roiPanel(){
     action(row,'return','Locate '+label.placeholder,()=>{
      const {x,y,u,v}=areaBounds(m),[w,h]=rotatedBounds((u-x)*height,(v-y)*height);
      fitMode=false;cx=(x+u)*height/2;cy=(y+v)*height/2;scale=.74*Math.min(paneWidth()/w,H/h);
-     toggleMarks(true);constrain();$('dlg').close();
+     revealMark(m);constrain();$('dlg').close();
     });
     action(row,'trash','Remove '+label.placeholder,()=>{
      marks.splice(marks.indexOf(m),1);changed=true;storyUI();refresh();redraw();
@@ -368,7 +368,7 @@ function roiPanel(){
     (stats.conflict?' Existing category colors take precedence.':''));
    $('appendRegions').disabled=!added.length;
    $('appendRegions').onclick=()=>{
-    marks.push(...added);categories=palette;savePalette();toggleMarks(true);storyUI();$('dlg').close();
+    marks.push(...added);added.forEach(unfilterMark);categories=palette;savePalette();toggleMarks(true);storyUI();$('dlg').close();
     say('Added '+added.length+' ROIs. Save the waypoint to retain them.');
    };
   }catch(e){if(file.isConnected)problem(e)}

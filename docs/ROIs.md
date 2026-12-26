@@ -2,6 +2,15 @@
 
 [Try the annotation lesson](https://jrlin1001.github.io/mosaic-viewer/guide/#annotate) or [open the rotated XT344 kidney example](https://jrlin1001.github.io/mosaic-viewer/XT344.html). All annotation operations run locally.
 
+## Annotation layers
+
+Open **Layers** beside **ROIs**. Enter a name such as *Day 167* and click **Add layer**, or use **Draw into** to select an existing one. An optional author name labels new marks. The current display name is the default when available. Draw a region or arrow. Use the same ROI category across several conditions to keep its color consistent.
+
+- Use **Move annotations in this waypoint** to move checked marks to the selected layer. Existing author labels are retained.
+- Filter by layer, author and category independently. A mark must pass all three filters to appear. Use **Show all** to reset. These filters affect the current viewing session across waypoints. They do not remove marks or redact author names.
+- Save the waypoint or use Local settings. Only layers containing saved marks travel with the story. Older marks appear under **General** and **Unassigned**. **Update master → Annotations** replaces the complete annotation set, including hidden marks. Coordinate edits with others first.
+- CSV supports optional **layer** and **author** columns. GeoJSON and QuPath-style GeoJSON store them in feature properties. External editors may discard these custom fields. Imported areas without a layer use the active layer. Missing authors remain unassigned. Arrows are stored in the story and excluded from area exchange.
+
 ## Draw and classify a region
 
 Choose a category below the image toolbar. Open **ROIs** and use **+ Category** for a new label and color. To recolor a category, choose its name at the top of the panel and click the color swatch. The change applies to every waypoint using that category.

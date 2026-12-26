@@ -13,7 +13,7 @@ FILES = (
     'library/rendering.py', 'library/batch.py', 'library/partial.py', 'library/profiles.py', 'library/render.js',
     'library/live.py', 'library/live.js', 'library/reset.py', 'library/sharing.py', 'library/sharing.js',
     'library/catalog.py', 'library/folder_import.py', 'library/organize.py', 'library/server.py', 'library/picker.py', 'library/bridge.js',
-    'docs/Collaboration.md', 'docs/Partial-Save.md', 'docs/Import.md', 'library/storage.py', 'library/online.js', 'library/engine.js',
+    'docs/Collaboration.md', 'docs/Partial-Save.md', 'docs/Import.md', 'library/storage.py', 'library/online.js', 'library/engine.js', 'library/ome.js',
     'library/index.html', 'library/app.js', 'library/style.css', 'library/crc.jpg',
     'library/kidney.jpg', 'library/README.md',
 )

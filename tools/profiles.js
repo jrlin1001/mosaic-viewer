@@ -104,7 +104,7 @@ function profileMarks(w){
  const list=areaMarks(w);
  for(const a of w.Arrows||[]){
   const [u,v]=a.Point,r=(+a.Angle||0)*Math.PI/180-angle,k=66/scale/height;
-  list.push({type:'arrow',u,v,x:a.MosaicTail?.[0]??u-k*Math.cos(r),y:a.MosaicTail?.[1]??v-k*Math.sin(r),text:a.Text||'',hide:a.HideArrow})
+  list.push({type:'arrow',u,v,...annotationTags(a.MosaicLayer,a.MosaicAuthor),x:a.MosaicTail?.[0]??u-k*Math.cos(r),y:a.MosaicTail?.[1]??v-k*Math.sin(r),text:a.Text||'',hide:a.HideArrow})
  }
  return list
 }
@@ -341,7 +341,7 @@ async function enableProfiles(service,catalog){
   $('saveStory').onclick=saveStory;$('saveStory').disabled=false;
   $('saveStory').querySelector('span').textContent='Save';$('saveStory').title='Save current story (Ctrl+S)'
  }
- const api={detach,beforeVisit,afterVisit,flush};
+ const api={detach,beforeVisit,afterVisit,flush,getAuthor:()=>editor};
  personal=api;
  window.addEventListener('pagehide',flush);
  try{display(mode)}catch(e){detach();throw e}

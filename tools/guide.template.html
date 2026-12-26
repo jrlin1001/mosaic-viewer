@@ -104,10 +104,11 @@ dl{display:block}dd{margin:4px 0 15px}.reference h2{font-size:28px}
 <article id="navigate" data-label="Navigate">
 <h2>Find a field of view</h2>
 <ol><li>Drag the tissue to pan. Scroll over a gland or use the zoom buttons to look closer.</li>
+<li>Press <kbd>M</kbd> for the mini-map. Click or drag in the overview to pan. The outline rotates with your view. Scroll over the map to zoom.</li>
 <li>Click <strong>Next</strong> in the viewer. Each saved view, or <strong>waypoint</strong>, pairs a field with a caption and channel settings.</li>
 <li>Choose <strong>Rotate image</strong> beside Fit. Try the slider or type a clockwise angle. <strong>Save to waypoint</strong> keeps this angle for the current view. <strong>Apply to all</strong> replaces every saved angle.</li>
 <li>Move away, then click the target beside Next to restore the waypoint.</li></ol>
-<div class="tools"><button data-tool="in">Zoom in</button><button data-tool="fit">Fit image</button><button data-tool="rotate">Rotate image</button><button data-tool="restore">Restore view</button></div>
+<div class="tools"><button data-tool="in">Zoom in</button><button data-tool="mapToggle">Map</button><button data-tool="fit">Fit image</button><button data-tool="rotate">Rotate image</button><button data-tool="restore">Restore view</button></div>
 <p class="hint">Use these buttons to control the live viewer. Click inside the image before using keyboard shortcuts.</p>
 </article>
 <article hidden id="channels" data-label="Channels">
@@ -126,16 +127,17 @@ dl{display:block}dd{margin:4px 0 15px}.reference h2{font-size:28px}
 <li>Scroll over a gland to zoom. Drag in either pane. The crosshair in the other pane tracks the same tissue position.</li>
 <li>Try a different group above either pane or use the center arrows to swap them. Under Channels, choose <strong>A</strong> or <strong>B</strong> to adjust brightness independently.</li>
 <li>Draw an ROI in one pane and look for it in both. Save the waypoint to keep this comparison in your story.</li></ol>
-<div class="tools"><button data-pair="demo">Show IF and H&amp;E</button><button data-tool="compare">Toggle side by side</button><button data-tool="in">Zoom in</button><button data-tool="fit">Fit image</button></div>
+<div class="tools"><button data-pair="demo">Show IF and H&amp;E</button><button data-tool="compare">Toggle side by side</button><button data-tool="in">Zoom in</button><button data-tool="mapToggle">Map</button><button data-tool="fit">Fit image</button></div>
 <p class="hint">Use <kbd>B</kbd> in the viewer to toggle the comparison. Both groups must share one registered image. Choosing Lens switches comparison modes.</p>
 </article>
 <article hidden id="annotate" data-label="Annotate">
 <h2>Draw and share ROIs</h2>
-<ol><li>Choose a category below the drawing tools. Open <strong>ROIs</strong> to add a category or change its color.</li>
+<ol><li>Choose <strong>Layers</strong> to name a layer and set an optional author. Filter marks by layer, author or category. Hidden marks and names still export.</li>
+<li>Choose a category below the drawing tools. Open <strong>ROIs</strong> to add a category or change its color.</li>
 <li>Try <strong>Circle</strong> (<kbd>C</kbd>). Drag from the center to the edge. For an <strong>Oval</strong> (<kbd>E</kbd>), drag between opposite corners of its bounding box.</li>
 <li>For a <strong>Freehand ROI</strong> (<kbd>P</kbd>), trace a boundary. Release to close it or press <kbd>Esc</kbd> to cancel. Use Undo for the last mark.</li>
 <li>Open <strong>ROIs</strong> to name each region. Save the waypoint before changing views.</li></ol>
-<div class="tools"><button data-tool="circle">Circle</button><button data-tool="ellipse">Oval</button><button data-tool="polygon">Freehand ROI</button><button data-tool="box">Rectangle</button><button data-tool="arrow">Arrow</button><button data-tool="undo">Undo</button><button data-tool="roiManager">ROIs</button></div>
+<div class="tools"><button data-tool="annotationLayers">Layers</button><button data-tool="circle">Circle</button><button data-tool="ellipse">Oval</button><button data-tool="polygon">Freehand ROI</button><button data-tool="box">Rectangle</button><button data-tool="arrow">Arrow</button><button data-tool="undo">Undo</button><button data-tool="roiManager">ROIs</button></div>
 <p class="hint">Try exporting QuPath GeoJSON. Open the same file with <strong>Import file</strong> to preview the count. Confirming adds a second copy. CSV and GeoJSON also work offline. <a href="https://github.com/jrlin1001/mosaic-viewer/blob/main/docs/ROIs.md" target="_blank" rel="noopener">Coordinate and file guide</a></p>
 </article>
 <article hidden id="story" data-label="Story">
@@ -157,7 +159,7 @@ dl{display:block}dd{margin:4px 0 15px}.reference h2{font-size:28px}
 </article>
 <article hidden id="export" data-label="Export">
 <h2>Save your work</h2>
-<p>Open a downloaded Viewer 2.3 HTML. <strong>Local</strong> saves personal changes in this browser. <strong>Master</strong> shows the official settings. Use <strong>Compare</strong> or <strong>Mix</strong> to review them. Press Ctrl+Shift+S to update selected master settings. For older files choose <strong>Open → Upgrade Mosaic HTML</strong>.</p>
+<p>Open a downloaded Viewer 2.4 HTML. <strong>Local</strong> saves personal changes in this browser. <strong>Master</strong> shows the official settings. Use <strong>Compare</strong> or <strong>Mix</strong> to review them. Press Ctrl+Shift+S to update selected master settings. For older files choose <strong>Open → Upgrade Mosaic HTML</strong>.</p>
 <ol><li>Choose <strong>Save as</strong> for a separate file. Check whether to update the current waypoint and open the file at this view.</li>
 <li>Choose <strong>Single HTML</strong> for one file, or <strong>ZIP package</strong> for an extractable folder.</li>
 <li>Reopen your export offline. Check your new waypoint, its marks and the visible channels.</li></ol>
@@ -166,6 +168,7 @@ dl{display:block}dd{margin:4px 0 15px}.reference h2{font-size:28px}
 </article>
 <article hidden id="import" data-label="Import">
 <h2>Use your own data</h2>
+<p>For many files, open <strong>Batch OME-TIFF</strong> in Mosaic Library. Choose a folder, markers and resolution. Each file becomes a story with one waypoint per group.</p>
 <ol><li>Export work you want to keep before loading another project.</li>
 <li>Choose <strong>Open</strong> for a local OME-TIFF, aligned planes, a published Minerva folder or ZIP, or a Minerva Author project.</li>
 <li>For a hosted story, open <strong>From URL</strong> and paste the complete Minerva link, including its fragment.</li></ol>
@@ -224,7 +227,7 @@ dl{display:block}dd{margin:4px 0 15px}.reference h2{font-size:28px}
 </details>
 </section>
 </main>
-<footer class="wrap"><span>Mosaic Viewer 2.3.0 &nbsp; / &nbsp; <a href="https://github.com/jrlin1001/mosaic-viewer/blob/main/docs/Mosaic-Viewer-1.4.1.md">Technical documentation</a></span><a href="#top">Back to top ↑</a></footer>
+<footer class="wrap"><span>Mosaic Viewer 2.4.0 &nbsp; / &nbsp; <a href="https://github.com/jrlin1001/mosaic-viewer/blob/main/docs/Mosaic-Viewer-1.4.1.md">Technical documentation</a></span><a href="#top">Back to top ↑</a></footer>
 <script>
 const demoHTML=__DEMO__;
 const el=id=>document.getElementById(id),frame=el('demo'),pages=Array.from(document.querySelectorAll('article'));

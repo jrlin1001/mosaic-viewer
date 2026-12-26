@@ -61,6 +61,12 @@ window.libraryEngine=(()=>{
     d.MosaicStart=opening.index;
    }
    d.Title=opts.title;d.Stories=[{Name:d.Title,Waypoints:steps}];
+   return await storeStory(d,entries,opts,progress,job,url);
+  }catch(e){
+   job.abort();throw e;
+  }
+ }
+ async function storeStory(d,entries,opts,progress,job,url){
    // Keep output deterministic when network requests finish in a different order.
    const rows=[...entries.keys()].sort().map(key=>[key,{key,value:entries.get(key)}]);
    const bytes=rows.reduce((sum,[,f])=>sum+f.value.size,0);
@@ -90,14 +96,46 @@ window.libraryEngine=(()=>{
    }
    job.signal.throwIfAborted();
    progress('Saving '+(blob.size/1e6).toFixed(1)+' MB to the library…',null,true);
-   const info={format,title:d.Title,dataset:opts.dataset,source:url,downloads:opts.downloads};
+   const info={format,title:d.Title,dataset:opts.dataset,...(url?{source:url}:{kind:'ome'}),downloads:opts.downloads};
    const response=await fetch('save-story',{method:'POST',headers:{'Content-Type':'application/octet-stream',
     'X-Mosaic-Story':encodeURIComponent(JSON.stringify(info))},body:blob,signal:job.signal});
    if(!response.ok)throw Error(await response.text());
    return {...await response.json(),rebuilt:d.MosaicReducedTiles||0};
-  }catch(e){
-   job.abort();throw e;
-  }
  }
- return {inspect,stream,save,cancel:stopJob,stopStreaming:()=>{pausePlayback();retireStream()}};
+ async function generate(file,opts,progress){
+  const job=newJob();
+  try{
+   const src=await readOME(file);
+   const jobs=opts.markers.length?opts.markers.map(name=>{
+    const p=src.planes.find(p=>p.label===name);
+    check(p,'Missing marker '+name+'. Check spelling and case.');return p
+   }):src.planes;
+   check(jobs.length>0&&jobs.length<=512,'Choose 1 to 512 channels.');
+   const groups=[];
+   for(let i=0;i<jobs.length;i+=opts.panel){
+    const panel=jobs.slice(i,i+opts.panel);
+    groups.push({Name:'Panel '+(groups.length+1),Channels:panel.map(p=>p.label),Colors:panel.map(p=>p.color)})
+   }
+   let factor=opts.factor||1;
+   const pixels=()=>Math.ceil(src.w/factor)*Math.ceil(src.h/factor);
+   while(pixels()>32e6||pixels()*jobs.length>128e6){
+    check(opts.factor!==0,'Full resolution exceeds 32 MP/plane or 128 MP total. Use Auto or fewer markers.');
+    factor*=2;check(factor<=2048,'Image too large for browser conversion.');
+   }
+   const region={x:0,y:0,w:Math.ceil(src.w/factor),h:Math.ceil(src.h/factor)};
+   const summary=region.w+' × '+region.h+' px · '+jobs.length+' channels · '+(factor===1?'full resolution':'1/'+factor+' resolution')+
+    (src.multiple?' · first series only':'')+(src.mpp?'':' · uncalibrated');
+   const plan={jobs,groups,rotation:opts.rotation,first:groups[0].Name,
+    waypoints:groups.map(g=>({Name:g.Name,Description:g.Channels.join(' · '),Group:g.Name,MosaicFit:true}))};
+   const title=src.name.trim().slice(0,160)||'OME story';
+   const {d,map}=await convertOME(src,plan,region,[1,99.9],title,src.mpp*factor,(i,name)=>{
+    job.signal.throwIfAborted();
+    progress(summary+' · '+name,i/jobs.length)
+   },factor);
+   job.signal.throwIfAborted();
+   const result=await storeStory(d,map,opts,progress,job);
+   return {...result,summary}
+  }catch(e){job.abort();throw e}
+ }
+ return {inspect,stream,save,generate,cancel:stopJob,stopStreaming:()=>{pausePlayback();retireStream()}};
 })();

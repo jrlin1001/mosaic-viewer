@@ -198,12 +198,12 @@ class Storage:
             raise ValueError('Download is too large. Select a lower resolution or ZIP.')
         title = label(info['title'])
         slug = re.sub(r'[^\w-]+', '-', title).strip('-')[:65] or 'Story'
-        url = urlsplit(info['source'])
-        if url.scheme != 'https' or not url.hostname or url.username or url.password or url.query or url.fragment:
+        url = None if info.get('kind') == 'ome' else urlsplit(info['source'])
+        if url and (url.scheme != 'https' or not url.hostname or url.username or url.password or url.query or url.fragment):
             raise ValueError('Use a public HTTPS story address.')
         location = self.downloads
         if info['downloads'] != str(location):
-            raise ValueError('The download location changed. Open From URL again.')
+            raise ValueError('The download location changed. Reopen the import dialog.')
         self.check_downloads(location)
         root = directory(str(location))
         digest = sha256()
@@ -226,7 +226,7 @@ class Storage:
             else:
                 check_archive(temp)
             name = 'Mosaic-'+slug+'-'+digest.hexdigest()[:16]+'.'+kind
-            return self.register(temp, root/name, info.get('dataset'), title, url.geturl(), digest.digest())
+            return self.register(temp, root/name, info.get('dataset'), title, url.geturl() if url else None, digest.digest())
         finally:
             temp.unlink(missing_ok=True)
 
@@ -260,7 +260,7 @@ class Storage:
                     key = add_image(db, path, target)
                     if not old:
                         db.execute('UPDATE images SET title=?,notes=? WHERE id=?',
-                                   (title, ('Minerva source\n'+url)[:5000], key))
+                                   (title, ('Minerva source\n'+url)[:5000] if url else 'Generated from OME-TIFF', key))
                     elif created:
                         db.execute('UPDATE images SET stamp=?,bytes=? WHERE id=?',
                                    (dest.stat().st_mtime_ns,dest.stat().st_size,key))

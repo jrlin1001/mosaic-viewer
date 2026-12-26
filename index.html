@@ -302,6 +302,20 @@ dialog label{display:block;color:#dcdcea;margin:14px 0;font-size:13px}.option{wi
 .profileCompare #stage:before{content:'Local';left:25%}.profileCompare #stage:after{content:'Master';left:75%}
 @media(max-width:760px){#profileBar{height:auto;padding:5px;gap:4px;flex-wrap:wrap;justify-content:center}#profileBar button{padding:5px 6px;font-size:11px}#profileStatus{order:2;flex-basis:100%;font-size:11px}}
 @media(max-width:430px){#partChoices{grid-template-columns:1fr}#profileBar{gap:2px}#profileBar button{padding:5px 4px}}
+#annotationLayers,#mapToggle{font-size:13px;gap:6px;padding:5px 8px}
+#mapButton{right:17px;bottom:72px;padding:3px}
+#miniMap{position:absolute;right:17px;bottom:118px;padding:0 8px 8px;border:1px solid var(--line);border-radius:10px;background:#191921f5;box-shadow:0 4px 18px #0006;font-size:12px;z-index:3}
+#mapImage{display:block}#mapField{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#mapClose{width:24px;height:28px}#mapClose svg{width:15px}
+#layerForm{display:grid;gap:12px}#layerForm p{margin:0}#layerForm .layerTarget{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#layerForm .layerTarget label,#layerName{min-width:0;flex:1}
+#filterList,#markList{max-height:30vh;overflow:auto;background:#13131b;border:1px solid var(--line);border-radius:10px;padding:8px 14px}
+#filterList h3{margin:8px 0;color:#bdb2fa;font-size:13px}
+#layerForm :is(#filterList,#markList) label{display:flex;align-items:center;gap:10px;padding:5px 0;margin:0;overflow-wrap:anywhere;cursor:pointer}
+#layerForm input[type=checkbox]{width:16px;height:16px;margin:0;flex-shrink:0}
+#filterList small{margin-left:auto}#markList{margin:10px 0}
+@media(max-width:760px),(max-height:530px){#mapButton{right:8px;bottom:52px}#miniMap{right:8px;bottom:94px}#mapToggle span{display:none}}
+@media(max-width:430px){#annotationLayers span{display:none}#layerForm .layerTarget{grid-template-columns:1fr}}
 </style></head>
 <body>
 <header>
@@ -339,6 +353,7 @@ dialog label{display:block;color:#dcdcea;margin:14px 0;font-size:13px}.option{wi
 <div class="bar" id="roiBar">
 <span id="roiSwatch" class="roiDot"></span><select id="roiCategory" aria-label="ROI category for drawing"></select>
 <button id="roiManager" title="Manage, import or export regions of interest">ROIs <span id="roiTotal">0</span></button>
+<button id="annotationLayers" data-i="layers" aria-label="Annotation layers"><span>Layers</span></button>
 </div>
 <div class="bar" id="utils">
 <button id="focus" data-i="layers" aria-pressed="false" aria-controls="channelDock" title="Focus mode with floating channels (2)"><span>Focus</span></button>
@@ -353,6 +368,11 @@ dialog label{display:block;color:#dcdcea;margin:14px 0;font-size:13px}.option{wi
 <button class="icon" id="dockFold" data-i="fold" aria-controls="dockChips" aria-expanded="true" title="Collapse channel buttons"></button>
 </div>
 <div id="dockMixer" role="region" aria-label="Channel settings" hidden></div>
+<div class="bar" id="mapButton"><button id="mapToggle" data-i="map" aria-pressed="false" aria-controls="miniMap" title="Mini-map navigator (M)"><span>Map</span></button></div>
+<div id="miniMap" hidden>
+<div class="row spread"><span id="mapCaption">Overview</span><button class="icon" id="mapClose" data-i="close" title="Close navigator"></button></div>
+<div style="position:relative;width:fit-content;margin:auto"><canvas id="mapImage"></canvas><canvas id="mapField" tabindex="0" aria-label="Click or drag to pan, scroll to zoom, or use arrow keys"></canvas></div>
+</div>
 <div class="bar" id="zoom">
 <button class="icon" id="out" data-i="minus" title="Zoom out"></button><button id="percent" title="Set 1 image pixel per CSS pixel">100%</button>
 <button class="icon" id="in" data-i="plus" title="Zoom in"></button><div class="pipe"></div>
@@ -691,6 +711,7 @@ const icons={
  pen:'M4 16 17 3l4 4L8 20l-5 1ZM14 6l4 4',
  left:'M19 12H5m6-6-6 6 6 6',right:'M5 12h14m-6-6 6 6-6 6',
  return:'M12 2v5m0 10v5M2 12h5m10 0h5M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0',
+ map:'M3 5l6-3 6 3 6-3v17l-6 3-6-3-6 3ZM9 2v17M15 5v17',
  layers:'m2 7 10-5 10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5',
  reset:'M4 10a8 8 0 1 1 1 7M4 4v6h6',image:'M3 3h18v18H3ZM3 17l6-6 4 4 3-3 5 5M15 7h1v1h-1Z'
 };
@@ -779,7 +800,7 @@ function start(d,assets,relative=false,stream=null,replaceApproved=false,opening
  put('status',remote?'Streaming':'Offline');$('status').classList.toggle('live',!!remote);
  $('status').title=remote?'Tiles from '+remote.base.origin:'Local images';
  ({d:ex,image:im,w:width,h:height,u:tw,v:th,m:maxLevel,cc:channels,sets:groups,wps:steps}=p);
- initAreas();
+ resetMarkLayers();initAreas();
  const seconds=ex.MosaicPlayback?.seconds;
  interval.value=Number.isInteger(seconds)&&seconds>=1&&seconds<=600?seconds:5;
  loop.checked=ex.MosaicPlayback?.loop===true;
@@ -963,7 +984,7 @@ function paint(){
   if(showMarks){
    const alternate=offset&&profilePair, palette=categories;
    if(alternate)categories=alternate.categories;
-   try{for(const m of alternate?alternate.marks:marks)drawMark(m);if(draft)drawMark(draft)}
+   try{for(const m of alternate?alternate.marks:marks)if(visibleMark(m))drawMark(m);if(draft)drawMark(draft)}
    finally{categories=palette}
   }
   if(comparison)ctx.restore();
@@ -973,6 +994,7 @@ function paint(){
   renderPane(comparison.MosaicLayers,canvas.width/2);
   ctx.fillStyle='#858496';ctx.fillRect(canvas.width/2-1,0,2,canvas.height);
  }
+ paintMap();
  let size=0;
  for(const [k,r] of [...cache].reverse()){
   size+=r.img.naturalWidth*r.img.naturalHeight*4;
@@ -1132,6 +1154,7 @@ interval.onchange=loop.onchange=()=>{
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pausePlayback()});
 window.addEventListener('pagehide',pausePlayback);
 function storyUI(){
+ layerIndicator();
  playButton.disabled=steps.length<2;
  $('desc').scrollTop=0;
  const step=steps[index];put('counter',pad(index+1)+' / '+pad(steps.length));put('storyTitle',step.Name||'Waypoint '+(index+1));put('desc',plain(step.Description));
@@ -1155,7 +1178,7 @@ function visit(i,overrides,automatic=false){
  marks=areaMarks(w);
  for(let a of w.Arrows||[]){
   const [u,v]=a.Point,b=(+a.Angle||0)*Math.PI/180-angle,len=66/scale/height;
-  marks.push({type:'arrow',u,v,x:a.MosaicTail?.[0]??u-len*Math.cos(b),y:a.MosaicTail?.[1]??v-len*Math.sin(b),text:a.Text,hide:a.HideArrow})
+  marks.push({type:'arrow',u,v,...annotationTags(a.MosaicLayer,a.MosaicAuthor),x:a.MosaicTail?.[0]??u-len*Math.cos(b),y:a.MosaicTail?.[1]??v-len*Math.sin(b),text:a.Text,hide:a.HideArrow})
  }
  // Restore drawing order for Undo, falling back to grouped legacy annotations.
  if(Array.isArray(w.MosaicMarkOrder)&&w.MosaicMarkOrder.length===marks.length){
@@ -1170,7 +1193,7 @@ function capture(){
  Group:groups[group].name,Zoom:scale*height/paneWidth(),Pan:[cx/height,cy/height],MosaicFit:fitMode,MosaicLayers:clone(layers),
  ...areaFields(),
  MosaicMarkOrder:marks.map(m=>m.type),
- Arrows:marks.filter(m=>m.type==='arrow').map(m=>({Point:[m.u,m.v],Angle:(Math.atan2(m.v-m.y,m.u-m.x)+angle)*180/Math.PI,Text:m.text||'',HideArrow:!!m.hide,MosaicTail:[m.x,m.y]}))}
+ Arrows:marks.filter(m=>m.type==='arrow').map(m=>({MosaicLayer:layerLabel(m),MosaicAuthor:m.author||'',Point:[m.u,m.v],Angle:(Math.atan2(m.v-m.y,m.u-m.x)+angle)*180/Math.PI,Text:m.text||'',HideArrow:!!m.hide,MosaicTail:[m.x,m.y]}))}
 }
 let draft=null,drag=null;
 const drawingTools=['pan','box','ellipse','circle','polygon','arrow'];
@@ -1184,13 +1207,14 @@ function setTool(t){
  if(t==='polygon')say('Trace a region and release to close it. Esc cancels.');
  redraw()
 }
-function toggleMarks(v){showMarks=v;$('marks').innerHTML=icon(showMarks?'eye':'hide');redraw()}
+function toggleMarks(v){showMarks=v;layerIndicator();$('marks').innerHTML=icon(showMarks?'eye':'hide');redraw()}
 for(const id of drawingTools)$(id).onclick=()=>{pausePlayback();setTool(id)};
 for(const id of ['zoom','layers','extra','groups','reset','undo','marks']){
  $(id).addEventListener('pointerdown',pausePlayback);
  $(id).addEventListener('input',pausePlayback);
 }
-$('undo').onclick=()=>{marks.pop();storyUI();redraw()};
+$('undo').onclick=()=>{if(!showMarks)return;
+ for(let i=marks.length-1;i>=0;i--)if(visibleMark(marks[i])){marks.splice(i,1);storyUI();redraw();break}};
 $('marks').onclick=()=>toggleMarks(!showMarks);
 $('fit').onclick=fit;$('in').onclick=()=>zoom(1.4);$('out').onclick=()=>zoom(1/1.4);$('percent').onclick=()=>zoom(1/scale);
 // Layout changes reuse the existing mixer, so an unsaved mix is never reset.
@@ -1355,7 +1379,7 @@ canvas.onpointermove=e=>{
 canvas.onpointerup=e=>{
  if(drag?.id!==e.pointerId)return;
  if(draft&&(tool==='polygon'?finishROI(e):isArea(draft)?finishArea(e):Math.hypot(e.offsetX-drag.x,e.offsetY-drag.y)>4)){
-  marks.push(draft);say('Use Edit or + to save this annotation in a waypoint.');storyUI()
+  tagNewMark(draft);marks.push(draft);say('Use Edit or + to save this annotation in a waypoint.');storyUI()
  }else if(tool==='polygon')say('Trace a larger region to create an ROI.');
  setTool('pan')
 };
@@ -1369,7 +1393,7 @@ document.onkeydown=e=>{
  if(!$('dlg').open&&e.key==='Escape'&&!$('dockMixer').hidden){$('dockDone').click();return}
  if(e.key==='Escape'&&!$('rotationPanel').hidden){$('closeRotation').click();return}
  if($('dlg').open||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
- if(profilePair&&!['+','-','=','0','f','Escape'].includes(e.key))return;
+ if(profilePair&&!['+','-','=','0','f','m','Escape'].includes(e.key))return;
  if(document.body.classList.contains('profilePreview')&&['r','c','e','a','p'].includes(e.key))return;
  if(drag&&e.key!=='Escape'){e.preventDefault();return}
  if(e.key===' '&&e.target.tagName!=='BUTTON'){
@@ -1377,7 +1401,7 @@ document.onkeydown=e=>{
  }
  if(e.key==='Escape')pausePlayback();
  if(e.key==='1'||e.key==='2'){setLayout(e.key==='1'?'standard':'focus');return}
- const key={'[':'turnLeft',']':'turnRight',ArrowRight:'next',ArrowLeft:'prev','+':'in','=':'in','-':'out','0':'fit',f:'full',l:'lens',b:'compare',v:'pan',r:'box',c:'circle',e:'ellipse',a:'arrow',p:'polygon',Escape:'pan'}[e.key];
+ const key={m:'mapToggle','[':'turnLeft',']':'turnRight',ArrowRight:'next',ArrowLeft:'prev','+':'in','=':'in','-':'out','0':'fit',f:'full',l:'lens',b:'compare',v:'pan',r:'box',c:'circle',e:'ellipse',a:'arrow',p:'polygon',Escape:'pan'}[e.key];
  if(key){e.preventDefault();$(key).click()}
 };
 function edit(add){
@@ -1394,7 +1418,7 @@ function edit(add){
 }
 $('add').onclick=()=>edit(true);$('edit').onclick=()=>edit(false);
 $('help').onclick=()=>{
- modal('About this image','<div id="helptext"><p id="about"></p><p class="muted" id="credit"></p><h3>Explore</h3><p>Drag to pan, scroll to zoom, or press 0 to fit. Use ← and → for waypoints. Autoplay shows each loaded view for 1–600 seconds. Select Loop to repeat. Press Escape to pause. Ctrl+S saves the current view and settings. Ctrl+Shift+S opens Save as. Press 2 for floating channels, 1 to restore the sidebar, or F for the full image. Drag the handle to reposition the toolbar. Choose Record video to save the tour as MP4 or WebM. Clear Play all saved waypoints once to record a manual walkthrough. Change a channel color by clicking its swatch. The slider changes brightness.</p><h3>Author</h3><p>Press B or choose Side by side to compare two groups. Pan or zoom in either pane. Adjust A or B independently and use the central arrows to swap views. Press L or choose Lens beside Channels to compare a second group in the same field. In Pan mode drag inside the lens to move it or drag its rim to resize. Save the lens with the waypoint. Use Rotate beside Fit to set an angle. Press [ or ] for quarter turns. Save to waypoint updates just its angle. Apply to all replaces all waypoint angles. Choose a category before drawing an area. Drag a circle from its center (C), an oval from opposite corners (E), a box (R) or an arrow (A). Open ROIs to manage categories and import or export CSV, GeoJSON or QuPath GeoJSON. For a freehand region of interest, press P and drag around the boundary. Release to close the polygon or press Esc to cancel. Undo removes the last mark. Save before changing waypoints. Use Studio to organize waypoints, rename groups and edit project settings. Choose From URL for a public Minerva story. Use the pencil to update a waypoint or + to add one. The + beside Channels saves a new group from visible channels. In Local mode, Ctrl+S saves privately. Ctrl+Shift+S opens Update master. Use Save as for a separate copy. Choose Open → Upgrade Mosaic HTML to convert an older embedded file.</p><p class="muted">Mosaic 2.3.0 • Independent viewer for display images. Single-image stories only. Masks, linked plots, audio and rich formatting are omitted. Brightness is for visualization only.</p></div>');
+ modal('About this image','<div id="helptext"><p id="about"></p><p class="muted" id="credit"></p><h3>Explore</h3><p>Drag to pan, scroll to zoom, or press 0 to fit. Use ← and → for waypoints. Autoplay shows each loaded view for 1–600 seconds. Select Loop to repeat. Press Escape to pause. Ctrl+S saves the current view and settings. Ctrl+Shift+S opens Save as. Press 2 for floating channels, 1 to restore the sidebar, or F for the full image. Drag the handle to reposition the toolbar. Choose Record video to save the tour as MP4 or WebM. Clear Play all saved waypoints once to record a manual walkthrough. Change a channel color by clicking its swatch. The slider changes brightness.</p><h3>Author</h3><p>Press B or choose Side by side to compare two groups. Pan or zoom in either pane. Adjust A or B independently and use the central arrows to swap views. Press L or choose Lens beside Channels to compare a second group in the same field. In Pan mode drag inside the lens to move it or drag its rim to resize. Save the lens with the waypoint. Use Rotate beside Fit to set an angle. Press [ or ] for quarter turns. Save to waypoint updates just its angle. Apply to all replaces all waypoint angles. Choose a category before drawing an area. Drag a circle from its center (C), an oval from opposite corners (E), a box (R) or an arrow (A). Open ROIs to manage categories and import or export CSV, GeoJSON or QuPath GeoJSON. For a freehand region of interest, press P and drag around the boundary. Release to close the polygon or press Esc to cancel. Undo removes the last mark. Save before changing waypoints. Use Studio to organize waypoints, rename groups and edit project settings. Choose From URL for a public Minerva story. Use the pencil to update a waypoint or + to add one. The + beside Channels saves a new group from visible channels. In Local mode, Ctrl+S saves privately. Ctrl+Shift+S opens Update master. Use Save as for a separate copy. Choose Open → Upgrade Mosaic HTML to convert an older embedded file.</p><p class="muted">Mosaic 2.4.0 • Independent viewer for display images. Single-image stories only. Masks, linked plots, audio and rich formatting are omitted. Brightness is for visualization only.</p></div>');
  put('about',plain(ex.Header)||im.Description||ex.Title);put('credit',ex.Credit||'')
 };
 function option(id,k,title,sub){return '<button class="option" id="'+id+'">'+icon(k)+'<span>'+title+'<small>'+sub+'</small></span></button>'}
@@ -1556,7 +1580,34 @@ async function pyramid(raw,window,w,h,levels,dir,map,tick){
   if(z<levels){values=half(values,w,h);w=Math.ceil(w/2);h=Math.ceil(h/2)}
  }
 }
-async function buildOME(source,plan,region,limits,title,mpp,progress){
+async function readPlaneWindow(page,x,y,w,h){
+  const tilesX=Math.ceil((x+w)/page.getTileWidth())-Math.floor(x/page.getTileWidth());
+  const tilesY=Math.ceil((y+h)/page.getTileHeight())-Math.floor(y/page.getTileHeight());
+  check(tilesX*tilesY*page.getTileWidth()*page.getTileHeight()<=64e6,'The TIFF strips for this region are too large. '+TIFF_HELP);
+  const raw=await page.readRasters({window:[x,y,x+w,y+h],samples:[0],interleave:true});
+  check(raw.length===w*h,'Incomplete TIFF plane.');
+  return raw;
+}
+// Average source blocks before contrast scaling. Read windows aligned to the
+// output pixel grid so odd borders and partial final blocks retain all pixels.
+async function reducedPlane(page,source,factor,tick){
+ const {bits,w,h}=source,stride=Math.ceil(w/factor);
+ const values=new (bits===8?Uint8Array:Uint16Array)(stride*Math.ceil(h/factor));
+ const bw=Math.min(w,Math.max(2048,Math.ceil(page.getTileWidth()/factor)*factor));
+ const bh=Math.max(factor,Math.floor(8e6/bw/factor)*factor);
+ for(let y=0;y<h;y+=bh)for(let x=0;x<w;x+=bw){
+  tick();
+  const rw=Math.min(w-x,bw),rh=Math.min(h-y,bh),raw=await readPlaneWindow(page,x,y,rw,rh);
+  for(let v=0;v<rh;v+=factor)for(let u=0;u<rw;u+=factor){
+   const rows=Math.min(factor,rh-v),cols=Math.min(factor,rw-u);
+   let sum=0;
+   for(let j=v;j<v+rows;j++)for(let i=j*rw+u,last=i+cols;i<last;i++)sum+=raw[i];
+   values[(y+v)/factor*stride+(x+u)/factor]=Math.round(sum/(rows*cols))
+  }
+ }
+ return values
+}
+async function convertOME(source,plan,region,limits,title,mpp,progress,factor=1){
  const {x,y,w,h}=region, levels=Math.max(0,Math.ceil(Math.log2(Math.max(w,h)/512)));
  check(plan.jobs.length&&plan.jobs.length<=512,'Select between 1 and 512 channels.');
  check(w*h<=32e6&&w*h*plan.jobs.length<=128e6,'Select fewer channels or a smaller region (32 MP per plane, 128 MP total). '+TIFF_HELP);
@@ -1565,11 +1616,8 @@ async function buildOME(source,plan,region,limits,title,mpp,progress){
   progress(i,job.label);
   const page=await source.tif.getImage(job.ifd);
   check(checkPlane(page)===source.bits&&page.getWidth()===source.w&&page.getHeight()===source.h,'Mismatched TIFF plane for '+job.label);
-  const tilesX=Math.ceil((x+w)/page.getTileWidth())-Math.floor(x/page.getTileWidth());
-  const tilesY=Math.ceil((y+h)/page.getTileHeight())-Math.floor(y/page.getTileHeight());
-  check(tilesX*tilesY*page.getTileWidth()*page.getTileHeight()<=64e6,'The TIFF strips for this region are too large. '+TIFF_HELP);
-  const raw=await page.readRasters({window:[x,y,x+w,y+h],samples:[0],interleave:true});
-  check(raw.length===w*h,'Incomplete plane for '+job.label);
+  const raw=factor===1?await readPlaneWindow(page,x,y,w,h):
+   await reducedPlane(page,source,factor,()=>progress(i,job.label));
   const win=job.window||autoWindow(raw,source.bits,limits),dest='c'+i;
   await pyramid(raw,win,w,h,levels,dest,map,()=>progress(i,job.label));
   cs.push({Name:job.label,Path:dest,Rendered:false,DisplayWindow:win,SourceChannel:job.id+1});
@@ -1578,6 +1626,14 @@ async function buildOME(source,plan,region,limits,title,mpp,progress){
  const d={Title:title,Rotation:plan.rotation??0,Header:plan.header||'',PixelsPerMicron:mpp>0?1/mpp:0,Images:[{Name:'i0',Path:'images',
   Width:w,Height:h,MaxLevel:levels,TileSize:[512,512]}],Channels:cs,Groups:plan.groups,
   FirstGroup:plan.first,FirstViewport:plan.viewport,Stories:[{Name:title,Waypoints:plan.waypoints||[]}],MosaicRegion:{x,y,w,h}};
+ if(factor>1){
+  d.MosaicRegion={x:0,y:0,w:source.w,h:source.h};
+  d.MosaicDownsample=factor;
+ }
+ return {d,map}
+}
+async function buildOME(...args){
+ const {d,map}=await convertOME(...args);
  if(!start(d,map)){$('dlg').close();return}
  changed=true;say('Story ready. Save waypoints, then export HTML or ZIP.');
 }
@@ -2153,7 +2209,7 @@ function profileMarks(w){
  const list=areaMarks(w);
  for(const a of w.Arrows||[]){
   const [u,v]=a.Point,r=(+a.Angle||0)*Math.PI/180-angle,k=66/scale/height;
-  list.push({type:'arrow',u,v,x:a.MosaicTail?.[0]??u-k*Math.cos(r),y:a.MosaicTail?.[1]??v-k*Math.sin(r),text:a.Text||'',hide:a.HideArrow})
+  list.push({type:'arrow',u,v,...annotationTags(a.MosaicLayer,a.MosaicAuthor),x:a.MosaicTail?.[0]??u-k*Math.cos(r),y:a.MosaicTail?.[1]??v-k*Math.sin(r),text:a.Text||'',hide:a.HideArrow})
  }
  return list
 }
@@ -2390,7 +2446,7 @@ async function enableProfiles(service,catalog){
   $('saveStory').onclick=saveStory;$('saveStory').disabled=false;
   $('saveStory').querySelector('span').textContent='Save';$('saveStory').title='Save current story (Ctrl+S)'
  }
- const api={detach,beforeVisit,afterVisit,flush};
+ const api={detach,beforeVisit,afterVisit,flush,getAuthor:()=>editor};
  personal=api;
  window.addEventListener('pagehide',flush);
  try{display(mode)}catch(e){detach();throw e}
@@ -3418,7 +3474,7 @@ function areaMarks(w){
  const result=[];
  function add(type,i,shape){
   const meta=w.MosaicRegionInfo?.[type]?.[i];
-  result.push({type,...shape,name:typeof meta?.name==='string'?meta.name:'',
+  result.push({type,...shape,...annotationTags(meta?.layer,meta?.author),name:typeof meta?.name==='string'?meta.name:'',
    category:categories.has(meta?.category)?meta.category:uncategorized,
    holes:type==='polygon'&&meta?.holes?clone(meta.holes):undefined});
  }
@@ -3434,7 +3490,7 @@ function areaFields(){
   MosaicEllipses:byType('ellipse').map(({x,y,u,v})=>({x,y,u,v})),
   MosaicPolygons:byType('polygon').map(m=>clone(m.points)),
   MosaicRegionInfo:Object.fromEntries(roiTypes.map(t=>[t,byType(t).map(m=>({
-   name:m.name||'',category:m.category||uncategorized,holes:m.holes?clone(m.holes):undefined
+   name:m.name||'',layer:layerLabel(m),author:m.author||'',category:m.category||uncategorized,holes:m.holes?clone(m.holes):undefined
   }))]))
  };
 }
@@ -3512,13 +3568,13 @@ function exportAreas(format,all,frame){
  requireThat(list.length,'No area ROIs to export. Draw or import a region first.');
  const pixel=([x,y])=>[frame.x+x*height*frame.k,frame.y+y*height*frame.k].map(n=>+n.toFixed(8));
  const csv=format==='csv',qupath=format==='qupath';
- const rows=['roi_id,waypoint,shape,name,category,color,ring,vertex,x,y'],features=[];
+ const rows=['roi_id,waypoint,shape,name,category,color,ring,vertex,x,y,layer,author'],features=[];
  for(const [i,{m,wp}] of list.entries()){
   const color=categories.get(m.category)||'#ffe261',name=m.name||'',shape=shapeName(m);
   if(csv){
    const rings=m.points?areaRings(m):[[[m.x,m.y],[m.u,m.v]]];
    rings.forEach((ring,j)=>ring.forEach((p,v)=>rows.push(
-    [i+1,wp,shape,csvField(name),csvField(m.category),color,j,v,...pixel(p)].join(',')
+    [i+1,wp,shape,csvField(name),csvField(m.category),color,j,v,...pixel(p),csvField(layerLabel(m)),csvField(m.author||'')].join(',')
    )));
   }else{
    const coordinates=areaRings(m).map((ring,j)=>{
@@ -3529,7 +3585,7 @@ function exportAreas(format,all,frame){
     return [...pts,pts[0]];
    });
    const geometry={type:'Polygon',coordinates};
-   const properties={name,category:m.category,color,shape,waypoint:wp};
+   const properties={name,layer:layerLabel(m),author:m.author||'',category:m.category,color,shape,waypoint:wp};
    if(qupath){
     if(m.type==='ellipse')geometry.isEllipse=true;
     const rgb=color.slice(1).match(/../g).map(h=>parseInt(h,16));
@@ -3573,7 +3629,7 @@ function readCSV(text){
   const field=k=>get(k).replace(/^'(?='|\s*[=+@-])/,'');
   const key=get(id),n=Number(get('ring')||0);
   requireThat(key&&get('x').trim()&&get('y').trim()&&Number.isInteger(n)&&n>=0&&n<10000,'Missing CSV coordinates or invalid ring.');
-  if(!byId.has(key))byId.set(key,{shape:get('shape')||'Polygon',name:field('name'),category:field('category'),color:get('color'),rings:new Map()});
+  if(!byId.has(key))byId.set(key,{layer:field('layer'),author:field('author'),shape:get('shape')||'Polygon',name:field('name'),category:field('category'),color:get('color'),rings:new Map()});
   const item=byId.get(key);
   if(!item.rings.has(n))item.rings.set(n,[]);
   const ring=item.rings.get(n),i=Number(get('vertex')||ring.length);
@@ -3604,7 +3660,7 @@ function readGeoJSON(text,stats){
   const color=roiColor(c?.color??c?.colorRGB)||roiColor(p.color)||roiColor(p.stroke);
   for(const rings of g.type==='Polygon'?[g.coordinates]:g.coordinates){
    const shape=g.isEllipse?'Oval':p.shape;
-   items.push({rings,shape,name:p.name||p.label,category,color});
+   items.push({rings,shape,layer:p.layer,author:p.author,name:p.name||p.label,category,color});
   }
  }
  return items;
@@ -3657,7 +3713,7 @@ function readAreas(text,csv,frame){
    else stats.conflict=true;
   }
   used.add(category);
-  added.push({category,name,...(simple?{type:isOval?'ellipse':'box',...b}:{type:'polygon',points,holes})});
+  added.push({...annotationTags(item.layer||activeLayer,item.author),category,name,...(simple?{type:isOval?'ellipse':'box',...b}:{type:'polygon',points,holes})});
  }
  requireThat(palette.size<=1024,'Too many categories. Filter the file to area annotations.');
  return {added,palette,stats};
@@ -3710,7 +3766,7 @@ function roiPanel(){
     action(row,'return','Locate '+label.placeholder,()=>{
      const {x,y,u,v}=areaBounds(m),[w,h]=rotatedBounds((u-x)*height,(v-y)*height);
      fitMode=false;cx=(x+u)*height/2;cy=(y+v)*height/2;scale=.74*Math.min(paneWidth()/w,H/h);
-     toggleMarks(true);constrain();$('dlg').close();
+     revealMark(m);constrain();$('dlg').close();
     });
     action(row,'trash','Remove '+label.placeholder,()=>{
      marks.splice(marks.indexOf(m),1);changed=true;storyUI();refresh();redraw();
@@ -3748,7 +3804,7 @@ function roiPanel(){
     (stats.conflict?' Existing category colors take precedence.':''));
    $('appendRegions').disabled=!added.length;
    $('appendRegions').onclick=()=>{
-    marks.push(...added);categories=palette;savePalette();toggleMarks(true);storyUI();$('dlg').close();
+    marks.push(...added);added.forEach(unfilterMark);categories=palette;savePalette();toggleMarks(true);storyUI();$('dlg').close();
     say('Added '+added.length+' ROIs. Save the waypoint to retain them.');
    };
   }catch(e){if(file.isConnected)problem(e)}
@@ -3759,6 +3815,205 @@ function roiPanel(){
  refresh();
 }
 $('roiManager').onclick=roiPanel;
+
+// The overview is north-up in source image coordinates. Both comparison panes
+// use this same camera, so the footprint is for a single pane.
+const mini=$('miniMap'),mapImage=$('mapImage'),mapField=$('mapField');
+let mapSignature='',mapDrag=null;
+function mapCorners(){
+ const u=paneWidth()/2,v=H/2;
+ return [[-u,-v],[u,-v],[u,v],[-u,v]].map(([x,y])=>{
+  const [dx,dy]=unrotate(x,y);
+  return [(cx+dx/scale)/width,(cy+dy/scale)/height]
+ })
+}
+function paintMap(){
+ if(mini.hidden||!im)return;
+ const max=Math.min(186,W*.35,H*.34),k=max/Math.max(width,height);
+ const w=Math.max(1,Math.round(width*k*2)),h=Math.max(1,Math.round(height*k*2));
+ const unit=2**maxLevel,dx=tw*unit,dy=th*unit;
+ const nx=Math.ceil(width/dx),ny=Math.ceil(height/dy);
+ if(nx*ny>64){
+  put('mapCaption','Overview unavailable');mapImage.hidden=mapField.hidden=true;return
+ }
+ mapImage.hidden=mapField.hidden=false;
+ const sources=[];
+ for(const [i,l] of layers.entries()){
+  if(!l.on||!l.gain)continue;
+  const c=channels[i];
+  for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){
+   sources.push({r:tile(path(c.p,maxLevel+'_'+x+'_'+y)),l,c,x,y})
+  }
+ }
+ const sig=JSON.stringify([seq,w,h,layers,sources.map(s=>s.r.state)]);
+ if(mapSignature!==sig){
+  mapSignature=sig;
+  mapImage.style.width=(w/2)+'px';mapImage.style.height=(h/2)+'px';
+  mapImage.width=mapField.width=w;mapImage.height=mapField.height=h;
+  const base=mapImage.getContext('2d'),plane=document.createElement('canvas'),b=plane.getContext('2d');
+  base.fillStyle='#060609';base.fillRect(0,0,w,h);base.globalCompositeOperation='lighter';
+  for(const {r,l,c,x,y} of sources){
+   if(r.state!==1)continue;
+   const x0=Math.round(x*dx/width*w),y0=Math.round(y*dy/height*h);
+   const px=plane.width=Math.min(w,Math.round((x+1)*dx/width*w))-x0;
+   const py=plane.height=Math.min(h,Math.round((y+1)*dy/height*h))-y0;
+   if(!px||!py)continue;
+   b.drawImage(r.img,0,0,Math.min(r.img.naturalWidth,Math.ceil(width/unit)-x*tw),
+    Math.min(r.img.naturalHeight,Math.ceil(height/unit)-y*th),0,0,px,py);
+   if(!c.rgb){b.globalCompositeOperation='multiply';b.fillStyle=l.color;b.fillRect(0,0,px,py)}
+   for(let a=l.gain/100;a>0;a-=1){base.globalAlpha=Math.min(a,1);base.drawImage(plane,x0,y0)}
+  }
+ }
+ put('mapCaption',!sources.length?'Channels off':sources.some(s=>!s.r.state)?'Loading…':
+  sources.some(s=>s.r.state<0)?'Partial overview':comparison?'Left channels':'Overview');
+ const g=mapField.getContext('2d');
+ g.clearRect(0,0,w,h);g.beginPath();
+ mapCorners().forEach(([x,y],i)=>i?g.lineTo(x*w,y*h):g.moveTo(x*w,y*h));
+ g.closePath();g.fillStyle='#78e7d51a';g.fill();
+ g.strokeStyle='#141323';g.lineWidth=6;g.stroke();
+ g.strokeStyle='#96fff1';g.lineWidth=3;g.stroke();
+ g.fillStyle='#fff';g.beginPath();g.arc(cx/width*w,cy/height*h,3,0,2*Math.PI);g.fill()
+}
+function mapPoint(e){
+ const r=mapField.getBoundingClientRect();
+ return [(e.clientX-r.left)/r.width*width,(e.clientY-r.top)/r.height*height]
+}
+function panMap(e){
+ const [x,y]=mapPoint(e);fitMode=false;cx=x+mapDrag.x;cy=y+mapDrag.y;constrain()
+}
+mapField.onpointerdown=e=>{
+ if(e.button||mapDrag||drag)return;
+ pausePlayback();e.preventDefault();mapField.focus({preventScroll:true});mapField.setPointerCapture(e.pointerId);
+ const [x,y]=mapPoint(e);
+ // A click recenters. Starting near the center handle drags without a jump.
+ const handle=Math.hypot((x-cx)/width*mapField.clientWidth,(y-cy)/height*mapField.clientHeight)<6;
+ mapDrag={id:e.pointerId,x:handle?cx-x:0,y:handle?cy-y:0};panMap(e)
+};
+mapField.onpointermove=e=>{if(mapDrag?.id===e.pointerId)panMap(e)};
+mapField.onpointerup=mapField.onlostpointercapture=mapField.onpointercancel=e=>{if(mapDrag?.id===e.pointerId)mapDrag=null};
+mapField.onwheel=e=>{e.preventDefault();pausePlayback();zoom(Math.exp(-clamp(e.deltaY,-200,200)*.003),paneWidth()/2,H/2)};
+mapField.onkeydown=e=>{
+ const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+ if(!d)return;
+ e.stopPropagation();e.preventDefault();pausePlayback();fitMode=false;cx+=d[0]*width/20;cy+=d[1]*height/20;constrain()
+};
+$('mapToggle').onclick=()=>{
+ mini.hidden=!mini.hidden;
+ $('mapToggle').setAttribute('aria-pressed',!mini.hidden);
+ $('mapToggle').classList.toggle('on',!mini.hidden);
+ mapSignature='';redraw()
+};
+$('mapClose').onclick=()=>$('mapToggle').click();
+
+// Visibility filters are temporary. Authorship and layer membership travel
+// with each saved mark, including marks imported from another workstation.
+const basicLayer='General',unknownAuthor='Unassigned';
+let activeLayer=basicLayer,annotationAuthor=null,layerNames=new Set([basicLayer]);
+const hiddenMarks={layer:new Set(),author:new Set(),category:new Set()};
+const layerLabel=m=>m.layer||basicLayer;
+const authorLabel=m=>m.author||unknownAuthor;
+const categoryLabel=m=>isArea(m)?m.category||uncategorized:'Arrows';
+function visibleMark(m){
+ return !hiddenMarks.layer.has(layerLabel(m))&&!hiddenMarks.author.has(authorLabel(m))&&!hiddenMarks.category.has(categoryLabel(m))
+}
+function resetMarkLayers(){
+ activeLayer=basicLayer;annotationAuthor=null;layerNames=new Set([basicLayer]);
+ for(const set of Object.values(hiddenMarks))set.clear()
+}
+function annotationTags(layer,author){
+ const clean=s=>typeof s==='string'?s.trim().slice(0,100):'';
+ return {layer:clean(layer)||basicLayer,author:clean(author)}
+}
+function tagNewMark(m){
+ Object.assign(m,annotationTags(activeLayer,annotationAuthor??personal?.getAuthor()));
+ revealMark(m)
+}
+function revealMark(m){unfilterMark(m);toggleMarks(true)}
+function unfilterMark(m){
+ hiddenMarks.layer.delete(layerLabel(m));hiddenMarks.author.delete(authorLabel(m));
+ hiddenMarks.category.delete(categoryLabel(m))
+}
+function layerIndicator(){
+ const n=marks.filter(visibleMark).length;
+ $('annotationLayers').title='Annotation layers · '+activeLayer+' · '+(showMarks?n:0)+' of '+marks.length+' visible';
+ $('annotationLayers').classList.toggle('on',activeLayer!==basicLayer||Object.values(hiddenMarks).some(set=>set.size))
+}
+function layerDialog(){
+ if(!im||drag)return;
+ const preview=document.body.classList.contains('profilePreview');
+ const cut=preview?'':'<div class="layerTarget"><label>Draw into<select id="layerChoice"></select></label>'+
+  '<label>Author for new marks<input type="text" id="layerAuthor" maxlength="100" placeholder="Optional name"></label></div>'+
+  '<div class="row"><input type="text" id="layerName" maxlength="100" placeholder="New layer or condition" aria-label="New layer or condition"><button id="createLayer">Add layer</button></div>';
+ modal('Annotation layers','<div id="layerForm">'+cut+
+  '<div class="row spread"><strong id="visibleCount"></strong><button id="clearFilters">Show all</button></div>'+
+  '<p class="muted">Filters apply across waypoints for this session. Saving or exporting includes hidden marks and author names.</p>'+
+  '<div id="filterList"></div>'+(preview?'':'<details id="moveMarks"><summary>Move annotations in this waypoint</summary><div id="markList"></div><button id="moveSelected">Move selected to active layer</button></details>')+
+  '<button class="primary" id="layerDone">Done</button></div>');
+ const names=new Set(layerNames),authors=new Set(),types=new Set();
+ function collect(m){names.add(layerLabel(m));authors.add(authorLabel(m));types.add(categoryLabel(m))}
+ for(const [i,w] of steps.entries()){
+  if(i===index)marks.forEach(collect);
+  else{
+   for(const m of areaMarks(w))collect(m);
+   for(const a of w.Arrows||[])collect({type:'arrow',...annotationTags(a.MosaicLayer,a.MosaicAuthor)})
+  }
+ }
+ if(profilePair)profilePair.marks.forEach(collect);
+ function count(){
+  put('visibleCount',(showMarks?marks.filter(visibleMark).length:0)+' / '+marks.length+' visible in this view');
+  layerIndicator();redraw()
+ }
+ function render(){
+  const list=$('filterList');list.replaceChildren();
+  for(const [key,label,items,get] of [['layer','Layer',names,layerLabel],['author','Author',authors,authorLabel],['category','Category',types,categoryLabel]]){
+   if(!items.size)continue;
+   const heading=document.createElement('h3');heading.textContent=label;list.append(heading);
+   const counts=new Map();
+   for(const m of marks)counts.set(get(m),1+(counts.get(get(m))||0));
+   for(const name of items){
+    const row=document.createElement('label'),box=document.createElement('input'),n=document.createElement('small');
+    box.type='checkbox';box.dataset.filter=key;box.value=name;box.checked=!hiddenMarks[key].has(name);
+    box.onchange=()=>{
+     if(box.checked){hiddenMarks[key].delete(name);toggleMarks(true)}else hiddenMarks[key].add(name);
+     count()
+    };
+    n.textContent=counts.get(name)||0;row.append(box,document.createTextNode(name),n);list.append(row)
+   }
+  }
+  if(!preview){
+   $('layerChoice').replaceChildren(...Array.from(names,n=>new Option(n,n)));
+   $('layerChoice').value=activeLayer;
+   const list=$('markList');list.replaceChildren();
+   marks.forEach((m,i)=>{
+    const row=document.createElement('label'),check=document.createElement('input');
+    check.type='checkbox';check.value=i;
+    row.append(check,document.createTextNode((m.name||m.text||(isArea(m)?shapeName(m):'Arrow')+' '+(i+1))+' · '+layerLabel(m)));list.append(row)
+   });
+   $('moveMarks').hidden=!marks.length
+  }
+  count()
+ }
+ if(!preview){
+  $('layerAuthor').value=annotationAuthor??personal?.getAuthor()??'';
+  $('layerAuthor').oninput=e=>annotationAuthor=e.target.value.trim();
+  $('layerChoice').onchange=e=>{activeLayer=e.target.value;layerNames.add(activeLayer);layerIndicator()};
+  $('createLayer').onclick=()=>{
+   const n=$('layerName').value.trim();
+   if(!n)return put('error','Enter a layer name.');
+   names.add(n);layerNames.add(n);activeLayer=n;
+   hiddenMarks.layer.delete(n);$('layerName').value='';put('error','');render()
+  };
+  $('moveSelected').onclick=()=>{
+   const picked=$$('#markList input:checked');
+   if(!picked.length)return put('error','Select at least one annotation.');
+   for(const input of picked){const m=marks[+input.value];m.layer=activeLayer;unfilterMark(m)}
+   toggleMarks(true);changed=true;put('error','');render()
+  }
+ }
+ $('clearFilters').onclick=()=>{for(const set of Object.values(hiddenMarks))set.clear();toggleMarks(true);render()};
+ $('layerDone').onclick=()=>$('dlg').close();render()
+}
+$('annotationLayers').onclick=layerDialog;
 
 // The clean video uses a separate canvas, so the player and recorder controls
 // never cover the specimen. The image, overlays and scale come from one paint.

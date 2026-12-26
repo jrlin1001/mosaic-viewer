@@ -250,3 +250,16 @@ dialog:has(.renderBody){width:min(620px,95vw);max-height:93dvh;overflow:auto}
 }
 .renderFrame{position:fixed;left:0;top:0;width:1080px;height:580px;opacity:0;pointer-events:none;z-index:-1;border:none}
 #inputs .renderWarning{color:#88501c}
+.replica #batchOME,.collaborator #batchOME{display:none}
+#batchOME{margin-bottom:8px}
+dialog:has(#omeBatch){width:min(630px,95vw)}
+#omeBatch fieldset{padding:0;margin:12px 0;border:0;min-width:0}
+#omeBatch .row{flex-wrap:wrap}
+#omeBatch p,#omeReport{font-size:13px;line-height:1.45;overflow-wrap:anywhere;margin:9px 0}
+#omeBatch .netColumns{row-gap:0}
+#omeBatch progress{width:100%;accent-color:var(--purple)}
+#omeReport{max-height:20vh;overflow:auto}
+#omeReport div{border-bottom:1px solid var(--line);padding:5px}
+#omePath{background:#f3f1fc;border-radius:7px;padding:8px}
+#omeSummary{font-size:14px}
+#omeReport .omeFailure{color:#a02f40}

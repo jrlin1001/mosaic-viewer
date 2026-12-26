@@ -156,7 +156,34 @@ async function pyramid(raw,window,w,h,levels,dir,map,tick){
   if(z<levels){values=half(values,w,h);w=Math.ceil(w/2);h=Math.ceil(h/2)}
  }
 }
-async function buildOME(source,plan,region,limits,title,mpp,progress){
+async function readPlaneWindow(page,x,y,w,h){
+  const tilesX=Math.ceil((x+w)/page.getTileWidth())-Math.floor(x/page.getTileWidth());
+  const tilesY=Math.ceil((y+h)/page.getTileHeight())-Math.floor(y/page.getTileHeight());
+  check(tilesX*tilesY*page.getTileWidth()*page.getTileHeight()<=64e6,'The TIFF strips for this region are too large. '+TIFF_HELP);
+  const raw=await page.readRasters({window:[x,y,x+w,y+h],samples:[0],interleave:true});
+  check(raw.length===w*h,'Incomplete TIFF plane.');
+  return raw;
+}
+// Average source blocks before contrast scaling. Read windows aligned to the
+// output pixel grid so odd borders and partial final blocks retain all pixels.
+async function reducedPlane(page,source,factor,tick){
+ const {bits,w,h}=source,stride=Math.ceil(w/factor);
+ const values=new (bits===8?Uint8Array:Uint16Array)(stride*Math.ceil(h/factor));
+ const bw=Math.min(w,Math.max(2048,Math.ceil(page.getTileWidth()/factor)*factor));
+ const bh=Math.max(factor,Math.floor(8e6/bw/factor)*factor);
+ for(let y=0;y<h;y+=bh)for(let x=0;x<w;x+=bw){
+  tick();
+  const rw=Math.min(w-x,bw),rh=Math.min(h-y,bh),raw=await readPlaneWindow(page,x,y,rw,rh);
+  for(let v=0;v<rh;v+=factor)for(let u=0;u<rw;u+=factor){
+   const rows=Math.min(factor,rh-v),cols=Math.min(factor,rw-u);
+   let sum=0;
+   for(let j=v;j<v+rows;j++)for(let i=j*rw+u,last=i+cols;i<last;i++)sum+=raw[i];
+   values[(y+v)/factor*stride+(x+u)/factor]=Math.round(sum/(rows*cols))
+  }
+ }
+ return values
+}
+async function convertOME(source,plan,region,limits,title,mpp,progress,factor=1){
  const {x,y,w,h}=region, levels=Math.max(0,Math.ceil(Math.log2(Math.max(w,h)/512)));
  check(plan.jobs.length&&plan.jobs.length<=512,'Select between 1 and 512 channels.');
  check(w*h<=32e6&&w*h*plan.jobs.length<=128e6,'Select fewer channels or a smaller region (32 MP per plane, 128 MP total). '+TIFF_HELP);
@@ -165,11 +192,8 @@ async function buildOME(source,plan,region,limits,title,mpp,progress){
   progress(i,job.label);
   const page=await source.tif.getImage(job.ifd);
   check(checkPlane(page)===source.bits&&page.getWidth()===source.w&&page.getHeight()===source.h,'Mismatched TIFF plane for '+job.label);
-  const tilesX=Math.ceil((x+w)/page.getTileWidth())-Math.floor(x/page.getTileWidth());
-  const tilesY=Math.ceil((y+h)/page.getTileHeight())-Math.floor(y/page.getTileHeight());
-  check(tilesX*tilesY*page.getTileWidth()*page.getTileHeight()<=64e6,'The TIFF strips for this region are too large. '+TIFF_HELP);
-  const raw=await page.readRasters({window:[x,y,x+w,y+h],samples:[0],interleave:true});
-  check(raw.length===w*h,'Incomplete plane for '+job.label);
+  const raw=factor===1?await readPlaneWindow(page,x,y,w,h):
+   await reducedPlane(page,source,factor,()=>progress(i,job.label));
   const win=job.window||autoWindow(raw,source.bits,limits),dest='c'+i;
   await pyramid(raw,win,w,h,levels,dest,map,()=>progress(i,job.label));
   cs.push({Name:job.label,Path:dest,Rendered:false,DisplayWindow:win,SourceChannel:job.id+1});
@@ -178,6 +202,14 @@ async function buildOME(source,plan,region,limits,title,mpp,progress){
  const d={Title:title,Rotation:plan.rotation??0,Header:plan.header||'',PixelsPerMicron:mpp>0?1/mpp:0,Images:[{Name:'i0',Path:'images',
   Width:w,Height:h,MaxLevel:levels,TileSize:[512,512]}],Channels:cs,Groups:plan.groups,
   FirstGroup:plan.first,FirstViewport:plan.viewport,Stories:[{Name:title,Waypoints:plan.waypoints||[]}],MosaicRegion:{x,y,w,h}};
+ if(factor>1){
+  d.MosaicRegion={x:0,y:0,w:source.w,h:source.h};
+  d.MosaicDownsample=factor;
+ }
+ return {d,map}
+}
+async function buildOME(...args){
+ const {d,map}=await convertOME(...args);
  if(!start(d,map)){$('dlg').close();return}
  changed=true;say('Story ready. Save waypoints, then export HTML or ZIP.');
 }

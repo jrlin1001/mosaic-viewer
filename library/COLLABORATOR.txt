@@ -1,4 +1,4 @@
-MOSAIC COLLABORATOR 0.9.0  |  WINDOWS x64
+MOSAIC COLLABORATOR 1.0.0  |  WINDOWS x64
 
 1. Accept the publisher's Dropbox invitation. In Dropbox desktop, make
    the shared folder available offline and wait for sync to finish.
@@ -27,3 +27,14 @@ Your personal catalog stays under %LOCALAPPDATA%\MosaicCollaborator.
 Never copy a SQLite database into Dropbox. Open only trusted stories.
 Only the publisher manages the hierarchy. Your Dropbox permissions control who
 can change the shared files outside Mosaic.
+
+Map and annotation layers
+Press M or click Map for a whole-image overview. Click or drag to pan.
+The outline follows the rotated viewport. Scroll over the map to zoom.
+In comparison mode the overview uses the left channels. Pyramids with
+more than 64 tiles per channel at the coarsest level have no overview.
+
+Choose Layers next to ROIs. Enter a name and click Add layer, optionally
+enter your author name and click Done. Draw regions or arrows and save
+the waypoint. Filter by layer, author or category. Hidden annotations and
+names remain in saved files. Update master replaces the full annotation set.

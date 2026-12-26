@@ -1,4 +1,4 @@
-MOSAIC LIBRARY 0.9.0  |  WINDOWS x64
+MOSAIC LIBRARY 1.0.0  |  WINDOWS x64
 
 1. Extract the entire ZIP into a permanent folder on your computer.
 2. Double-click "Start Mosaic Library.cmd". Keep the console window open.
@@ -12,8 +12,26 @@ MOSAIC LIBRARY 0.9.0  |  WINDOWS x64
 5. Close Mosaic tabs and press Ctrl+C in the launcher window to stop.
 
 Upgrading from an earlier release? Back up the catalog and close the old launcher.
-Extract 0.9.0 separately. It reuses your local catalog. Keep the old sample
+Extract 1.0.0 separately. It reuses your local catalog. Keep the old sample
 files or relink those records to the new examples.
+
+Batch OME-TIFF (regular Library)
+Choose multiple files or a folder, dataset, HTML or ZIP, markers and group
+size. Generate stories creates one file per image in Downloaded stories.
+Auto can reduce resolution. Full only skips oversized files. Check the
+report and keep original TIFFs for analysis. A published dataset may share
+new HTML stories. Use an unpublished dataset for private work.
+
+Map and annotation layers
+Press M or click Map for a whole-image overview. Click or drag to pan.
+The outline follows the rotated viewport. Scroll over the map to zoom.
+In comparison mode the overview uses the left channels. Pyramids with
+more than 64 tiles per channel at the coarsest level have no overview.
+
+Choose Layers next to ROIs. Enter a name and click Add layer, optionally
+enter your author name and click Done. Draw regions or arrows and save
+the waypoint. Filter by layer, author or category. Hidden annotations and
+names remain in saved files. Update master replaces the full annotation set.
 
 One-time upgrade (regular edition)
 Select local HTML files and choose Rendering > Upgrade HTML. Review and
@@ -44,7 +62,7 @@ Shared Library Mode (one publisher)
    Edit shared masters from Shared library. Select new projects in Manage sync.
 4. Wait for Dropbox to sync. Share the folder containing mosaic-shared.json
    and its subfolders. Give editors write access and readers view-only
-   access. Send collaborators the 0.9 ZIP separately.
+   access. Send collaborators the 1.0.0 ZIP separately.
 5. Collaborators choose the same synced folder in Shared library and select
    Follow library. Both launchers check for changes every 30 seconds.
    Use standalone Mosaic HTML stories up to 300 MB. Stop sync leaves shared
@@ -57,7 +75,7 @@ type RESET and confirm. Source files and shared Dropbox stories stay intact.
 Each reset saves a backup. Follow RESTORE.txt in that backup to recover.
 
 Retrying a Dropbox publication after WinError 32? Close the old launcher,
-start 0.9.0 and publish the same collection again. Keep the catalog local.
+start 1.0.0 and publish the same collection again. Keep the catalog local.
 Wait for Snapshot created and Dropbox sync before sharing the new folder.
 
 Manual Dropbox imports and dated snapshots (optional)

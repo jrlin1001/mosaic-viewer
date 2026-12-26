@@ -1,6 +1,6 @@
-# Mosaic Library 0.9.0
+# Mosaic Library 1.0.0
 
-Mosaic Library is an optional local catalog for Mosaic Viewer 2.3.0. Use one editing session per local catalog. No Mosaic account, hosted service or online connection is needed to work with local files. Standalone Mosaic HTML stories still work independently.
+Mosaic Library is an optional local catalog for Mosaic Viewer 2.4.0. Use one editing session per local catalog. No Mosaic account, hosted service or online connection is needed to work with local files. Standalone Mosaic HTML stories still work independently.
 
 ## Start
 
@@ -9,9 +9,23 @@ Mosaic Library is an optional local catalog for Mosaic Viewer 2.3.0. Use one edi
 - **Browser** — Use a recent desktop Chrome or Edge. If the browser does not start, paste the local address printed by the launcher into your browser on the same computer. Treat the address as private. The port and address change on restart.
 - **Exit** — Export unfinished stories, close the tabs and press Ctrl+C in the console. Restart the launcher to return to the same catalog.
 
-## Upgrade from 0.1 through 0.8.0
+## Upgrade from 0.1 through 0.9.0
 
-Use **Back up catalog** and close the old launcher before starting 0.9.0. Extract the new package into a separate folder. The launcher reuses your catalog and adds a recovery journal for interrupted saves. No reimport is needed. If you used a custom `--catalog` path, use it again. Existing sample links still point to the old installation. Keep those samples or use **Relink file** to point to the matching files in the new folder.
+Use **Back up catalog** and close the old launcher before starting 1.0.0. Extract the new package into a separate folder. The launcher reuses your catalog and adds a recovery journal for interrupted saves. No reimport is needed. If you used a custom `--catalog` path, use it again. Existing sample links still point to the old installation. Keep those samples or use **Relink file** to point to the matching files in the new folder.
+
+## Batch OME-TIFF
+
+1. In the regular Library, open a local dataset and click **Batch OME-TIFF**. **Choose folder** scans subfolders for names ending in .ome.tif or .ome.tiff. **Choose files** also accepts OME data with plain .tif or .tiff extensions. To use previously linked images, select available TIFF records before opening the dialog and click **Use selected**. For linked files over 512 MB, choose files directly to allow windowed reads.
+2. Choose one destination dataset or **Unfiled**. The **Settings → Downloaded stories** folder holds the output files. Check the path before starting. A published dataset can automatically share new HTML stories. Use an unpublished dataset and a local output folder for private work.
+3. Keep **Standalone HTML** for a portable file and Library editing. Use **Tiled ZIP** for an archive with an index and tiles. Enter case-sensitive comma-separated markers in the desired order or leave blank for all channels. Missing markers fail that file. Every panel gets one fit-to-image waypoint, with four channels by default. Channel windows use the 1st and 99.9th percentiles independently for each image.
+4. **Auto** keeps the full pixel dimensions when possible. Otherwise Mosaic averages square blocks, doubling the reduction factor until each output plane fits 32 megapixels and the selected channels fit 128 megapixels together. **Full only** reports oversized inputs and skips them. Other Auto choices cap the maximum resolution. Mosaic adjusts the calibrated pixel size and retains the reduction factor for ROI exchange.
+5. Click **Generate stories**. Keep the tab and launcher open. Files run sequentially. The report shows dimensions, reduction, skipped files and per-file errors. Identical generated outputs with the same name are reused. **Stop batch** leaves completed stories intact. A save already in progress can finish. Source files stay unchanged.
+
+The browser reads the first image series of a single-file OME-TIFF with a single Z and time point, 8- or 16-bit unsigned grayscale channels and top-left orientation. Supported encodings include uncompressed, LZW, Deflate and PackBits. Only matching, square X and Y spacing produces a calibrated scale. Very large source strips may require retiling. Retain original TIFFs for quantitative work. Even full-size stories use contrast-scaled JPEG tiles. The Library accepts HTML up to 300 MB.
+
+Open a result and try **Map** (M) and **Layers**. Use **Local** for personal work and **Update master → Annotations** when ready to replace the shared annotation set. [Layer and author metadata](../docs/ROIs.md#annotation-layers) travel with saved marks. Visibility filters are temporary.
+
+Run `python library/ome_smoke.py` with Playwright, Chromium, NumPy and tifffile installed to test folder processing, saved stories, XT344 navigation and annotation exchange.
 
 ## Local and master settings
 
@@ -27,7 +41,7 @@ Run `python -m unittest discover -s library` for the local and shared storage ch
 
 ## Batch rendering
 
-Mosaic Library 0.9.0 can transfer rendering settings from one standalone Mosaic HTML story to 1–1,000 selected records. The resulting HTML contains the settings and works offline without the catalog. Use the regular Library edition in **My library**. The collaborator edition and shared view are read-only for these operations.
+Mosaic Library 1.0.0 can transfer rendering settings from one standalone Mosaic HTML story to 1–1,000 selected records. The resulting HTML contains the settings and works offline without the catalog. Use the regular Library edition in **My library**. The collaborator edition and shared view are read-only for these operations.
 
 ### Copy and apply
 
@@ -54,10 +68,10 @@ One publisher shares selected projects. Collaborators automatically see the hier
 
 ### Publisher setup
 
-1. Back up the catalog, close the previous launcher and start Mosaic Library 0.9.0 locally. Keep **Settings → Catalog folder** and **Downloaded stories** outside Dropbox.
+1. Back up the catalog, close the previous launcher and start Mosaic Library 1.0.0 locally. Keep **Settings → Catalog folder** and **Downloaded stories** outside Dropbox.
 2. Create or open a project, add folders and datasets, then link standalone Mosaic HTML stories to the datasets. For example, create **CRC → Orion** and add two HTML stories to the Orion dataset.
 3. Create a dedicated Dropbox folder, such as `D:\Dropbox\Mosaic_folder\CRC-Team`. Choose **Shared library → Browse**, select that folder, enable **Enable publishing from Mosaic on this computer** and choose **Save folder**. If Dropbox is already connected, verify the destination and use **Enable publishing in Dropbox…** or **Dropbox → Change folder or permissions** as needed.
-4. Select the projects to share. Optionally enable **Allow contributors to update master settings**. This requires Library 0.9 on each computer. Open shared masters from Shared library, including on the publisher computer. Check the counts and decide whether to include tags or notes. Notes may contain saved source URLs. Confirm sharing of current and future stories, then choose **Start publishing**.
+4. Select the projects to share. Optionally enable **Allow contributors to update master settings**. Use Library 1.0.0 on each computer for layer support. Open shared masters from Shared library, including on the publisher computer. Check the counts and decide whether to include tags or notes. Notes may contain saved source URLs. Confirm sharing of current and future stories, then choose **Start publishing**.
 5. Check the shared view and wait for Dropbox to finish syncing. Grant trusted contributors edit access for collaborative projects and readers view-only access. Send them the collaborator ZIP separately. The entire folder is visible to its members.
 6. Return to **My library** to add stories or change records. Selected projects include new subfolders and datasets automatically. **Select all current projects** applies only to today's selection. Add new projects through **Shared library → Manage sync → Update sharing**.
 
@@ -237,6 +251,6 @@ The catalog stores stable UUIDs and a versioned schema. A separate membership ta
 
 Run `python -m unittest discover -s library` for catalog tests. For desktop browser checks install Playwright and Chromium and run `python library/smoke.py` and `python library/render_smoke.py`. Set `CHROMIUM` for a custom browser executable. Set `TEST_TIFF=1` with NumPy and tifffile installed for the synthetic TIFF check.
 
-To assemble the Windows package, obtain the [Python 3.14.3 embeddable x64 ZIP](https://www.python.org/ftp/python/3.14.3/python-3.14.3-embed-amd64.zip) and run `python library/bundle.py python-3.14.3-embed-amd64.zip Mosaic-Library-0.9.0-Win64.zip` from the repository. Append `--collaborator` and choose a different output filename for the follower edition. The builder verifies the pinned SHA-256 and includes the Python license. Build only from an unmodified checkout with the public examples.
+To assemble the Windows package, obtain the [Python 3.14.3 embeddable x64 ZIP](https://www.python.org/ftp/python/3.14.3/python-3.14.3-embed-amd64.zip) and run `python library/bundle.py python-3.14.3-embed-amd64.zip Mosaic-Library-1.0.0-Win64.zip` from the repository. Append `--collaborator` and choose a different output filename for the follower edition. The builder verifies the pinned SHA-256 and includes the Python license. Build only from an unmodified checkout with the public examples.
 
 The preview thumbnails use the public CRC01 and XT344 images included with Mosaic. See [CRC01 credits](../NOTICE.txt) and [XT344 source and attribution](../examples/XT344.md).
