@@ -55,6 +55,24 @@ The client accepts an image directory relative to the manifest or an absolute HT
 
 Offline downloads and browser ZIP exports support up to 1 GB (1,000,000,000 bytes) of image tiles and fewer than 65,000 tiles. HTML export accepts up to 500 MB (500,000,000 bytes) of source tiles. Base64 adds about 33% to the file size. Large files need extra memory to open. Use a lower resolution if a transfer exceeds the limit. ZIP URL import uses the archive limits below.
 
+## Tissue-aware contrast and histograms
+
+Open **Build from OME-TIFF** in Viewer or open a linked OME-TIFF in Library. These controls apply before JPEG tiles are generated.
+
+1. Choose your channels and crop. The default uses all pixels in the region. For a tissue estimate choose **Tissue · DAPI** or another nuclear reference from the drop-down beside **Preview histogram**. You can deselect the reference in the channel list to leave it out of the story.
+2. Click **Preview histogram**. Select a marker. The histogram shows log-scaled pixel counts, the transfer curve and two white lines for the display limits. **Full axis** shows the whole 8- or 16-bit range. **Fit axis** shows zero through 120% of the white point, capped at the data type maximum. The clipping percentages always use the full measured distribution.
+3. Check **Show mask**. Purple indicates excluded background on the example thumbnail. Exclusion only affects display statistics. It never removes image pixels. If the estimate misses tissue, change the reference or choose **All pixels**.
+4. Use the sliders or enter integer **Min** and **Max** and a **Gamma** from 0.1 to 5. The preview updates without creating files. Gamma above 1 brightens midtones. **Auto range** restores the percentile calculation and gamma 1 for this marker. Changing channels, the crop, reference or percentiles clears the preview and manual ranges.
+5. Select **Create story**. Keep the original OME-TIFF. Display tiles are contrast-scaled 8-bit JPEGs. Later brightness adjustments and partial saves cannot recover clipped intensities. Rebuild from the source to change the original window.
+
+### How the estimates work
+
+Mosaic computes the mean reference intensity in square blocks up to 16 pixels wide on the output grid. It uses an Otsu threshold on those means and includes all pixels in brighter blocks so nearby non-nuclear signal can contribute. The resulting mask is a rough estimate. Check it on dense tissue, uneven illumination, sparse sections and images with bright artifacts. An absent, uniform or insufficient reference triggers an error. Choose another channel or switch to all pixels.
+
+By default Mosaic uses the 1st and 99.9th percentiles of the included pixels for each marker. Tied bounds fall back to the observed minimum and maximum, then to the full data type range for a constant channel. The display value is `255 × clamp((raw − min) / (max − min), 0, 1)^(1 / gamma)`. The manifest preserves per-channel `DisplayWindow`, `DisplayGamma`, `DisplayImages` and `DisplayMethod`. `MosaicContrast` records bit depth, requested percentiles, pooling scope and any reference mask statistics.
+
+For [Library batch generation](../library/README.md#batch-ome-tiff), choose **Shared by marker** to estimate common windows from eligible images. The preview shows a pooled histogram and a thumbnail from the first eligible image containing that marker. A marker present in fewer slides uses only those slides. A consistent display range does not correct for staining, scanner or exposure differences. Compare original data for quantitative work. The Python converter and Minerva Author import retain their existing rendering methods.
+
 ## OME-TIFF
 
 1. Choose **Build from OME-TIFF** and select one file. The first image in its OME metadata supplies the plane mapping, dimensions and labels.
@@ -63,7 +81,7 @@ Offline downloads and browser ZIP exports support up to 1 GB (1,000,000,000 byte
 4. Click **Create story**. Mosaic creates groups of up to four markers each. To make a custom group, toggle the desired markers under Channels and More channels, then click **+** beside Channels.
 5. Set the opening view with the pencil beside Story. Use **+** beside Story to save other regions, annotations and display settings.
 
-The browser reads the selected region from full-resolution TIFF planes and builds a new 512-pixel JPEG pyramid. Each selected plane is independently scaled using the requested percentiles of that region. The defaults are 1 and 99.9. The display window is recorded in the manifest. A crop uses a new local origin. `MosaicRegion` records the source rectangle and `SourceChannel` is one-based. The original TIFF is not packaged. Do quantitative analysis on the original data.
+The browser reads the selected region from full-resolution TIFF planes and builds a new 512-pixel JPEG pyramid. By default, each selected plane is independently scaled using the requested percentiles of that region. The defaults are 1 and 99.9. The display window is recorded in the manifest. A crop uses a new local origin. `MosaicRegion` records the source rectangle and `SourceChannel` is one-based. The original TIFF is not packaged. Do quantitative analysis on the original data.
 
 Supported browser input is a single-file OME-TIFF or BigTIFF with a single Z and T, one unsigned 8- or 16-bit MINISBLACK plane per channel and top-left orientation. Supported compression includes raw, LZW, Deflate and PackBits. The viewer does not combine files or register cycles. For a multi-cycle experiment, use an already registered channel stack.
 

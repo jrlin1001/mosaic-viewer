@@ -263,3 +263,12 @@ dialog:has(#omeBatch){width:min(630px,95vw)}
 #omePath{background:#f3f1fc;border-radius:7px;padding:8px}
 #omeSummary{font-size:14px}
 #omeReport .omeFailure{color:#a02f40}
+#omeBatch details{margin:12px 0;font-size:13px}
+#omeBatch summary{color:#5945a2;cursor:pointer}
+#omeBatch #omePreview{color:#5945a2;background:#f3f1fc}
+#omeBatch .ceTop select{width:60%;margin:0}
+#omeBatch .ceLine,#omeBatch .contrastEditor small{color:#5a5d72}
+#omeBatch #ceMessage{color:#493a87}
+#omeBatch .contrastEditor input:invalid{border-color:#a02f40}
+#inputs #omeBatch label[hidden]{display:none}
+#omeReport details p{white-space:pre-line;font-variant-numeric:tabular-nums}

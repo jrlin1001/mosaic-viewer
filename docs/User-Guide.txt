@@ -1,4 +1,4 @@
-MOSAIC 2.4.0  |  Offline multiplex image stories
+MOSAIC 2.5.0  |  Offline multiplex image stories
 ==============================================
 
 START HERE
@@ -18,6 +18,14 @@ Choose Layers next to ROIs. Enter a name and click Add layer, optionally
 enter your author name and click Done. Draw regions or arrows and save
 the waypoint. Filter by layer, author or category. Hidden annotations and
 names remain in saved files. Update master replaces the full annotation set.
+
+OME-TIFF contrast
+Choose a tissue reference (for example DAPI) and click Preview histogram.
+Use Show mask to check the purple excluded area. Adjust Min, Max and Gamma
+by marker before creating the story. Keep the original TIFF for analysis.
+In Batch OME-TIFF, use Tissue only and Shared by marker for common ranges.
+Check excluded files and expand Display ranges in the generation report.
+See docs/Import.md for details.
 
 Batch OME-TIFF (regular Library)
 Choose multiple files or a folder, dataset, HTML or ZIP, markers and group

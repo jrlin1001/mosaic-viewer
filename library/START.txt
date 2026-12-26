@@ -1,4 +1,4 @@
-MOSAIC LIBRARY 1.0.0  |  WINDOWS x64
+MOSAIC LIBRARY 1.1.0  |  WINDOWS x64
 
 1. Extract the entire ZIP into a permanent folder on your computer.
 2. Double-click "Start Mosaic Library.cmd". Keep the console window open.
@@ -12,8 +12,16 @@ MOSAIC LIBRARY 1.0.0  |  WINDOWS x64
 5. Close Mosaic tabs and press Ctrl+C in the launcher window to stop.
 
 Upgrading from an earlier release? Back up the catalog and close the old launcher.
-Extract 1.0.0 separately. It reuses your local catalog. Keep the old sample
+Extract 1.1.0 separately. It reuses your local catalog. Keep the old sample
 files or relink those records to the new examples.
+
+OME-TIFF contrast
+Choose a tissue reference (for example DAPI) and click Preview histogram.
+Use Show mask to check the purple excluded area. Adjust Min, Max and Gamma
+by marker before creating the story. Keep the original TIFF for analysis.
+In Batch OME-TIFF, use Tissue only and Shared by marker for common ranges.
+Check excluded files and expand Display ranges in the generation report.
+See docs/Import.md for details.
 
 Batch OME-TIFF (regular Library)
 Choose multiple files or a folder, dataset, HTML or ZIP, markers and group
@@ -62,7 +70,7 @@ Shared Library Mode (one publisher)
    Edit shared masters from Shared library. Select new projects in Manage sync.
 4. Wait for Dropbox to sync. Share the folder containing mosaic-shared.json
    and its subfolders. Give editors write access and readers view-only
-   access. Send collaborators the 1.0.0 ZIP separately.
+   access. Send collaborators the 1.1.0 ZIP separately.
 5. Collaborators choose the same synced folder in Shared library and select
    Follow library. Both launchers check for changes every 30 seconds.
    Use standalone Mosaic HTML stories up to 300 MB. Stop sync leaves shared
@@ -75,7 +83,7 @@ type RESET and confirm. Source files and shared Dropbox stories stay intact.
 Each reset saves a backup. Follow RESTORE.txt in that backup to recover.
 
 Retrying a Dropbox publication after WinError 32? Close the old launcher,
-start 1.0.0 and publish the same collection again. Keep the catalog local.
+start 1.1.0 and publish the same collection again. Keep the catalog local.
 Wait for Snapshot created and Dropbox sync before sharing the new folder.
 
 Manual Dropbox imports and dated snapshots (optional)

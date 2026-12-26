@@ -1,14 +1,16 @@
-# Mosaic 2.4.0
+# Mosaic 2.5.0
 
 Mosaic is an offline-capable viewer and story editor for multiplex tissue imaging. Explore an image, mix fluorescence channels, annotate regions and distribute a guided tour as one HTML file or a ZIP of image tiles. Recipients can open either format without a server or a Python installation.
 
 ## Personal and master settings
 
-[Set up collaborative editing](docs/Collaboration.md) in Library or open a downloaded Viewer 2.4 HTML. **Local** automatically saves your personal settings. **Master** previews the official HTML. **Mix** chooses categories independently and **Compare** shows both versions with a linked camera. Press **Ctrl+S** for a local save. **Ctrl+Shift+S** opens **Update master** for an explicit, selective update. **Save as** creates a separate copy.
+[Set up collaborative editing](docs/Collaboration.md) in Library or open a downloaded Viewer 2.5 HTML. **Local** automatically saves your personal settings. **Master** previews the official HTML. **Mix** chooses categories independently and **Compare** shows both versions with a linked camera. Press **Ctrl+S** for a local save. **Ctrl+Shift+S** opens **Update master** for an explicit, selective update. **Save as** creates a separate copy.
+
+**[OME-TIFF contrast](docs/Import.md#tissue-aware-contrast-and-histograms)** lets you estimate marker ranges inside a tissue mask, preview intensity histograms and adjust black point, white point and gamma before creating a story. For cohorts, use **Batch OME-TIFF → Shared by marker** in Library to apply consistent display settings across slides.
 
 **Map** (M) opens a navigator that tracks your field of view as you rotate and zoom. Click or drag in the overview to pan. Select **Layers** to draw into a named annotation layer and filter ROIs and arrows by layer, author or category. See [annotation layers](docs/ROIs.md#annotation-layers).
 
-## Mosaic Library 1.0.0 · Local catalog and Dropbox sharing
+## Mosaic Library 1.1.0 · Local catalog and Dropbox sharing
 
 Run `python library/server.py` from a checkout with Python 3.10+ or use **Start Mosaic Library.cmd** on Windows. [Mosaic Library](library/README.md) organizes projects, folders and datasets in a local SQLite catalog. Use [From URL](library/README.md#fetch-a-minerva-story) to preview a Minerva story and save it directly to a dataset. Choose where to keep the catalog and new offline stories in **Settings**. Link existing OME-TIFFs, Mosaic HTML stories, published ZIPs and local exhibits without copying originals. Use [Import folder](library/README.md#import-a-folder-of-html-stories) to scan HTML stories, mirror subfolders as datasets and review duplicate and error reports. Select multiple images and drag them to a dataset, copy links, move entire folders or undo recent organization changes. Open a record in Mosaic and use **Update master** to keep edits in a local HTML. No catalog is required to view a standalone story.
 

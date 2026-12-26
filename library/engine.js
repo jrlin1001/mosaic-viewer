@@ -102,15 +102,20 @@ window.libraryEngine=(()=>{
    if(!response.ok)throw Error(await response.text());
    return {...await response.json(),rebuilt:d.MosaicReducedTiles||0};
  }
- async function generate(file,opts,progress){
-  const job=newJob();
-  try{
+ async function prepareOME(file,opts){
    const src=await readOME(file);
    const jobs=opts.markers.length?opts.markers.map(name=>{
     const p=src.planes.find(p=>p.label===name);
     check(p,'Missing marker '+name+'. Check spelling and case.');return p
    }):src.planes;
    check(jobs.length>0&&jobs.length<=512,'Choose 1 to 512 channels.');
+   if(opts.shared||opts.settings?.size){
+    for(const p of jobs){
+     if(!opts.shared&&!opts.settings.has(p.label))continue;
+     check(p.marker&&p.marker===p.label&&src.planes.filter(v=>v.marker===p.marker).length===1,
+      'Shared ranges need unique OME marker names. Check '+p.label+'.')
+    }
+   }
    const groups=[];
    for(let i=0;i<jobs.length;i+=opts.panel){
     const panel=jobs.slice(i,i+opts.panel);
@@ -128,14 +133,38 @@ window.libraryEngine=(()=>{
    const plan={jobs,groups,rotation:opts.rotation,first:groups[0].Name,
     waypoints:groups.map(g=>({Name:g.Name,Description:g.Channels.join(' · '),Group:g.Name,MosaicFit:true}))};
    const title=src.name.trim().slice(0,160)||'OME story';
-   const {d,map}=await convertOME(src,plan,region,[1,99.9],title,src.mpp*factor,(i,name)=>{
+   plan.reference=opts.tissue?(opts.reference||nuclearReference(src.planes)?.label):'';
+   if(opts.tissue){
+    check(plan.reference,'No DAPI, Hoechst or DNA marker. Specify a tissue reference.');
+    check(src.planes.filter(p=>p.marker===plan.reference).length===1,'Missing or ambiguous tissue reference '+plan.reference+'.')
+   }
+   return {src,plan,region,factor,title,summary}
+ }
+ async function measure(file,opts,pool,progress){
+  const job=newJob();
+  const {src,plan,region,factor}=await prepareOME(file,opts);
+  const tissue=await scanContrast(src,plan,region,factor,pool,(i,name)=>{
+   job.signal.throwIfAborted();progress('Measuring '+name,i/plan.jobs.length)
+  });
+  return {tissue}
+ }
+ async function generate(file,opts,progress){
+  const job=newJob();
+  try{
+   const {src,plan,region,factor,title,summary}=await prepareOME(file,opts);
+   plan.shared=opts.shared;plan.scanned=opts.scanned;plan.settings=opts.settings;
+   const {d,map}=await convertOME(src,plan,region,opts.limits,title,src.mpp*factor,(i,name)=>{
     job.signal.throwIfAborted();
-    progress(summary+' · '+name,i/jobs.length)
+    progress(summary+' · '+name,i/plan.jobs.length)
    },factor);
    job.signal.throwIfAborted();
    const result=await storeStory(d,map,opts,progress,job);
-   return {...result,summary}
+   const t=d.MosaicContrast.Tissue;
+   const coverage=t?' · '+(100*t.Included/t.Total).toFixed(1)+'% tissue ('+t.Reference+')':'';
+   const ranges=d.Channels.map(c=>c.Name+' · '+c.DisplayWindow.join('–')+' · γ '+c.DisplayGamma+
+    ' · '+c.DisplayMethod+(plan.shared?' ('+c.DisplayImages+' images)':''));
+   return {...result,ranges,summary:summary+coverage+(plan.shared?' · shared ranges':'')}
   }catch(e){job.abort();throw e}
  }
- return {inspect,stream,save,generate,cancel:stopJob,stopStreaming:()=>{pausePlayback();retireStream()}};
+ return {inspect,stream,save,generate,measure,contrastEditor,contrastSettings,cancel:stopJob,stopStreaming:()=>{pausePlayback();retireStream()}};
 })();

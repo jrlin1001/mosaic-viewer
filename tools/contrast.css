@@ -1,0 +1,15 @@
+.contrastEditor:not(:empty){border:1px solid var(--line);border-radius:11px;padding:12px;margin:12px 0;font-size:13px;overflow-wrap:anywhere}
+.ceTop,.ceLine{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.ceLine{flex-wrap:wrap;gap:6px}#ceCoverage{margin-right:auto}
+.ceTop select{flex:1;min-width:0}
+.cePlot,.ceValues{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin:10px 0;align-items:center}
+.cePlot canvas{display:block;width:100%;height:126px;background:#151625;border-radius:6px}
+#cePhoto{object-fit:contain;background:#090a10}
+.ceValues{grid-template-columns:repeat(3,minmax(0,1fr))}
+#inputs .ceValues label,#content .ceValues label{margin:0;min-width:0}
+#inputs .ceValues input,#content .ceValues input{width:100%;margin:5px 0;min-width:0}
+#inputs .ceValues input[type=range],#content .ceValues input[type=range]{padding:0;border:none;accent-color:#7261cf;--color:#a599fe;cursor:pointer}
+.contrastEditor small{display:block;font-size:12px;margin-top:5px}
+.contrastEditor button{font-size:12px;padding:7px 10px}
+#ceMessage{font-variant-numeric:tabular-nums}
+@media(max-width:490px){.cePlot canvas{height:92px}.ceLine{flex-wrap:wrap}.ceValues input{padding:6px 4px}}

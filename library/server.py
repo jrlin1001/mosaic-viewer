@@ -32,6 +32,7 @@ import profiles
 
 STATIC = {'': ('index.html', 'text/html'), 'app.js': ('app.js', 'text/javascript'),
           'render.js': ('render.js', 'text/javascript'),
+          'contrast.css': ('../tools/contrast.css', 'text/css'),
           'ome.js': ('ome.js', 'text/javascript'),
           'live.js': ('live.js', 'text/javascript'),
           'sharing.js': ('sharing.js', 'text/javascript'),
@@ -79,7 +80,7 @@ def viewer(row, server, engine=False):
     template = template[:start] + encode(boot) + template[end:]
     hook = 'try{\n const opening=minervaOpening(boot.exhibit,location.hash);'
     if hook not in template:
-        raise ValueError('Use the bundled Mosaic Viewer 2.4.0.')
+        raise ValueError('Use the bundled Mosaic Viewer 2.5.0.')
     template = template.replace(hook, 'if(boot.exhibit)'+hook)
     if engine:
         engine_js = (HERE/'engine.js').read_text(encoding='utf8')
@@ -291,7 +292,7 @@ if __name__ == '__main__':
     database, settings_file = startup(base, args.catalog)
     with make_server(database, settings_file, fixed=bool(args.catalog), collaborator=args.collaborator) as app:
         url = 'http://'+app.host+app.prefix
-        print('Mosaic Library 1.0.0   |   Catalog:', database, flush=True)
+        print('Mosaic Library 1.1.0   |   Catalog:', database, flush=True)
         print('Open in a browser on this computer:', url, flush=True)
         print('Keep this window open. Press Ctrl+C to stop.', flush=True)
         if not args.no_browser:

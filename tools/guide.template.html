@@ -159,7 +159,7 @@ dl{display:block}dd{margin:4px 0 15px}.reference h2{font-size:28px}
 </article>
 <article hidden id="export" data-label="Export">
 <h2>Save your work</h2>
-<p>Open a downloaded Viewer 2.4 HTML. <strong>Local</strong> saves personal changes in this browser. <strong>Master</strong> shows the official settings. Use <strong>Compare</strong> or <strong>Mix</strong> to review them. Press Ctrl+Shift+S to update selected master settings. For older files choose <strong>Open → Upgrade Mosaic HTML</strong>.</p>
+<p>Open a downloaded Viewer 2.5 HTML. <strong>Local</strong> saves personal changes in this browser. <strong>Master</strong> shows the official settings. Use <strong>Compare</strong> or <strong>Mix</strong> to review them. Press Ctrl+Shift+S to update selected master settings. For older files choose <strong>Open → Upgrade Mosaic HTML</strong>.</p>
 <ol><li>Choose <strong>Save as</strong> for a separate file. Check whether to update the current waypoint and open the file at this view.</li>
 <li>Choose <strong>Single HTML</strong> for one file, or <strong>ZIP package</strong> for an extractable folder.</li>
 <li>Reopen your export offline. Check your new waypoint, its marks and the visible channels.</li></ol>
@@ -168,9 +168,10 @@ dl{display:block}dd{margin:4px 0 15px}.reference h2{font-size:28px}
 </article>
 <article hidden id="import" data-label="Import">
 <h2>Use your own data</h2>
-<p>For many files, open <strong>Batch OME-TIFF</strong> in Mosaic Library. Choose a folder, markers and resolution. Each file becomes a story with one waypoint per group.</p>
+<p>For many files, open <strong>Batch OME-TIFF</strong> in Mosaic Library. Choose a folder, markers and resolution. Choose <strong>Shared by marker</strong> to pool display ranges across a cohort.</p>
 <ol><li>Export work you want to keep before loading another project.</li>
 <li>Choose <strong>Open</strong> for a local OME-TIFF, aligned planes, a published Minerva folder or ZIP, or a Minerva Author project.</li>
+<li>For OME-TIFF, select a nuclear reference next to <strong>Preview histogram</strong>. Check the mask and adjust each marker’s minimum, maximum and gamma before creating tiles.</li>
 <li>For a hosted story, open <strong>From URL</strong> and paste the complete Minerva link, including its fragment.</li></ol>
 <div class="tools"><button data-tool="open">Open files</button><button data-tool="fromURL">From URL</button></div>
 <p class="hint">See the <a href="#reference">input guide</a> below for each format. For private data, download the viewer and use it locally under your institution’s data policy.</p>
@@ -227,7 +228,7 @@ dl{display:block}dd{margin:4px 0 15px}.reference h2{font-size:28px}
 </details>
 </section>
 </main>
-<footer class="wrap"><span>Mosaic Viewer 2.4.0 &nbsp; / &nbsp; <a href="https://github.com/jrlin1001/mosaic-viewer/blob/main/docs/Mosaic-Viewer-1.4.1.md">Technical documentation</a></span><a href="#top">Back to top ↑</a></footer>
+<footer class="wrap"><span>Mosaic Viewer 2.5.0 &nbsp; / &nbsp; <a href="https://github.com/jrlin1001/mosaic-viewer/blob/main/docs/Mosaic-Viewer-1.4.1.md">Technical documentation</a></span><a href="#top">Back to top ↑</a></footer>
 <script>
 const demoHTML=__DEMO__;
 const el=id=>document.getElementById(id),frame=el('demo'),pages=Array.from(document.querySelectorAll('article'));

@@ -1,4 +1,4 @@
-MOSAIC COLLABORATOR 1.0.0  |  WINDOWS x64
+MOSAIC COLLABORATOR 1.1.0  |  WINDOWS x64
 
 1. Accept the publisher's Dropbox invitation. In Dropbox desktop, make
    the shared folder available offline and wait for sync to finish.

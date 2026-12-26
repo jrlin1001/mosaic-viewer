@@ -316,6 +316,26 @@ dialog label{display:block;color:#dcdcea;margin:14px 0;font-size:13px}.option{wi
 #filterList small{margin-left:auto}#markList{margin:10px 0}
 @media(max-width:760px),(max-height:530px){#mapButton{right:8px;bottom:52px}#miniMap{right:8px;bottom:94px}#mapToggle span{display:none}}
 @media(max-width:430px){#annotationLayers span{display:none}#layerForm .layerTarget{grid-template-columns:1fr}}
+.contrastEditor:not(:empty){border:1px solid var(--line);border-radius:11px;padding:12px;margin:12px 0;font-size:13px;overflow-wrap:anywhere}
+.ceTop,.ceLine{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.ceLine{flex-wrap:wrap;gap:6px}#ceCoverage{margin-right:auto}
+.ceTop select{flex:1;min-width:0}
+.cePlot,.ceValues{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin:10px 0;align-items:center}
+.cePlot canvas{display:block;width:100%;height:126px;background:#151625;border-radius:6px}
+#cePhoto{object-fit:contain;background:#090a10}
+.ceValues{grid-template-columns:repeat(3,minmax(0,1fr))}
+#inputs .ceValues label,#content .ceValues label{margin:0;min-width:0}
+#inputs .ceValues input,#content .ceValues input{width:100%;margin:5px 0;min-width:0}
+#inputs .ceValues input[type=range],#content .ceValues input[type=range]{padding:0;border:none;accent-color:#7261cf;--color:#a599fe;cursor:pointer}
+.contrastEditor small{display:block;font-size:12px;margin-top:5px}
+.contrastEditor button{font-size:12px;padding:7px 10px}
+#ceMessage{font-variant-numeric:tabular-nums}
+@media(max-width:490px){.cePlot canvas{height:92px}.ceLine{flex-wrap:wrap}.ceValues input{padding:6px 4px}}
+
+#dlg:has(#previewContrast){max-width:min(570px,94vw)}
+#ceSetup{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-top:14px}
+#ceSetup select{min-width:0;flex:1}
+#ceSetup button{padding:9px}
 </style></head>
 <body>
 <header>
@@ -1418,7 +1438,7 @@ function edit(add){
 }
 $('add').onclick=()=>edit(true);$('edit').onclick=()=>edit(false);
 $('help').onclick=()=>{
- modal('About this image','<div id="helptext"><p id="about"></p><p class="muted" id="credit"></p><h3>Explore</h3><p>Drag to pan, scroll to zoom, or press 0 to fit. Use ← and → for waypoints. Autoplay shows each loaded view for 1–600 seconds. Select Loop to repeat. Press Escape to pause. Ctrl+S saves the current view and settings. Ctrl+Shift+S opens Save as. Press 2 for floating channels, 1 to restore the sidebar, or F for the full image. Drag the handle to reposition the toolbar. Choose Record video to save the tour as MP4 or WebM. Clear Play all saved waypoints once to record a manual walkthrough. Change a channel color by clicking its swatch. The slider changes brightness.</p><h3>Author</h3><p>Press B or choose Side by side to compare two groups. Pan or zoom in either pane. Adjust A or B independently and use the central arrows to swap views. Press L or choose Lens beside Channels to compare a second group in the same field. In Pan mode drag inside the lens to move it or drag its rim to resize. Save the lens with the waypoint. Use Rotate beside Fit to set an angle. Press [ or ] for quarter turns. Save to waypoint updates just its angle. Apply to all replaces all waypoint angles. Choose a category before drawing an area. Drag a circle from its center (C), an oval from opposite corners (E), a box (R) or an arrow (A). Open ROIs to manage categories and import or export CSV, GeoJSON or QuPath GeoJSON. For a freehand region of interest, press P and drag around the boundary. Release to close the polygon or press Esc to cancel. Undo removes the last mark. Save before changing waypoints. Use Studio to organize waypoints, rename groups and edit project settings. Choose From URL for a public Minerva story. Use the pencil to update a waypoint or + to add one. The + beside Channels saves a new group from visible channels. In Local mode, Ctrl+S saves privately. Ctrl+Shift+S opens Update master. Use Save as for a separate copy. Choose Open → Upgrade Mosaic HTML to convert an older embedded file.</p><p class="muted">Mosaic 2.4.0 • Independent viewer for display images. Single-image stories only. Masks, linked plots, audio and rich formatting are omitted. Brightness is for visualization only.</p></div>');
+ modal('About this image','<div id="helptext"><p id="about"></p><p class="muted" id="credit"></p><h3>Explore</h3><p>Drag to pan, scroll to zoom, or press 0 to fit. Use ← and → for waypoints. Autoplay shows each loaded view for 1–600 seconds. Select Loop to repeat. Press Escape to pause. Ctrl+S saves the current view and settings. Ctrl+Shift+S opens Save as. Press 2 for floating channels, 1 to restore the sidebar, or F for the full image. Drag the handle to reposition the toolbar. Choose Record video to save the tour as MP4 or WebM. Clear Play all saved waypoints once to record a manual walkthrough. Change a channel color by clicking its swatch. The slider changes brightness.</p><h3>Author</h3><p>Press B or choose Side by side to compare two groups. Pan or zoom in either pane. Adjust A or B independently and use the central arrows to swap views. Press L or choose Lens beside Channels to compare a second group in the same field. In Pan mode drag inside the lens to move it or drag its rim to resize. Save the lens with the waypoint. Use Rotate beside Fit to set an angle. Press [ or ] for quarter turns. Save to waypoint updates just its angle. Apply to all replaces all waypoint angles. Choose a category before drawing an area. Drag a circle from its center (C), an oval from opposite corners (E), a box (R) or an arrow (A). Open ROIs to manage categories and import or export CSV, GeoJSON or QuPath GeoJSON. For a freehand region of interest, press P and drag around the boundary. Release to close the polygon or press Esc to cancel. Undo removes the last mark. Save before changing waypoints. Use Studio to organize waypoints, rename groups and edit project settings. Choose From URL for a public Minerva story. Use the pencil to update a waypoint or + to add one. The + beside Channels saves a new group from visible channels. In Local mode, Ctrl+S saves privately. Ctrl+Shift+S opens Update master. Use Save as for a separate copy. Choose Open → Upgrade Mosaic HTML to convert an older embedded file.</p><p class="muted">Mosaic 2.5.0 • Independent viewer for display images. Single-image stories only. Masks, linked plots, audio and rich formatting are omitted. Brightness is for visualization only.</p></div>');
  put('about',plain(ex.Header)||im.Description||ex.Title);put('credit',ex.Credit||'')
 };
 function option(id,k,title,sub){return '<button class="option" id="'+id+'">'+icon(k)+'<span>'+title+'<small>'+sub+'</small></span></button>'}
@@ -1480,7 +1500,7 @@ async function readOME(file){
   names.add(label);
   const rgba=c?.getAttribute('Color'),rgb=rgba==null?0:(Number(rgba)>>>8);
   const color=rgb&&rgb!==0xffffff?rgb.toString(16).padStart(6,'0'):palette[i%palette.length];
-  return {id:i,ifd:mapping.get(i)??i,label,color};
+  return {id:i,marker:c?.getAttribute('Name')?.trim(),ifd:mapping.get(i)??i,label,color};
  });
  const x=xmlSpacing(pixels,'X'),y=xmlSpacing(pixels,'Y');
  const mpp=x>0&&Math.abs(x-y)<=x*.001?x:0;
@@ -1530,19 +1550,6 @@ function authorPlan(project,source){
   header:sample.text||project.header||'',first,viewport:project.first_viewport,mpp:ppm>0?1/ppm:source.mpp};
 }
 
-function autoWindow(values,bits,percentiles){
- const histogram=new Uint32Array(2**bits);
- for(const v of values)histogram[v]++;
- function at(p){
-  const rank=(values.length-1)*p/100;
-  let sum=0;
-  for(let i=0;i<histogram.length;i++){sum+=histogram[i];if(sum>rank)return i}
-  return histogram.length-1;
- }
- let [a,b]=percentiles.map(at);
- if(a===b){a=at(0);b=at(100)}
- return b>a?[a,b]:[0,histogram.length-1];
-}
 function half(src,w,h){
  const ow=Math.ceil(w/2),dst=new Uint8Array(ow*Math.ceil(h/2));
  for(let y=0;y<h;y+=2){
@@ -1554,11 +1561,11 @@ function half(src,w,h){
  }
  return dst;
 }
-async function pyramid(raw,window,w,h,levels,dir,map,tick){
+async function pyramid(raw,window,w,h,levels,dir,map,tick,gamma=1){
  const plane=document.createElement('canvas'),buffer=plane.getContext('2d',{alpha:false});
- const [lo,hi]=window,factor=255/(hi-lo);
+ const lut=displayLUT(raw.BYTES_PER_ELEMENT*8,window,gamma);
  let values=new Uint8Array(raw.length);
- for(let i=0;i<values.length;i++)values[i]=clamp((raw[i]-lo)*factor,0,255);
+ for(let i=0;i<values.length;i++)values[i]=lut[raw[i]];
  for(let z=0;z<=levels;z++){
   for(let y=0;y<h;y+=512)for(let x=0;x<w;x+=512){
    tick();
@@ -1609,23 +1616,27 @@ async function reducedPlane(page,source,factor,tick){
 }
 async function convertOME(source,plan,region,limits,title,mpp,progress,factor=1){
  const {x,y,w,h}=region, levels=Math.max(0,Math.ceil(Math.log2(Math.max(w,h)/512)));
- check(plan.jobs.length&&plan.jobs.length<=512,'Select between 1 and 512 channels.');
- check(w*h<=32e6&&w*h*plan.jobs.length<=128e6,'Select fewer channels or a smaller region (32 MP per plane, 128 MP total). '+TIFF_HELP);
+ checkOMERegion(plan,region);
  const map=new Map(),cs=[];
+ const tissue=plan.scanned?null:await contrastMask(source,plan,region,factor,()=>progress(0,'Tissue reference'));
  for(const [i,job] of plan.jobs.entries()){
-  progress(i,job.label);
-  const page=await source.tif.getImage(job.ifd);
-  check(checkPlane(page)===source.bits&&page.getWidth()===source.w&&page.getHeight()===source.h,'Mismatched TIFF plane for '+job.label);
-  const raw=factor===1?await readPlaneWindow(page,x,y,w,h):
-   await reducedPlane(page,source,factor,()=>progress(i,job.label));
-  const win=job.window||autoWindow(raw,source.bits,limits),dest='c'+i;
-  await pyramid(raw,win,w,h,levels,dest,map,()=>progress(i,job.label));
-  cs.push({Name:job.label,Path:dest,Rendered:false,DisplayWindow:win,SourceChannel:job.id+1});
+  const raw=await contrastPlane(source,job,region,factor,()=>progress(i,job.label));
+  const fixed=plan.settings?.get(job.label);
+  check(!plan.shared||fixed,'Missing pooled range for '+job.label+'. Rescan the cohort.');
+  check(!fixed||fixed.bits===source.bits,'Incompatible bit depth for '+job.label+'.');
+  const win=job.window||fixed?.window||histogramWindow(countIntensities(raw,source.bits,tissue),limits);
+  const gamma=fixed?.gamma??1,dest='c'+i;
+  await pyramid(raw,win,w,h,levels,dest,map,()=>progress(i,job.label),gamma);
+  cs.push({Name:job.label,Path:dest,Rendered:false,DisplayWindow:win,SourceChannel:job.id+1,
+   DisplayGamma:gamma,DisplayMethod:job.window?'author':fixed?.manual?'manual':plan.shared?'pooled':'percentile',
+   DisplayImages:fixed?.slides??1});
  }
  progress(plan.jobs.length,'Done');
  const d={Title:title,Rotation:plan.rotation??0,Header:plan.header||'',PixelsPerMicron:mpp>0?1/mpp:0,Images:[{Name:'i0',Path:'images',
   Width:w,Height:h,MaxLevel:levels,TileSize:[512,512]}],Channels:cs,Groups:plan.groups,
   FirstGroup:plan.first,FirstViewport:plan.viewport,Stories:[{Name:title,Waypoints:plan.waypoints||[]}],MosaicRegion:{x,y,w,h}};
+ if(!plan.jobs[0].window)d.MosaicContrast={InputBits:source.bits,Percentiles:limits,
+  Scope:plan.shared?'pooled':'image',Tissue:plan.scanned?.tissue||tissue?.info||null};
  if(factor>1){
   d.MosaicRegion={x:0,y:0,w:source.w,h:source.h};
   d.MosaicDownsample=factor;
@@ -1644,14 +1655,22 @@ function showSetup(source,project){
  const common='<label>Story title<input type="text" id="storyName"></label><div class="row"><label class="grow">Pixel size (µm)<input type="number" min="0" step="any" id="spacing" placeholder="Uncalibrated"></label><div id="sizeSummary" class="muted"></div></div>';
  const channelForm=initialRotationField+'<div class="row spread"><strong>Channels</strong><div class="row"><button id="allPlanes">All</button><button id="noPlanes">None</button></div></div><div id="planes"></div>'+
   '<details id="limits"><summary>Region and contrast</summary><p class="muted">Enter a pixel region relative to the upper left of the full image. Contrast uses per-channel percentiles.</p><div class="numbers">'+
-  ['X','Y','Width','Height','Low %','High %'].map((t,i)=>'<label>'+t+'<input type="number" id="value'+i+'" step="any" min="0"></label>').join('')+'</div></details>';
+  ['X','Y','Width','Height','Low %','High %'].map((t,i)=>'<label>'+t+'<input type="number" id="value'+i+'" step="any" min="0"></label>').join('')+'</div></details>'+
+  '<div id="ceSetup"><select id="tissueReference" aria-label="Contrast reference"><option value="">All pixels</option></select>'+
+  '<button id="previewContrast">Preview histogram</button></div><div class="contrastEditor" id="contrastPanel"></div>';
  modal(project?'Convert Minerva project':'Build from OME-TIFF',common+
   (plan?'<p id="projectSummary"></p><p class="muted">Check that the TIFF matches this project. Channels are mapped by index. Masks, linked plots and audio are omitted.</p>':channelForm)+
   '<p id="omeHint" class="muted"></p><progress hidden id="conversion"></progress><div class="row spread"><button id="cancelImport">Cancel</button><button class="primary" id="buildStory">'+(plan?'Convert story':'Create story')+'</button></div>');
  $('storyName').value=plan?.title||source.name;
  $('spacing').value=(plan?.mpp??source.mpp)||'';
  put('sizeSummary',source.w.toLocaleString()+' × '+source.h.toLocaleString()+' px · '+source.bits+' bit');
- const controls=[];
+ const controls=[],edits=new Map();
+ let validatePreview;
+ function invalidate(){
+  if(!validatePreview)return;
+  validatePreview=null;edits.clear();$('contrastPanel').replaceChildren();
+  put('omeHint','Inputs changed. Preview again to adjust marker ranges.')
+ }
  if(plan){
   put('projectSummary',(plan.mismatch?'Warning • The selected filename differs from the one saved in the project. Verify the slide before converting.\n':'')+plan.groups.length+' groups · '+plan.waypoints.length+' waypoints\n'+plan.jobs.map(j=>(j.id+1)+' → '+j.label).join('  ·  '));
  }else{
@@ -1665,15 +1684,24 @@ function showSetup(source,project){
    color.style.setProperty('--color',color.value);color.oninput=()=>color.style.setProperty('--color',color.value);
    $('planes').append(row);controls.push({on,name,color,plane})
   }
-  $('allPlanes').onclick=()=>controls.forEach(c=>c.on.checked=true);
-  $('noPlanes').onclick=()=>controls.forEach(c=>c.on.checked=false);
+  const ref=$('tissueReference'),nuclear=nuclearReference(source.planes);
+  for(const p of source.planes)ref.add(new Option('Tissue · '+p.label,p.label));
+  if(nuclear)ref.insertBefore([...ref.options].find(o=>o.value===nuclear.label),ref.options[1]);
+  ref.value='';
+  for(const input of $$('#planes input:not([type=color]),#limits input,#tissueReference'))input.oninput=invalidate;
+  $('allPlanes').onclick=()=>{invalidate();controls.forEach(c=>c.on.checked=true)};
+  $('noPlanes').onclick=()=>{invalidate();controls.forEach(c=>c.on.checked=false)};
   [0,0,source.w,source.h,1,99.9].forEach((v,i)=>$('value'+i).value=v);
   $('limits').open=source.w*source.h>32e6||source.w*source.h*controls.length>128e6;
  }
  put('omeHint',(source.multiple?'Using the first OME image. ':'')+(plan?'':'Groups start with up to four channels each. ')+'Only rendered display tiles are exported. '+TIFF_HELP);
  const btn=$('buildStory'),meter=$('conversion'),hint=$('omeHint');
  $('cancelImport').onclick=()=>$('dlg').close();
- btn.onclick=async()=>{
+ if(!plan)$('previewContrast').onclick=()=>run(true);
+ btn.onclick=()=>run(false);
+ async function run(preview){
+  const disable=$$('#content input,#content select,#content button:not(#cancelImport)').filter(el=>!el.disabled);
+
   try{
    put('error','');
    const title=$('storyName').value.trim(),mpp=Number($('spacing').value);
@@ -1687,14 +1715,29 @@ function showSetup(source,project){
     check(lo>=0&&hi<=100&&hi>lo,'Percentiles must satisfy 0 ≤ low < high ≤ 100.');
     const rotation=$('initialRotation').valueAsNumber;
     check(Number.isFinite(rotation),'Enter a rotation in degrees.');
-    region={x,y,w,h};limits=[lo,hi];details={jobs,groups:[],rotation};
+    region={x,y,w,h};limits=[lo,hi];
+    if(!preview)validatePreview?.();
+    details={jobs,groups:[],rotation,reference:$('tissueReference').value,
+     settings:new Map([...edits].map(([key,value])=>[key,{...value,manual:true,bits:source.bits}]))};
     for(let k=0;k<jobs.length;k+=4){
      const panel=jobs.slice(k,k+4);
      details.groups.push({Name:'Panel '+(k/4+1),Channels:panel.map(j=>j.label),Colors:panel.map(j=>j.color)})
     }
    }
    meter.hidden=false;meter.removeAttribute('value');meter.max=details.jobs.length;
-   $$('#content input,#content button:not(#cancelImport)').forEach(e=>e.disabled=true);
+   disable.forEach(e=>e.disabled=true);
+   if(preview){
+    const pool=new Map();
+    await scanContrast(source,details,region,1,pool,(i,label)=>{
+     check(btn.isConnected&&$('dlg').open,'Preview canceled');
+     meter.value=i;hint.textContent='Reading '+label
+    });
+    const host=$('contrastPanel');
+    validatePreview=contrastEditor(host,pool,limits,edits);
+    host.scrollIntoView({block:'nearest'});
+    hint.textContent='Adjust each marker before generating tiles. Gamma above 1 brightens midtones.';
+    return
+   }
    await buildOME(source,details,region,limits,title,mpp,(i,label)=>{
     if(!$('dlg').open||!btn.isConnected)throw new Error('Import canceled');
     if(meter.value!==i||!meter.hasAttribute('value')){
@@ -1703,10 +1746,12 @@ function showSetup(source,project){
    });
   }catch(e){
    if(btn.isConnected&&$('dlg').open){
-    meter.hidden=true;hint.textContent='';$$('#content input,#content button').forEach(el=>el.disabled=false);problem(e)
+    hint.textContent='';problem(e)
    }
+  }finally{
+   meter.hidden=true;disable.forEach(e=>e.disabled=false)
   }
- };
+ }
 }
 async function loadSource(file,jsonFile){
  modal('Reading metadata','<p id="pending">Inspecting the selected image…</p>');
@@ -1826,6 +1871,249 @@ $('folder').onchange=async e=>{
  const fs=[...e.target.files];e.target.value='';
  try{await openPublished(new Map(fs.map(f=>[f.webkitRelativePath,f])))}catch(e){problem(e)}
 };
+
+// Statistics use the same unwindowed crop and reduction grid as the tile writer.
+function checkOMERegion({jobs},{w,h}){
+ check(jobs.length&&jobs.length<=512,'Select between 1 and 512 channels.');
+ check(w*h<=32e6&&w*h*jobs.length<=128e6,'Select fewer channels or a smaller region (32 MP per plane, 128 MP total). '+TIFF_HELP)
+}
+async function contrastPlane(source,job,{x,y,w,h},factor,tick){
+ tick();
+ const page=await source.tif.getImage(job.ifd);
+ check(checkPlane(page)===source.bits&&page.getWidth()===source.w&&page.getHeight()===source.h,'Mismatched TIFF plane for '+job.label);
+ const raw=factor===1?await readPlaneWindow(page,x,y,w,h):await reducedPlane(page,source,factor,tick);
+ tick();return raw
+}
+function nuclearReference(planes){
+ return planes.find(p=>/^(dapi|hoechst|dna)(?:$|[\s_.(\d-])/i.test(p.label))
+}
+// Otsu split on local means. Include entire bright blocks so nearby cytoplasm
+// contributes to the display range even when only nuclei carry the reference.
+function tissueBlocks(raw,w,h,bits,label){
+ const side=Math.max(1,Math.min(16,Math.floor(Math.min(w,h)/8)));
+ const cols=Math.ceil(w/side),rows=Math.ceil(h/side);
+ const means=new Uint16Array(cols*rows),counts=new Uint32Array(2**bits);
+ let sum=0;
+ for(let y=0,k=0;y<h;y+=side)for(let x=0;x<w;x+=side,k++){
+  const endX=Math.min(x+side,w),endY=Math.min(y+side,h);
+  let block=0;
+  for(let r=y;r<endY;r++)for(let i=r*w+x,end=r*w+endX;i<end;i++)block+=raw[i];
+  const v=Math.round(block/((endX-x)*(endY-y)));
+  means[k]=v;sum+=v;counts[v]++
+ }
+ let n=0,left=0,best=0,threshold=-1;
+ for(let i=0;i<counts.length;i++){
+  if(!counts[i])continue;
+  n+=counts[i];left+=i*counts[i];
+  const right=means.length-n;
+  if(!right)break;
+  const score=n*right*(left/n-(sum-left)/right)**2;
+  if(score>best){threshold=i;best=score}
+ }
+ check(threshold>=0,'No variation in '+label+' reference blocks. Choose another reference or All pixels.');
+ const mask=new Uint8Array(w*h);
+ let included=0;
+ for(let y=0;y<h;y++){
+  const base=Math.floor(y/side)*cols;
+  for(let x=0;x<w;x+=side){
+   if(means[base+x/side]<=threshold)continue;
+   const end=Math.min(w,x+side);
+   mask.fill(1,y*w+x,y*w+end);included+=end-x
+  }
+ }
+ check(included>=Math.min(64,Math.ceil(w*h/10)),'Too few tissue pixels. Check the reference or choose All pixels.');
+ return {mask,info:{Reference:label,BlockSize:side,Threshold:threshold,Included:included,Total:w*h}}
+}
+async function contrastMask(source,plan,region,factor,tick){
+ if(!plan.reference)return null;
+ const ref=source.planes.find(p=>p.label===plan.reference);
+ check(ref,'Missing tissue reference '+plan.reference+'.');
+ const raw=await contrastPlane(source,ref,region,factor,tick);
+ return tissueBlocks(raw,region.w,region.h,source.bits,ref.label)
+}
+function countIntensities(raw,bits,tissue){
+ const bins=new Float64Array(2**bits);
+ if(tissue){
+  for(let i=0;i<raw.length;i++)if(tissue.mask[i])bins[raw[i]]++
+ }else for(const v of raw)bins[v]++;
+ return {bins,n:tissue?.info.Included??raw.length,total:raw.length,bits,slides:1}
+}
+function histogramWindow({bins,n},limits){
+ function at(p){
+  const rank=(n-1)*p/100;
+  let sum=0;
+  for(let i=0;i<bins.length;i++){sum+=bins[i];if(sum>rank)return i}
+  return bins.length-1
+ }
+ let [a,b]=limits.map(at);
+ if(a===b){a=at(0);b=at(100)}
+ return b>a?[a,b]:[0,bins.length-1]
+}
+function displayLUT(bits,[lo,hi],gamma){
+ check(Number.isFinite(lo)&&lo>=0&&hi>lo&&hi<2**bits&&gamma>=.1&&gamma<=5,'Check the intensity range and gamma.');
+ const lut=new Uint8Array(2**bits),scale=255/(hi-lo);
+ for(let i=0;i<lut.length;i++){
+  const v=clamp((i-lo)*scale,0,255);
+  lut[i]=i>=hi?255:gamma===1?v:255*(v/255)**(1/gamma)
+ }
+ return lut
+}
+function contrastThumbnail(raw,{w,h},tissue){
+ const scale=Math.min(1,220/Math.max(w,h));
+ const width=Math.max(1,Math.round(w*scale)),height=Math.max(1,Math.round(h*scale));
+ const pixels=new Uint16Array(width*height),mask=tissue?new Uint8Array(pixels.length):null;
+ for(let y=0,k=0;y<height;y++)for(let x=0;x<width;x++,k++){
+  const i=Math.floor((y+.5)*h/height)*w+Math.floor((x+.5)*w/width);
+  pixels[k]=raw[i];if(mask)mask[k]=tissue.mask[i]
+ }
+ return {pixels,mask,width,height}
+}
+// Merge only after every requested channel in this image has decoded. A failed
+// file must never affect the other slides' windows.
+async function scanContrast(source,plan,region,factor,pool,progress){
+ checkOMERegion(plan,region);
+ const incoming=new Map(),bits=source.bits;
+ const names=new Set([...pool.keys(),...plan.jobs.map(j=>j.label)]);
+ check(names.size<=256,'Preview and pooling support up to 256 distinct markers. Choose fewer markers.');
+ for(const job of plan.jobs){
+  const prev=pool.get(job.label);
+  check(!prev||prev.bits===bits,'Incompatible bit depth for '+job.label+'. Group files by bit depth.')
+ }
+ const tissue=await contrastMask(source,plan,region,factor,()=>progress(0,'Tissue reference'));
+ for(const [i,job] of plan.jobs.entries()){
+  const raw=await contrastPlane(source,job,region,factor,()=>progress(i,job.label));
+  const stat=countIntensities(raw,bits,tissue);
+  if(!pool.has(job.label)){
+   stat.thumb=contrastThumbnail(raw,region,tissue);
+   stat.example=source.name;stat.reference=tissue?.info.Reference
+  }
+  incoming.set(job.label,stat)
+ }
+ progress(plan.jobs.length,'Measured');
+ for(const [name,stat] of incoming){
+  const prev=pool.get(name);
+  if(!prev){pool.set(name,stat);continue}
+  for(let i=0;i<stat.bins.length;i++)prev.bins[i]+=stat.bins[i];
+  prev.n+=stat.n;prev.total+=stat.total;prev.slides++
+ }
+ return tissue?.info
+}
+function contrastSettings(pool,limits,edits,shared){
+ const settings=new Map();
+ for(const [name,stat] of pool){
+  const manual=edits.get(name);
+  if(!manual&&!shared)continue;
+  settings.set(name,{bits:stat.bits,window:manual?.window||histogramWindow(stat,limits),
+   gamma:manual?.gamma??1,manual:!!manual,slides:stat.slides})
+ }
+ return settings
+}
+
+// Shared by the standalone import dialog and the Library's same-origin engine.
+// Only static markup is inserted. Marker names and filenames are plain text.
+function contrastEditor(host,pool,limits,edits){
+ host.innerHTML='<div class="ceTop"><select id="ceMarker" aria-label="Preview marker"></select><button type="button" id="ceReset">Auto range</button></div>'+
+ '<div class="cePlot"><canvas id="cePhoto" aria-label="Rendered grayscale preview"></canvas><canvas id="ceHist" width="600" height="240" aria-label="Log pixel counts with display limits and gamma curve"></canvas></div>'+
+ '<div class="ceLine"><span id="ceCoverage"></span><button type="button" id="ceScale">Full axis</button><button type="button" id="ceMask" aria-pressed="false">Show mask</button></div>'+
+ '<div class="ceValues">'+['Min','Max','Gamma'].map(t=>'<label>'+t+'<input id="ce'+t+'" type="number" required><input type="range" id="ceSlide'+t+'" aria-label="Adjust '+t+'"></label>').join('')+'</div>'+
+ '<div id="ceMessage" role="status"></div><small id="ceExample"></small>';
+ const get=id=>host.querySelector('#ce'+id),sel=get('Marker'),photo=get('Photo'),hist=get('Hist'),maskButton=get('Mask');
+ for(const name of pool.keys())sel.add(new Option(name,name));
+ const fields=['Min','Max','Gamma'];
+ let stat,rangeEnd,showMask=false,full=false;
+ function axis(hi){
+  const max=stat.bins.length-1;
+  rangeEnd=full?max:Math.min(max,Math.ceil(hi*1.2));
+  get('Scale').textContent=full?'Fit axis':'Full axis';
+  for(const t of ['Min','Max']){
+   get('Slide'+t).max=rangeEnd;
+   get('Slide'+t).value=get(t).value
+  }
+ }
+ function draw(){
+  const [lo,hi,gamma]=fields.map(t=>get(t).valueAsNumber);
+  const valid=fields.every(t=>get(t).validity.valid)&&lo<hi;
+  sel.disabled=!valid;
+  if(!valid)get('Reset').disabled=false;
+  if(valid&&hi>rangeEnd)axis(hi);
+  const error=host.ownerDocument.getElementById('error');
+  if(valid&&error?.textContent==='Correct the contrast limits before continuing.')error.textContent='';
+  get('Message').textContent=valid?'':'Enter whole-number limits with Min < Max and gamma from 0.1 to 5.';
+  if(!valid)return false;
+  const {bins,n,thumb,bits}=stat,lut=displayLUT(bits,[lo,hi],gamma);
+  const {pixels,mask,width,height}=thumb;
+  const ctx=photo.getContext('2d'),im=ctx.createImageData(width,height);
+  for(let i=0;i<pixels.length;i++){
+   const v=lut[pixels[i]],dim=showMask&&mask&&!mask[i];
+   im.data[4*i]=dim?60+v*.4:v;im.data[4*i+1]=dim?24+v*.3:v;
+   im.data[4*i+2]=dim?100+v*.4:v;im.data[4*i+3]=255
+  }
+  ctx.putImageData(im,0,0);
+  const g=hist.getContext('2d'),w=hist.width,h=hist.height,base=h-38;
+  g.fillStyle='#151625';g.fillRect(0,0,w,h);
+  let below=0,above=0;
+  const binsOnScreen=new Float64Array(w/3);
+  for(let i=0;i<bins.length;i++){
+   if(i<lo)below+=bins[i];if(i>hi)above+=bins[i];
+   if(i<=rangeEnd)binsOnScreen[Math.min(binsOnScreen.length-1,Math.floor(i*binsOnScreen.length/(rangeEnd+1)))]+=bins[i]
+  }
+  const peak=Math.log1p(Math.max(1,...binsOnScreen));
+  g.fillStyle='#a99afa';
+  binsOnScreen.forEach((v,i)=>g.fillRect(3*i,base,3,-(base-14)*Math.log1p(v)/peak));
+  g.fillStyle='#0b0c18a0';g.fillRect(0,0,w*lo/rangeEnd,base);g.fillRect(w*hi/rangeEnd,0,w,base);
+  g.strokeStyle='#88e8dc';g.lineWidth=3;g.beginPath();
+  for(let x=0;x<w;x++)g.lineTo(x,base-(base-12)*lut[Math.round(x*rangeEnd/(w-1))]/255);
+  g.stroke();g.fillStyle='#fff';
+  for(const t of [lo,hi])g.fillRect(clamp(t*w/rangeEnd,0,w-3),0,3,base);
+  g.font='23px sans-serif';g.textAlign='left';g.fillText('0',8,h-9);
+  g.textAlign='center';g.fillText('Log count',w/2,h-9);g.textAlign='right';g.fillText(String(rangeEnd),w-8,h-9);
+  get('Message').textContent=(below*100/n).toFixed(2)+'% below min · '+(above*100/n).toFixed(2)+'% above max';
+  return true
+ }
+ function load(){
+  stat=pool.get(sel.value);
+  const manual=edits.get(sel.value);
+  const [lo,hi]=manual?.window||histogramWindow(stat,limits);
+  const max=2**stat.bits-1;
+
+  const values=[lo,hi,manual?.gamma??1];
+  fields.forEach((t,i)=>{
+   for(const el of [get(t),get('Slide'+t)]){
+    el.min=i===2 ? .1 : 0;el.max=i===2?5:max;el.step=i===2 ? .01 : 1;
+    el.value=values[i];
+    el.oninput=()=>{
+     if(el.type==='range'){
+      if(t==='Min'&&el.valueAsNumber>=get('Max').valueAsNumber)el.value=get('Max').valueAsNumber-1;
+      if(t==='Max'&&el.valueAsNumber<=get('Min').valueAsNumber)el.value=get('Min').valueAsNumber+1;
+      get(t).value=el.value
+     }
+     if(!draw())return;
+     const [a,b,gamma]=fields.map(f=>get(f).valueAsNumber);
+     get('Slide'+t).value=el.value;
+     edits.set(sel.value,{window:[a,b],gamma});
+     get('Reset').disabled=false
+    }
+   }
+  });
+  axis(hi);get('Reset').disabled=!manual;
+  const {thumb,n,total,slides,example}=stat;
+  photo.width=thumb.width;photo.height=thumb.height;
+  maskButton.hidden=!thumb.mask;
+  get('Coverage').textContent=slides+' image'+(slides===1?'':'s')+' · '+stat.bits+' bit · '+
+    (thumb.mask?(100*n/total).toFixed(1)+'% tissue':'All pixels');
+  get('Example').textContent='Preview from '+example+(thumb.mask?' · Purple overlay marks excluded background.':'');
+  draw()
+ }
+ get('Scale').onclick=()=>{if(draw()){full=!full;axis(get('Max').valueAsNumber);draw()}};
+ get('Reset').onclick=()=>{edits.delete(sel.value);load()};
+ maskButton.onclick=()=>{
+  showMask=!showMask;maskButton.textContent=showMask?'Hide mask':'Show mask';
+  maskButton.setAttribute('aria-pressed',showMask);draw()
+ };
+ sel.onchange=load;
+ load();
+ return ()=>check(draw(),'Correct the contrast limits before continuing.')
+}
 
 $('images').onchange=async e=>{
  try{

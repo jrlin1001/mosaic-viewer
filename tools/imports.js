@@ -56,7 +56,7 @@ async function readOME(file){
   names.add(label);
   const rgba=c?.getAttribute('Color'),rgb=rgba==null?0:(Number(rgba)>>>8);
   const color=rgb&&rgb!==0xffffff?rgb.toString(16).padStart(6,'0'):palette[i%palette.length];
-  return {id:i,ifd:mapping.get(i)??i,label,color};
+  return {id:i,marker:c?.getAttribute('Name')?.trim(),ifd:mapping.get(i)??i,label,color};
  });
  const x=xmlSpacing(pixels,'X'),y=xmlSpacing(pixels,'Y');
  const mpp=x>0&&Math.abs(x-y)<=x*.001?x:0;
@@ -106,19 +106,6 @@ function authorPlan(project,source){
   header:sample.text||project.header||'',first,viewport:project.first_viewport,mpp:ppm>0?1/ppm:source.mpp};
 }
 
-function autoWindow(values,bits,percentiles){
- const histogram=new Uint32Array(2**bits);
- for(const v of values)histogram[v]++;
- function at(p){
-  const rank=(values.length-1)*p/100;
-  let sum=0;
-  for(let i=0;i<histogram.length;i++){sum+=histogram[i];if(sum>rank)return i}
-  return histogram.length-1;
- }
- let [a,b]=percentiles.map(at);
- if(a===b){a=at(0);b=at(100)}
- return b>a?[a,b]:[0,histogram.length-1];
-}
 function half(src,w,h){
  const ow=Math.ceil(w/2),dst=new Uint8Array(ow*Math.ceil(h/2));
  for(let y=0;y<h;y+=2){
@@ -130,11 +117,11 @@ function half(src,w,h){
  }
  return dst;
 }
-async function pyramid(raw,window,w,h,levels,dir,map,tick){
+async function pyramid(raw,window,w,h,levels,dir,map,tick,gamma=1){
  const plane=document.createElement('canvas'),buffer=plane.getContext('2d',{alpha:false});
- const [lo,hi]=window,factor=255/(hi-lo);
+ const lut=displayLUT(raw.BYTES_PER_ELEMENT*8,window,gamma);
  let values=new Uint8Array(raw.length);
- for(let i=0;i<values.length;i++)values[i]=clamp((raw[i]-lo)*factor,0,255);
+ for(let i=0;i<values.length;i++)values[i]=lut[raw[i]];
  for(let z=0;z<=levels;z++){
   for(let y=0;y<h;y+=512)for(let x=0;x<w;x+=512){
    tick();
@@ -185,23 +172,27 @@ async function reducedPlane(page,source,factor,tick){
 }
 async function convertOME(source,plan,region,limits,title,mpp,progress,factor=1){
  const {x,y,w,h}=region, levels=Math.max(0,Math.ceil(Math.log2(Math.max(w,h)/512)));
- check(plan.jobs.length&&plan.jobs.length<=512,'Select between 1 and 512 channels.');
- check(w*h<=32e6&&w*h*plan.jobs.length<=128e6,'Select fewer channels or a smaller region (32 MP per plane, 128 MP total). '+TIFF_HELP);
+ checkOMERegion(plan,region);
  const map=new Map(),cs=[];
+ const tissue=plan.scanned?null:await contrastMask(source,plan,region,factor,()=>progress(0,'Tissue reference'));
  for(const [i,job] of plan.jobs.entries()){
-  progress(i,job.label);
-  const page=await source.tif.getImage(job.ifd);
-  check(checkPlane(page)===source.bits&&page.getWidth()===source.w&&page.getHeight()===source.h,'Mismatched TIFF plane for '+job.label);
-  const raw=factor===1?await readPlaneWindow(page,x,y,w,h):
-   await reducedPlane(page,source,factor,()=>progress(i,job.label));
-  const win=job.window||autoWindow(raw,source.bits,limits),dest='c'+i;
-  await pyramid(raw,win,w,h,levels,dest,map,()=>progress(i,job.label));
-  cs.push({Name:job.label,Path:dest,Rendered:false,DisplayWindow:win,SourceChannel:job.id+1});
+  const raw=await contrastPlane(source,job,region,factor,()=>progress(i,job.label));
+  const fixed=plan.settings?.get(job.label);
+  check(!plan.shared||fixed,'Missing pooled range for '+job.label+'. Rescan the cohort.');
+  check(!fixed||fixed.bits===source.bits,'Incompatible bit depth for '+job.label+'.');
+  const win=job.window||fixed?.window||histogramWindow(countIntensities(raw,source.bits,tissue),limits);
+  const gamma=fixed?.gamma??1,dest='c'+i;
+  await pyramid(raw,win,w,h,levels,dest,map,()=>progress(i,job.label),gamma);
+  cs.push({Name:job.label,Path:dest,Rendered:false,DisplayWindow:win,SourceChannel:job.id+1,
+   DisplayGamma:gamma,DisplayMethod:job.window?'author':fixed?.manual?'manual':plan.shared?'pooled':'percentile',
+   DisplayImages:fixed?.slides??1});
  }
  progress(plan.jobs.length,'Done');
  const d={Title:title,Rotation:plan.rotation??0,Header:plan.header||'',PixelsPerMicron:mpp>0?1/mpp:0,Images:[{Name:'i0',Path:'images',
   Width:w,Height:h,MaxLevel:levels,TileSize:[512,512]}],Channels:cs,Groups:plan.groups,
   FirstGroup:plan.first,FirstViewport:plan.viewport,Stories:[{Name:title,Waypoints:plan.waypoints||[]}],MosaicRegion:{x,y,w,h}};
+ if(!plan.jobs[0].window)d.MosaicContrast={InputBits:source.bits,Percentiles:limits,
+  Scope:plan.shared?'pooled':'image',Tissue:plan.scanned?.tissue||tissue?.info||null};
  if(factor>1){
   d.MosaicRegion={x:0,y:0,w:source.w,h:source.h};
   d.MosaicDownsample=factor;
@@ -220,14 +211,22 @@ function showSetup(source,project){
  const common='<label>Story title<input type="text" id="storyName"></label><div class="row"><label class="grow">Pixel size (µm)<input type="number" min="0" step="any" id="spacing" placeholder="Uncalibrated"></label><div id="sizeSummary" class="muted"></div></div>';
  const channelForm=initialRotationField+'<div class="row spread"><strong>Channels</strong><div class="row"><button id="allPlanes">All</button><button id="noPlanes">None</button></div></div><div id="planes"></div>'+
   '<details id="limits"><summary>Region and contrast</summary><p class="muted">Enter a pixel region relative to the upper left of the full image. Contrast uses per-channel percentiles.</p><div class="numbers">'+
-  ['X','Y','Width','Height','Low %','High %'].map((t,i)=>'<label>'+t+'<input type="number" id="value'+i+'" step="any" min="0"></label>').join('')+'</div></details>';
+  ['X','Y','Width','Height','Low %','High %'].map((t,i)=>'<label>'+t+'<input type="number" id="value'+i+'" step="any" min="0"></label>').join('')+'</div></details>'+
+  '<div id="ceSetup"><select id="tissueReference" aria-label="Contrast reference"><option value="">All pixels</option></select>'+
+  '<button id="previewContrast">Preview histogram</button></div><div class="contrastEditor" id="contrastPanel"></div>';
  modal(project?'Convert Minerva project':'Build from OME-TIFF',common+
   (plan?'<p id="projectSummary"></p><p class="muted">Check that the TIFF matches this project. Channels are mapped by index. Masks, linked plots and audio are omitted.</p>':channelForm)+
   '<p id="omeHint" class="muted"></p><progress hidden id="conversion"></progress><div class="row spread"><button id="cancelImport">Cancel</button><button class="primary" id="buildStory">'+(plan?'Convert story':'Create story')+'</button></div>');
  $('storyName').value=plan?.title||source.name;
  $('spacing').value=(plan?.mpp??source.mpp)||'';
  put('sizeSummary',source.w.toLocaleString()+' × '+source.h.toLocaleString()+' px · '+source.bits+' bit');
- const controls=[];
+ const controls=[],edits=new Map();
+ let validatePreview;
+ function invalidate(){
+  if(!validatePreview)return;
+  validatePreview=null;edits.clear();$('contrastPanel').replaceChildren();
+  put('omeHint','Inputs changed. Preview again to adjust marker ranges.')
+ }
  if(plan){
   put('projectSummary',(plan.mismatch?'Warning • The selected filename differs from the one saved in the project. Verify the slide before converting.\n':'')+plan.groups.length+' groups · '+plan.waypoints.length+' waypoints\n'+plan.jobs.map(j=>(j.id+1)+' → '+j.label).join('  ·  '));
  }else{
@@ -241,15 +240,24 @@ function showSetup(source,project){
    color.style.setProperty('--color',color.value);color.oninput=()=>color.style.setProperty('--color',color.value);
    $('planes').append(row);controls.push({on,name,color,plane})
   }
-  $('allPlanes').onclick=()=>controls.forEach(c=>c.on.checked=true);
-  $('noPlanes').onclick=()=>controls.forEach(c=>c.on.checked=false);
+  const ref=$('tissueReference'),nuclear=nuclearReference(source.planes);
+  for(const p of source.planes)ref.add(new Option('Tissue · '+p.label,p.label));
+  if(nuclear)ref.insertBefore([...ref.options].find(o=>o.value===nuclear.label),ref.options[1]);
+  ref.value='';
+  for(const input of $$('#planes input:not([type=color]),#limits input,#tissueReference'))input.oninput=invalidate;
+  $('allPlanes').onclick=()=>{invalidate();controls.forEach(c=>c.on.checked=true)};
+  $('noPlanes').onclick=()=>{invalidate();controls.forEach(c=>c.on.checked=false)};
   [0,0,source.w,source.h,1,99.9].forEach((v,i)=>$('value'+i).value=v);
   $('limits').open=source.w*source.h>32e6||source.w*source.h*controls.length>128e6;
  }
  put('omeHint',(source.multiple?'Using the first OME image. ':'')+(plan?'':'Groups start with up to four channels each. ')+'Only rendered display tiles are exported. '+TIFF_HELP);
  const btn=$('buildStory'),meter=$('conversion'),hint=$('omeHint');
  $('cancelImport').onclick=()=>$('dlg').close();
- btn.onclick=async()=>{
+ if(!plan)$('previewContrast').onclick=()=>run(true);
+ btn.onclick=()=>run(false);
+ async function run(preview){
+  const disable=$$('#content input,#content select,#content button:not(#cancelImport)').filter(el=>!el.disabled);
+
   try{
    put('error','');
    const title=$('storyName').value.trim(),mpp=Number($('spacing').value);
@@ -263,14 +271,29 @@ function showSetup(source,project){
     check(lo>=0&&hi<=100&&hi>lo,'Percentiles must satisfy 0 ≤ low < high ≤ 100.');
     const rotation=$('initialRotation').valueAsNumber;
     check(Number.isFinite(rotation),'Enter a rotation in degrees.');
-    region={x,y,w,h};limits=[lo,hi];details={jobs,groups:[],rotation};
+    region={x,y,w,h};limits=[lo,hi];
+    if(!preview)validatePreview?.();
+    details={jobs,groups:[],rotation,reference:$('tissueReference').value,
+     settings:new Map([...edits].map(([key,value])=>[key,{...value,manual:true,bits:source.bits}]))};
     for(let k=0;k<jobs.length;k+=4){
      const panel=jobs.slice(k,k+4);
      details.groups.push({Name:'Panel '+(k/4+1),Channels:panel.map(j=>j.label),Colors:panel.map(j=>j.color)})
     }
    }
    meter.hidden=false;meter.removeAttribute('value');meter.max=details.jobs.length;
-   $$('#content input,#content button:not(#cancelImport)').forEach(e=>e.disabled=true);
+   disable.forEach(e=>e.disabled=true);
+   if(preview){
+    const pool=new Map();
+    await scanContrast(source,details,region,1,pool,(i,label)=>{
+     check(btn.isConnected&&$('dlg').open,'Preview canceled');
+     meter.value=i;hint.textContent='Reading '+label
+    });
+    const host=$('contrastPanel');
+    validatePreview=contrastEditor(host,pool,limits,edits);
+    host.scrollIntoView({block:'nearest'});
+    hint.textContent='Adjust each marker before generating tiles. Gamma above 1 brightens midtones.';
+    return
+   }
    await buildOME(source,details,region,limits,title,mpp,(i,label)=>{
     if(!$('dlg').open||!btn.isConnected)throw new Error('Import canceled');
     if(meter.value!==i||!meter.hasAttribute('value')){
@@ -279,10 +302,12 @@ function showSetup(source,project){
    });
   }catch(e){
    if(btn.isConnected&&$('dlg').open){
-    meter.hidden=true;hint.textContent='';$$('#content input,#content button').forEach(el=>el.disabled=false);problem(e)
+    hint.textContent='';problem(e)
    }
+  }finally{
+   meter.hidden=true;disable.forEach(e=>e.disabled=false)
   }
- };
+ }
 }
 async function loadSource(file,jsonFile){
  modal('Reading metadata','<p id="pending">Inspecting the selected image…</p>');
