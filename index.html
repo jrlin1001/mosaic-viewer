@@ -4,8 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Learn Mosaic Viewer with the XT344 kidney xenograft. Explore eight views, compare multiplex channels, create a waypoint and save an offline HTML story.">
-<link rel="canonical" href="https://jrlin1001.github.io/mosaic-viewer/">
-<meta name="theme-color" content="#0d0e16">
 <title>Explore XT344 | Mosaic Viewer tutorial</title>
 <style>
 :root{color-scheme:dark;--base:#0d0e16;--muted:#b8bacd;--ink:#f6f6ff;--line:#323447;--violet:#c3afff;--mint:#70e1ca}
@@ -38,7 +36,7 @@ p{color:var(--muted)}
 .viewer{border:1px solid #46485d;border-radius:14px;overflow:hidden;background:#161721;box-shadow:0 15px 45px #0003}
 iframe{display:block;border:0;width:100%;height:clamp(580px,72vh,810px);background:#11121b}
 .caption{font-size:14px;color:var(--muted);padding:13px 1px 0;flex-wrap:wrap;gap:8px}
-.steps{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line)}
+.steps{display:grid;grid-template-columns:repeat(6,1fr);border-bottom:1px solid var(--line)}
 .steps button{background:transparent;font-size:16px;justify-content:flex-start;border:none;padding:17px 20px;gap:13px;font-weight:550;color:var(--muted);border-radius:0;box-shadow:inset 0 -3px transparent}
 .steps button[aria-pressed=true]{color:white;background:#28253c;box-shadow:inset 0 -3px var(--violet)}
 .steps button:hover{background:#252638;color:white}
@@ -62,6 +60,7 @@ summary{font-weight:600;cursor:pointer}
 details p{margin-top:12px}
 .foot{font-size:14px;color:var(--muted);padding:26px 0 40px;border-top:1px solid var(--line);margin-top:48px}
 #copymsg{display:block;color:var(--mint);overflow-wrap:anywhere}
+@media(max-width:1100px){.steps{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:1080px){.intro{align-items:flex-start;flex-direction:column}.steps button{padding:16px 12px;font-size:15px}.wrap{width:94%}}
 @media(max-width:760px){body{font-size:16px}.brand span,.wide{display:none}nav{gap:15px;font-size:14px}.brand{font-size:19px}.intro{padding:25px 4px 22px;gap:14px}.steps{grid-template-columns:repeat(2,1fr)}.steps button{font-size:14px;padding:12px 7px;gap:6px}.lesson{align-items:flex-start;flex-direction:column;gap:10px;padding:15px}.lesson p{font-size:15px}.btn,button{font-size:14px;padding:9px 11px}iframe{height:740px}.lessonActions{flex-wrap:wrap}.eyebrow{font-size:11px}.foot{align-items:flex-start;flex-direction:column}.actions{gap:8px}section.read{margin-top:52px;padding:0 6px}li{grid-template-columns:36px 1fr}}
 </style>
@@ -75,21 +74,25 @@ details p{margin-top:12px}
 <div class="intro">
 <div><div class="eyebrow">XT344 &nbsp; / &nbsp; HTG-D &nbsp; / &nbsp; Day 167</div>
 <h1>Explore a kidney xenograft</h1>
-<p>Use the live Mosaic viewer to compare markers and save your own tissue view.</p></div>
+<p>Compare markers, count points and measure a path in Mosaic Viewer 2.6.0.</p></div>
 <div class="actions"><a class="btn" id="open" href="XT344.html" target="_blank" rel="noopener">Open viewer ↗︎</a><a class="btn primary" id="download" href="XT344.html" download="XT344-Mosaic.html">Download HTML ↓</a></div>
 </div>
 <div id="practice" class="viewer">
 <div role="group" aria-label="Tutorial steps" class="steps">
 <button aria-pressed="true"><span>01</span>Navigate</button>
 <button aria-pressed="false"><span>02</span>Compare markers</button>
-<button aria-pressed="false"><span>03</span>Add a waypoint</button>
-<button aria-pressed="false"><span>04</span>Save offline</button>
+<button aria-pressed="false"><span>03</span>Count points</button>
+<button aria-pressed="false"><span>04</span>Measure a path</button>
+<button aria-pressed="false"><span>05</span>Flip and save</button>
+<button aria-pressed="false"><span>06</span>Save offline</button>
 </div>
 <div class="lesson">
 <div aria-live="polite">
 <p><strong>Start at Introduction.</strong> Select <strong>Next</strong> to see tissue architecture. Drag to pan and scroll to zoom. Use the target icon beside Next to restore the saved view.</p>
 <p hidden><strong>Select the fifth segment in Story for T Cell Composition.</strong> In Channels, toggle the eye beside <strong>CD8a</strong> to hide and show the cyan signal. Select <strong>Side by side</strong> to compare two groups. Zoom in either pane and look for the same tissue structures in both. <span id="hint"></span></p>
-<p hidden><strong>Choose a field and a channel mix.</strong> Press <strong>P</strong> in the viewer and drag around a region of interest. Release to close the polygon. Use <strong>C</strong> for a circle or <strong>E</strong> for an oval. Open <strong>ROIs</strong> to name and categorize regions. Click <strong>+</strong> beside Story, give your view a name and description, then select <strong>Save waypoint</strong>.</p>
+<p hidden><strong>Mark three landmarks.</strong> In the viewer, choose a category, press <strong>D</strong> and click three spots. Press <strong>Esc</strong> to stop. Open <strong>ROIs</strong> and expand the point count to see totals by layer and category. Try <strong>Export counts CSV</strong>, then close the panel.</p>
+<p hidden><strong>Compare a straight line and a curved path.</strong> Press <strong>I</strong> and drag between two landmarks. Press <strong>T</strong> and click along a vessel between them. Press <strong>Enter</strong> to finish. Press <strong>G</strong> and drag a bend to see the length change. Press <strong>V</strong> to pan.</p>
+<p hidden><strong>Mirror the view.</strong> Click inside the viewer and press <strong>Shift+H</strong> or <strong>Shift+V</strong>. The marks follow the tissue and their labels stay readable. Click <strong>+</strong> beside Story, name the view and choose <strong>Save waypoint</strong> to keep the orientation and marks together.</p>
 <p hidden><strong>Keep your edits.</strong> Select <strong>Save as</strong> inside the viewer, check the opening waypoint and choose <strong>Single HTML</strong>. Open the saved file offline to verify the new view.</p>
 </div>
 <div class="lessonActions"><button id="jump" hidden>Show view 5</button><button id="advance">Next lesson →</button></div>
@@ -111,15 +114,18 @@ details p{margin-top:12px}
 </section>
 <section class="read" id="help">
 <h2>Viewer tips</h2>
+<details><summary>How do I change marker styles or number points?</summary><p>Open <strong>Point and line options</strong> on the drawing toolbar. Choose a marker and enable numbering before clicking points. Use the pencil in <strong>ROIs</strong> to change an existing mark’s name, notes or style. Counts include hidden points in the current waypoint.</p></details>
+<details><summary>What units does the ruler use?</summary><p>XT344 has pixel calibration, so the viewer displays µm or mm. An uncalibrated image displays pixels. Check the pixel size in <strong>Studio</strong> before measuring. The preview is downsampled eightfold. Use the original image for precise measurements.</p></details>
+<details><summary>How do I draw an area?</summary><p>Press <strong>P</strong> and trace the boundary. Release to close the polygon. Use <strong>C</strong> for a circle or <strong>E</strong> for an oval. Open <strong>ROIs</strong> to name and categorize the region.</p></details>
 <details><summary>How do I set contrast when importing my own OME-TIFF?</summary><p>Choose a tissue reference beside <strong>Preview histogram</strong> and inspect the mask. Adjust the marker limits and gamma before building the story. To use consistent ranges across slides, choose <strong>Batch OME-TIFF → Shared by marker</strong> in Library. <a href="https://github.com/jrlin1001/mosaic-viewer/blob/main/docs/Import.md#tissue-aware-contrast-and-histograms">Read the contrast guide</a>.</p></details>
 <details><summary>How do I navigate XT344 with the map?</summary><p>Press <strong>M</strong> or choose <strong>Map</strong>. Zoom in, then click or drag inside the overview to move across the kidney. The outline follows the rotated field. Use the wheel over the map to change zoom.</p></details>
 <details><summary>Can I separate annotations by reviewer or condition?</summary><p>Choose <strong>Layers</strong> beside ROIs. Add a layer named Day 167, set your author name and draw an ROI or arrow. Hide the layer and use <strong>Show all</strong> to restore it. Save the waypoint before exporting. The story retains hidden marks and names.</p></details>
 <details><summary>How do I expand the image and keep the channels?</summary><p>Choose <strong>Focus</strong> beside the camera or press <strong>2</strong>. Pick a group and click a marker name to switch its signal on or off. Drag the dotted handle to move the toolbar. Choose <strong>Sidebar</strong> or press <strong>1</strong> to return to the story.</p></details>
 <details><summary>Can I compare two groups in one view?</summary><p>Select <strong>Lens</strong> beside Channels, then choose another group to show inside the circle. Drag inside to move it, drag the rim to resize, and adjust Opacity to blend the groups. Press L to toggle. Use the pencil or + to save your comparison in a waypoint.</p></details>
 <details><summary>Can I compare channels side by side?</summary><p>Press <strong>B</strong> in the viewer and choose a channel group above each pane. The views share zoom, rotation and ROIs. XT344 shows fluorescence groups. To compare immunofluorescence with H&amp;E, open the <a href="guide/#compare">colorectal tissue lesson</a> and select <strong>Show IF and H&amp;E</strong>.</p></details>
-<details><summary>How can I exchange regions with QuPath?</summary><p>Open <strong>ROIs</strong> in the viewer. Choose <strong>QuPath GeoJSON</strong> to download your area annotations. For a file from QuPath, choose <strong>Import file</strong>, review the counts and select <strong>Add to current view</strong>. Save the waypoint. XT344 uses an eightfold reduction. Mosaic maps regions to the full 15,202 × 15,211 source image and accounts for the view rotation. <a href="https://github.com/jrlin1001/mosaic-viewer/blob/main/docs/ROIs.md">Read the file guide</a>.</p></details>
+<details><summary>How can I exchange regions with QuPath?</summary><p>Open <strong>ROIs</strong> in the viewer. Choose <strong>QuPath GeoJSON</strong> to download your points, lines and areas. For a file from QuPath, choose <strong>Import file</strong>, review the counts and select <strong>Add to current view</strong>. Save the waypoint. XT344 uses an eightfold reduction. Mosaic maps regions to the full 15,202 × 15,211 source image and accounts for rotation and flips. <a href="https://github.com/jrlin1001/mosaic-viewer/blob/main/docs/ROIs.md">Read the file guide</a>.</p></details>
 <details><summary>Can I save the channel mix in the same file?</summary><p>Download XT344 and open it locally. <strong>Ctrl+S</strong> saves personal settings. Choose <strong>Master</strong> to preview the original or <strong>Compare</strong> for both views. Use <strong>Update master</strong> to write selected categories to the HTML, or <strong>Save as</strong> for a separate copy. See the <a href="https://github.com/jrlin1001/mosaic-viewer/blob/main/docs/Collaboration.md">team guide</a>.</p></details>
-<details><summary>How do I rotate the tissue?</summary><p>XT344 opens at −137°. Select the circular arrow beside Fit and try <strong>+90°</strong>, or type an angle. The target beside Next restores your saved view. Use <strong>Save to waypoint</strong> for one orientation or <strong>Apply to all</strong> to set every view to this angle. Export the story to keep your changes.</p></details>
+<details><summary>How do I rotate or flip the tissue?</summary><p>XT344 opens at −137°. Select the circular arrow beside Fit and try <strong>+90°</strong>, or type an angle. Use <strong>Horizontal</strong> or <strong>Vertical</strong> to mirror the screen after rotation. <strong>Shift+0</strong> clears rotation and flips. The target beside Next restores your saved view. Use <strong>Save to waypoint</strong> for one orientation or <strong>Apply to all</strong> to set all views to the same orientation. Export the story to keep your changes.</p></details>
 <details><summary>How do I record the eight XT344 waypoints?</summary><p><a href="XT344.html" target="_blank" rel="noopener">Open XT344 in its own tab</a>. Set the Autoplay interval, choose <strong>Record video</strong> and select <strong>Start recording</strong>. Keep this tab visible. The silent 1080p tour includes the tissue, arrows, scale bar, text and marker colors. At five seconds per view, allow about 40 seconds plus loading time. Select <strong>Save MP4</strong> or <strong>Save WebM</strong> when the summary finishes.</p></details>
 <details><summary>How do I play the story automatically?</summary><p>Select <strong>Autoplay</strong> below the navigation controls. Set 1–600 seconds per view and check Loop to repeat. The timer waits for the current view to load. Press Escape to pause.</p></details>
 <details><summary>Where are the story and channel controls?</summary><p>Click inside the viewer and press <strong>F</strong> to toggle the side panel. Scroll within the panel to reach Channels. On a narrow screen, look below the image or open the viewer in a new tab.</p></details>
@@ -128,7 +134,7 @@ details p{margin-top:12px}
 <details><summary>Where does this example come from?</summary><p>The <a href="https://s3.us-east-1.amazonaws.com/www.cycif.org/karadagi-hirose-2026/214_Kidney_Xenotransplant_NHP/XT344/index.html#s=0#w=0#g=4#m=-1#a=-100_-100#v=0.7_0.4997_0.5#o=-100_-100_1_1#p=Q#r=100" target="_blank" rel="noopener noreferrer">CyCIF XT344 story</a> presents multiplex immunofluorescence of an HTG-D nonhuman primate kidney xenograft on day 167. It accompanies the study <cite>Multiple human transgenes prolong survival of triple-carbohydrate knockout porcine kidney xenografts in nonhuman primates</cite>. The authors provide the images, waypoints and scientific commentary.</p></details>
 </section>
 </main>
-<footer class="wrap foot"><span>Mosaic Viewer 2.5.0 &nbsp; / &nbsp; Images and narrative from <a href="https://s3.us-east-1.amazonaws.com/www.cycif.org/karadagi-hirose-2026/214_Kidney_Xenotransplant_NHP/XT344/index.html#s=0#w=0#g=4#m=-1#a=-100_-100#v=0.7_0.4997_0.5#o=-100_-100_1_1#p=Q#r=100" target="_blank" rel="noopener noreferrer">CyCIF XT344</a></span><a href="#top">Back to top ↑</a></footer>
+<footer class="wrap foot"><span>Mosaic Viewer 2.6.0 &nbsp; / &nbsp; Images and narrative from <a href="https://s3.us-east-1.amazonaws.com/www.cycif.org/karadagi-hirose-2026/214_Kidney_Xenotransplant_NHP/XT344/index.html#s=0#w=0#g=4#m=-1#a=-100_-100#v=0.7_0.4997_0.5#o=-100_-100_1_1#p=Q#r=100" target="_blank" rel="noopener noreferrer">CyCIF XT344</a></span><a href="#top">Back to top ↑</a></footer>
 <script>
 const steps=[...document.querySelectorAll('.steps button')],notes=[...document.querySelectorAll('.lesson p')];
 const jump=document.getElementById('jump'),advance=document.getElementById('advance'),frame=document.querySelector('iframe');
@@ -136,10 +142,10 @@ let current=0;
 function show(i){
  current=i;document.getElementById('hint').textContent='';
  steps.forEach((b,j)=>{b.setAttribute('aria-pressed',String(j===i));notes[j].hidden=j!==i});
- jump.hidden=i!==1||!frame.contentDocument;advance.textContent=i===3?'Start again ↺':'Next lesson →';
+ jump.hidden=i!==1||!frame.contentDocument;advance.textContent=i===steps.length-1?'Start again ↺':'Next lesson →';
 }
 steps.forEach((b,i)=>b.onclick=()=>show(i));
-advance.onclick=()=>{show((current+1)%4);steps[current].focus({preventScroll:true})};
+advance.onclick=()=>{show((current+1)%steps.length);steps[current].focus({preventScroll:true})};
 jump.onclick=()=>{
  const doc=frame.contentDocument;
  const button=doc?.querySelector('#rail button[title="T Cell Composition"]');
