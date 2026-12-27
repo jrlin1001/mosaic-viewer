@@ -34,7 +34,7 @@ def launch(work, edition):
     env = dict(os.environ, LOCALAPPDATA=str(work), HOME=str(work))
     windows = sys.platform == 'win32'
     if windows:
-        env['PATH'] = str(Path(env['SystemRoot']) / 'System32')
+        env['PATH'] = str(Path(os.environ['SystemRoot']) / 'System32')
         cmd = '"' + env['COMSPEC'] + '" /d /c call "Start Mosaic Library.cmd"'
     else:
         # Allow local checks of the extracted sources outside Windows CI.
