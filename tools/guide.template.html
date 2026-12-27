@@ -106,7 +106,7 @@ dl{display:block}dd{margin:4px 0 15px}.reference h2{font-size:28px}
 <ol><li>Drag the tissue to pan. Scroll over a gland or use the zoom buttons to look closer.</li>
 <li>Press <kbd>M</kbd> for the mini-map. Click or drag in the overview to pan. The outline rotates with your view. Scroll over the map to zoom.</li>
 <li>Click <strong>Next</strong> in the viewer. Each saved view, or <strong>waypoint</strong>, pairs a field with a caption and channel settings.</li>
-<li>Choose <strong>Rotate image</strong> beside Fit. Try the slider or type a clockwise angle. <strong>Save to waypoint</strong> keeps this angle for the current view. <strong>Apply to all</strong> replaces every saved angle.</li>
+<li>Choose <strong>Rotate image</strong> beside Fit. Try the slider, then flip horizontally or vertically. Reset view clears both flips and rotation. <strong>Save to waypoint</strong> keeps this orientation for the current view. <strong>Apply to all</strong> replaces all saved orientations.</li>
 <li>Move away, then click the target beside Next to restore the waypoint.</li></ol>
 <div class="tools"><button data-tool="in">Zoom in</button><button data-tool="mapToggle">Map</button><button data-tool="fit">Fit image</button><button data-tool="rotate">Rotate image</button><button data-tool="restore">Restore view</button></div>
 <p class="hint">Use these buttons to control the live viewer. Click inside the image before using keyboard shortcuts.</p>
@@ -136,8 +136,10 @@ dl{display:block}dd{margin:4px 0 15px}.reference h2{font-size:28px}
 <li>Choose a category below the drawing tools. Open <strong>ROIs</strong> to add a category or change its color.</li>
 <li>Try <strong>Circle</strong> (<kbd>C</kbd>). Drag from the center to the edge. For an <strong>Oval</strong> (<kbd>E</kbd>), drag between opposite corners of its bounding box.</li>
 <li>For a <strong>Freehand ROI</strong> (<kbd>P</kbd>), trace a boundary. Release to close it or press <kbd>Esc</kbd> to cancel. Use Undo for the last mark.</li>
+<li>Press <kbd>D</kbd> and click three cells, then press Esc. Expand the count in <strong>ROIs</strong> to see totals by layer and category.</li>
+<li>Drag a line with <kbd>I</kbd> or press <kbd>T</kbd> and click along a vessel. Press Enter to finish. Drag a vertex with <kbd>G</kbd>. This practice image uses pixels. Calibrated stories such as XT344 show µm or mm.</li>
 <li>Open <strong>ROIs</strong> to name each region. Save the waypoint before changing views.</li></ol>
-<div class="tools"><button data-tool="annotationLayers">Layers</button><button data-tool="circle">Circle</button><button data-tool="ellipse">Oval</button><button data-tool="polygon">Freehand ROI</button><button data-tool="box">Rectangle</button><button data-tool="arrow">Arrow</button><button data-tool="undo">Undo</button><button data-tool="roiManager">ROIs</button></div>
+<div class="tools"><button data-tool="annotationLayers">Layers</button><button data-tool="point">Point</button><button data-tool="line">Line</button><button data-tool="polyline">Polyline</button><button data-tool="penOptions">Drawing options</button><button data-tool="circle">Circle</button><button data-tool="ellipse">Oval</button><button data-tool="polygon">Freehand ROI</button><button data-tool="box">Rectangle</button><button data-tool="arrow">Arrow</button><button data-tool="undo">Undo</button><button data-tool="roiManager">ROIs</button></div>
 <p class="hint">Try exporting QuPath GeoJSON. Open the same file with <strong>Import file</strong> to preview the count. Confirming adds a second copy. CSV and GeoJSON also work offline. <a href="https://github.com/jrlin1001/mosaic-viewer/blob/main/docs/ROIs.md" target="_blank" rel="noopener">Coordinate and file guide</a></p>
 </article>
 <article hidden id="story" data-label="Story">
@@ -159,7 +161,7 @@ dl{display:block}dd{margin:4px 0 15px}.reference h2{font-size:28px}
 </article>
 <article hidden id="export" data-label="Export">
 <h2>Save your work</h2>
-<p>Open a downloaded Viewer 2.5 HTML. <strong>Local</strong> saves personal changes in this browser. <strong>Master</strong> shows the official settings. Use <strong>Compare</strong> or <strong>Mix</strong> to review them. Press Ctrl+Shift+S to update selected master settings. For older files choose <strong>Open → Upgrade Mosaic HTML</strong>.</p>
+<p>Open a downloaded Viewer 2.6 HTML. <strong>Local</strong> saves personal changes in this browser. <strong>Master</strong> shows the official settings. Use <strong>Compare</strong> or <strong>Mix</strong> to review them. Press Ctrl+Shift+S to update selected master settings. For older files choose <strong>Open → Upgrade Mosaic HTML</strong>.</p>
 <ol><li>Choose <strong>Save as</strong> for a separate file. Check whether to update the current waypoint and open the file at this view.</li>
 <li>Choose <strong>Single HTML</strong> for one file, or <strong>ZIP package</strong> for an extractable folder.</li>
 <li>Reopen your export offline. Check your new waypoint, its marks and the visible channels.</li></ol>
@@ -189,6 +191,8 @@ dl{display:block}dd{margin:4px 0 15px}.reference h2{font-size:28px}
 <dl>
 <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Move between waypoints. At the end, the right arrow restarts the tour.</dd>
 <dt><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></dt><dd>Zoom in, zoom out or fit the whole image. Click the percentage button for a 1:1 view in CSS pixels.</dd>
+<dt>Shift + H / V / 0</dt><dd>Flip horizontally, flip vertically or reset orientation.</dd>
+<dt>D / I / T / G</dt><dd>Count points, measure a line, draw a polyline or move a mark.</dd>
 <dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>Rotate 90° counterclockwise or clockwise.</dd>
 <dt><kbd>2</kbd> <kbd>1</kbd></dt><dd>Switch to floating channels or restore the sidebar.</dd>
 <dt><kbd>B</kbd> <kbd>L</kbd></dt><dd>Compare two groups side by side or switch to the lens.</dd>
@@ -228,7 +232,7 @@ dl{display:block}dd{margin:4px 0 15px}.reference h2{font-size:28px}
 </details>
 </section>
 </main>
-<footer class="wrap"><span>Mosaic Viewer 2.5.0 &nbsp; / &nbsp; <a href="https://github.com/jrlin1001/mosaic-viewer/blob/main/docs/Mosaic-Viewer-1.4.1.md">Technical documentation</a></span><a href="#top">Back to top ↑</a></footer>
+<footer class="wrap"><span>Mosaic Viewer 2.6.0 &nbsp; / &nbsp; <a href="https://github.com/jrlin1001/mosaic-viewer/blob/main/docs/Mosaic-Viewer-1.4.1.md">Technical documentation</a></span><a href="#top">Back to top ↑</a></footer>
 <script>
 const demoHTML=__DEMO__;
 const el=id=>document.getElementById(id),frame=el('demo'),pages=Array.from(document.querySelectorAll('article'));

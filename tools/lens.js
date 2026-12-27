@@ -97,7 +97,7 @@ function paintLens(ratio,composite){
  ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);
  if(ready){
   ctx.save();ctx.clip();ctx.globalAlpha=lens.MosaicOpacity;
-  if(angle)rotateView(1);
+  if(transformed())rotateView(1);
   ctx.drawImage(lensPlane,left/ratio,top/ratio,side/ratio,side/ratio);
   ctx.restore();
  }

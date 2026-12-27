@@ -78,7 +78,8 @@ def run(browser,work):
         a.wait_for_function('()=>!profilePair')
         assert master.read_bytes()==original
         print('Private settings, switching and single-cache comparison passed')
-        b.evaluate("""()=>{marks.push({type:'box',x:.1,y:.2,u:.3,v:.4,name:'Review',category:'Immune'});storyUI();redraw()}""")
+        b.evaluate("""()=>{marks.push({type:'box',x:.1,y:.2,u:.3,v:.4,name:'Review',category:'Immune'},
+          {...pen,type:'point',points:[[.4,.4]],name:'Check',category:'Unclassified',number:3});storyUI();redraw()}""")
         gain(b).fill('182')
         review(b,'Reviewer','annotations')
         review(a,'Publisher','rendering')
@@ -91,6 +92,8 @@ def run(browser,work):
         w=d['exhibit']['Stories'][0]['Waypoints'][d['exhibit']['MosaicStart']]
         assert any(l['gain']==134 for l in w['MosaicLayers'])
         assert w['MosaicRegionInfo']['box'][-1]['name']=='Review'
+        assert w['MosaicPaths'][0]['points']==[[.4,.4]]
+        assert w['MosaicPaths'][0]['number']==3
         assert d['exhibit']['MosaicEditor']['name']=='Reviewer'
         end=start+d['mosaicSave']['room']
         assert original[end:]==master.read_bytes()[end:]
@@ -103,7 +106,7 @@ def run(browser,work):
         a.uncheck('#partChoices input[value=annotations]')
         a.click('#commitParts')
         a.wait_for_function("()=>$('mixProfile').getAttribute('aria-pressed')==='true'")
-        assert a.evaluate("marks.some(m=>m.name==='Review')")
+        assert a.evaluate("marks.some(m=>m.name==='Review')&&marks.some(m=>m.name==='Check'&&m.number===3)")
         assert gain(a).input_value()=='134'
         b.reload()
         b.wait_for_function('()=>!!personal&&!dirty')

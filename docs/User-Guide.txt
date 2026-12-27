@@ -1,4 +1,4 @@
-MOSAIC 2.5.0  |  Offline multiplex image stories
+MOSAIC 2.6.0  |  Offline multiplex image stories
 ==============================================
 
 START HERE
@@ -97,19 +97,32 @@ COMPARE WITH A LENS
   new one. HTML and ZIP exports retain the lens. PNG and video show the
   circle and its group label. Playback uses the saved lens settings.
 
-ROTATE THE IMAGE
+COUNT AND MEASURE
 
-* Enter a starting angle when creating a story from OME-TIFF or aligned
-  images. Minerva imports keep the original orientation.
+* Choose a layer and category. Press D and click each cell. Esc stops
+  counting. Expand the count in ROIs to export totals by layer and
+  category, including hidden marks in this waypoint.
+* Press I and drag to measure a straight line. Press T and click along a
+  path, then Enter to finish. Lengths use micrometers or millimeters if
+  calibrated, otherwise viewer pixels. Check pixel size in Studio.
+* Point and line options sets marker shape, numbering, line style and color.
+  Use G to drag points, segments and vertices. V returns to Pan.
+* Use the pencil in ROIs to edit a name, note or style. Use the Story
+  pencil to save marks before switching views. Export positions in CSV,
+  GeoJSON or QuPath GeoJSON. Flips and rotation preserve source coordinates.
+
+ROTATE OR FLIP THE IMAGE
+
+* Choose an initial orientation during OME-TIFF or image stack setup.
 * Select Rotate image beside Fit. Use the slider or enter degrees. Positive
-  turns are clockwise. Press [ or ] for a quarter turn. Reset 0° restores
-  the source image axes. Fit shows the entire rotated section.
-* Closing the panel leaves the new angle in view. Restore returns to the
-  saved waypoint. Save to waypoint changes only its angle. To keep a new
-  field, channels or marks as well, use the pencil or + beside Story.
-  Apply to all replaces all waypoint angles with the current angle.
-* Export the story before closing the viewer. Autoplay and recorded tours
-  use saved angles. Rotation leaves the original image data unchanged.
+  turns are clockwise. Press [ or ] for a quarter turn. Shift+H mirrors
+  left and right, Shift+V mirrors top and bottom after rotation.
+  Reset view (Shift+0) clears rotation and flips.
+* Close the panel to explore, or restore the waypoint to discard changes.
+  Save to waypoint changes only orientation. Apply to all replaces every
+  saved orientation. Use the Story pencil to save marks and channels too.
+* Save as HTML or ZIP to share. Autoplay and recorded tours use the saved
+  orientations. The source tiles are unchanged.
 
 RECORD VIDEO
 

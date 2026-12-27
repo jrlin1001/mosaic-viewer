@@ -1,21 +1,25 @@
 // Settings overlays never hold image data or replace the active tile cache.
 let personal=null, profilePair=null;
 const partsList={annotations:'Annotations & ROIs',groups:'Channel groups',rendering:'Rendering & lens',
- story:'Waypoints & text',rotation:'Rotation',playback:'Playback'};
+ story:'Waypoints & text',rotation:'Orientation',playback:'Playback'};
 const partsKeys=Object.keys(partsList);
 const partFields={
- annotations:['MosaicRegionInfo','Overlays','Overlay','MosaicEllipses','MosaicPolygons','Arrows','MosaicMarkOrder'],
+ annotations:['MosaicRegionInfo','Overlays','Overlay','MosaicEllipses','MosaicPolygons','MosaicPaths','Arrows','MosaicMarkOrder'],
  rendering:['MosaicLayers','Lensing','MosaicComparison','Group'],
- rotation:['MosaicRotation']
+ rotation:['MosaicRotation','MosaicFlipH','MosaicFlipV']
 };
 function takeFields(dest,src,keys){
  for(const k of keys){if(src[k]===undefined)delete dest[k];else dest[k]=clone(src[k])}
 }
 function normalizeViews(value){
  const p=parse(value);
- const used=new Set();
+ // Older exports could insert a view without assigning an ID before autosave.
+ const used=new Set(),reserved=new Set(p.wps.map(w=>w.MosaicViewId));
  p.wps.forEach((w,i)=>{
-  if(!w.MosaicViewId)w.MosaicViewId='initial-'+i;
+  if(!w.MosaicViewId){
+   w.MosaicViewId='initial-'+i;
+   while(reserved.has(w.MosaicViewId))w.MosaicViewId+='-added'
+  }
   requireThat(typeof w.MosaicViewId==='string'&&!used.has(w.MosaicViewId),'Invalid or duplicate waypoint identity.');
   used.add(w.MosaicViewId)
  });
@@ -26,7 +30,7 @@ function combineSettings(base,source,selected){
  if(partsKeys.every(want))return normalizeViews(source);
  const result=normalizeViews(base),src=normalizeViews(source);
  if(want('annotations'))takeFields(result,src,['MosaicCategories']);
- if(want('rotation'))takeFields(result,src,['Rotation']);
+ if(want('rotation'))takeFields(result,src,['Rotation','MosaicFlipH','MosaicFlipV']);
  if(want('playback'))takeFields(result,src,['MosaicPlayback']);
  if(want('story')){
   takeFields(result,src,['Title','Header','PixelsPerMicron','MosaicStart']);

@@ -5,7 +5,7 @@ let activeLayer=basicLayer,annotationAuthor=null,layerNames=new Set([basicLayer]
 const hiddenMarks={layer:new Set(),author:new Set(),category:new Set()};
 const layerLabel=m=>m.layer||basicLayer;
 const authorLabel=m=>m.author||unknownAuthor;
-const categoryLabel=m=>isArea(m)?m.category||uncategorized:'Arrows';
+const categoryLabel=m=>isROI(m)?m.category||uncategorized:'Arrows';
 function visibleMark(m){
  return !hiddenMarks.layer.has(layerLabel(m))&&!hiddenMarks.author.has(authorLabel(m))&&!hiddenMarks.category.has(categoryLabel(m))
 }
@@ -27,6 +27,7 @@ function unfilterMark(m){
  hiddenMarks.category.delete(categoryLabel(m))
 }
 function layerIndicator(){
+ updateCounter();
  const n=marks.filter(visibleMark).length;
  $('annotationLayers').title='Annotation layers · '+activeLayer+' · '+(showMarks?n:0)+' of '+marks.length+' visible';
  $('annotationLayers').classList.toggle('on',activeLayer!==basicLayer||Object.values(hiddenMarks).some(set=>set.size))
@@ -80,7 +81,7 @@ function layerDialog(){
    marks.forEach((m,i)=>{
     const row=document.createElement('label'),check=document.createElement('input');
     check.type='checkbox';check.value=i;
-    row.append(check,document.createTextNode((m.name||m.text||(isArea(m)?shapeName(m):'Arrow')+' '+(i+1))+' · '+layerLabel(m)));list.append(row)
+    row.append(check,document.createTextNode((m.name||m.text||(isROI(m)?shapeName(m):'Arrow')+' '+(i+1))+' · '+layerLabel(m)));list.append(row)
    });
    $('moveMarks').hidden=!marks.length
   }
@@ -89,7 +90,7 @@ function layerDialog(){
  if(!preview){
   $('layerAuthor').value=annotationAuthor??personal?.getAuthor()??'';
   $('layerAuthor').oninput=e=>annotationAuthor=e.target.value.trim();
-  $('layerChoice').onchange=e=>{activeLayer=e.target.value;layerNames.add(activeLayer);layerIndicator()};
+  $('layerChoice').onchange=e=>{activeLayer=e.target.value;updateCounter();layerNames.add(activeLayer);layerIndicator()};
   $('createLayer').onclick=()=>{
    const n=$('layerName').value.trim();
    if(!n)return put('error','Enter a layer name.');

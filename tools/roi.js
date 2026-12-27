@@ -7,6 +7,8 @@ const isColor=s=>typeof s==='string'&&/^#[0-9a-f]{6}$/i.test(s);
 let categories=new Map(),activeCategory=uncategorized;
 
 function checkAreas(w){
+ requireThat(w.MosaicPaths===undefined||Array.isArray(w.MosaicPaths)&&w.MosaicPaths.every(m=>
+  m&&validPath(m.type,m.points)),'Invalid point, line or polyline.');
  requireThat(!w.MosaicEllipses||Array.isArray(w.MosaicEllipses)&&w.MosaicEllipses.every(o=>
   o&&[o.x,o.y,o.u,o.v].every(Number.isFinite)&&o.x!==o.u&&o.y!==o.v),'Invalid ellipse.');
  for(const t of roiTypes)requireThat(!w.MosaicRegionInfo?.[t]||Array.isArray(w.MosaicRegionInfo[t]),'Invalid ROI metadata.');
@@ -27,7 +29,7 @@ function categoryOptions(select,current){
 }
 function categoryUI(){
  categoryOptions($('roiCategory'),activeCategory);
- $('roiSwatch').style.background=categories.get(activeCategory);
+ $('roiSwatch').style.background=categories.get(activeCategory);updateCounter();
 }
 function savePalette(){
  ex.MosaicCategories=Array.from(categories,([name,color])=>({name,color}));
@@ -45,11 +47,13 @@ function areaMarks(w){
  (w.Overlays||[]).forEach((o,i)=>add('box',i,{x:o.x,y:o.y,u:o.x+o.width,v:o.y+o.height}));
  (w.MosaicEllipses||[]).forEach(({x,y,u,v},i)=>add('ellipse',i,{x,y,u,v}));
  (w.MosaicPolygons||[]).forEach((points,i)=>add('polygon',i,{points:clone(points)}));
+ for(const path of w.MosaicPaths||[])result.push(pathFields(path));
  return result;
 }
 function areaFields(){
  const byType=t=>marks.filter(m=>m.type===t);
  return {
+  MosaicPaths:marks.filter(isPath).map(pathFields),
   Overlays:byType('box').map(m=>({x:Math.min(m.x,m.u),y:Math.min(m.y,m.v),width:Math.abs(m.x-m.u),height:Math.abs(m.y-m.v)})),
   MosaicEllipses:byType('ellipse').map(({x,y,u,v})=>({x,y,u,v})),
   MosaicPolygons:byType('polygon').map(m=>clone(m.points)),
@@ -65,6 +69,7 @@ function bounds(points){
 }
 function areaBounds(m){return bounds(m.points||[[m.x,m.y],[m.u,m.v]])}
 function shapeName(m){
+ if(isPath(m))return m.type[0].toUpperCase()+m.type.slice(1);
  if(m.type==='polygon')return 'Polygon';
  if(m.type==='box')return 'Rectangle';
  return Math.abs(Math.abs(m.x-m.u)-Math.abs(m.y-m.v))*height<1e-6?'Circle':'Oval';
@@ -89,7 +94,7 @@ function drawArea(m){
  if(m.type==='polygon'){
   for(const ring of [m.points,...(m.holes||[])]){
    ring.forEach(([x,y],i)=>ctx[i?'lineTo':'moveTo'](sx(x*height),sy(y*height)));
-   if(m!==draft)ctx.closePath();
+   if(m!==draft||tool==='moveMark')ctx.closePath();
   }
  }else{
   const x=sx(m.x*height),y=sy(m.y*height),u=sx(m.u*height),v=sy(m.v*height);
@@ -97,7 +102,7 @@ function drawArea(m){
   else ctx.ellipse((x+u)/2,(y+v)/2,Math.abs(x-u)/2,Math.abs(y-v)/2,0,0,2*Math.PI);
  }
  ctx.fill('evenodd');ctx.shadowColor='#000';ctx.shadowBlur=3;ctx.stroke();
- if(m.type==='polygon'&&m===draft){
+ if(m.type==='polygon'&&m===draft&&tool!=='moveMark'){
   const [a,b]=m.points[0],[u,v]=m.points.at(-1);
   ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(sx(u*height),sy(v*height));ctx.lineTo(sx(a*height),sy(b*height));ctx.stroke();
  }
@@ -115,6 +120,7 @@ function pixelFrame(){
  return {x,y,k};
 }
 function areaRings(m){
+ if(isPath(m))return [m.points];
  if(m.type==='polygon')return [m.points,...(m.holes||[])];
  const {x,y,u,v}=areaBounds(m);
  if(m.type==='box')return [[[x,y],[u,y],[u,v],[x,v]]];
@@ -127,29 +133,36 @@ function exportAreas(format,all,frame){
  const list=[];
  for(const [i,w] of steps.entries()){
   if(i!==index&&!all)continue;
-  for(const m of i===index?marks.filter(isArea):areaMarks(w))list.push({m,wp:i+1});
+  for(const m of i===index?marks.filter(isROI):areaMarks(w))list.push({m,wp:i+1});
  }
- requireThat(list.length,'No area ROIs to export. Draw or import a region first.');
+ requireThat(list.length,'Draw or import a point, line or area first.');
  const pixel=([x,y])=>[frame.x+x*height*frame.k,frame.y+y*height*frame.k].map(n=>+n.toFixed(8));
  const csv=format==='csv',qupath=format==='qupath';
- const rows=['roi_id,waypoint,shape,name,category,color,ring,vertex,x,y,layer,author'],features=[];
+ const rows=['roi_id,waypoint,shape,name,category,color,ring,vertex,x,y,layer,author,note,number,length_px,length_um,style'],features=[];
  for(const [i,{m,wp}] of list.entries()){
   const color=categories.get(m.category)||'#ffe261',name=m.name||'',shape=shapeName(m);
+  const path=isPath(m),line=path&&m.type!=='point';
+  const px=line?pathDistance(m.points):0,ppm=Number(ex.PixelsPerMicron);
+  const style=path?pathStyle(m):undefined;
+  const distance=line?+(px*frame.k).toFixed(8):'',microns=line&&ppm>0?+(px/ppm).toFixed(8):'';
   if(csv){
    const rings=m.points?areaRings(m):[[[m.x,m.y],[m.u,m.v]]];
    rings.forEach((ring,j)=>ring.forEach((p,v)=>rows.push(
-    [i+1,wp,shape,csvField(name),csvField(m.category),color,j,v,...pixel(p),csvField(layerLabel(m)),csvField(m.author||'')].join(',')
+    [i+1,wp,shape,csvField(name),csvField(m.category),color,j,v,...pixel(p),csvField(layerLabel(m)),csvField(m.author||''),
+     csvField(m.note),m.number||'',distance,microns,style?csvField(JSON.stringify(style)):''].join(',')
    )));
   }else{
-   const coordinates=areaRings(m).map((ring,j)=>{
+   const coordinates=path?(line?m.points.map(pixel):pixel(m.points[0])):areaRings(m).map((ring,j)=>{
     const pts=ring.map(pixel);
     // Exterior rings are counterclockwise in the numeric x/y plane.
     const area=pts.reduce((s,[x,y],k)=>{const [a,b]=pts[(k+1)%pts.length];return s+x*b-y*a},0);
     if((area<0)===(j===0))pts.reverse();
     return [...pts,pts[0]];
    });
-   const geometry={type:'Polygon',coordinates};
+   const geometry={type:path?(line?'LineString':'Point'):'Polygon',coordinates};
    const properties={name,layer:layerLabel(m),author:m.author||'',category:m.category,color,shape,waypoint:wp};
+   if(path)Object.assign(properties,{note:m.note||'',number:m.number,mosaicStyle:style});
+   if(line)Object.assign(properties,{length_px:distance,...(microns===''?{}:{length_um:microns})});
    if(qupath){
     if(m.type==='ellipse')geometry.isEllipse=true;
     const rgb=color.slice(1).match(/../g).map(h=>parseInt(h,16));
@@ -193,7 +206,8 @@ function readCSV(text){
   const field=k=>get(k).replace(/^'(?='|\s*[=+@-])/,'');
   const key=get(id),n=Number(get('ring')||0);
   requireThat(key&&get('x').trim()&&get('y').trim()&&Number.isInteger(n)&&n>=0&&n<10000,'Missing CSV coordinates or invalid ring.');
-  if(!byId.has(key))byId.set(key,{layer:field('layer'),author:field('author'),shape:get('shape')||'Polygon',name:field('name'),category:field('category'),color:get('color'),rings:new Map()});
+  if(!byId.has(key))byId.set(key,{note:field('note'),number:Number(get('number')),
+   style:get('style')?JSON.parse(get('style')):undefined,layer:field('layer'),author:field('author'),shape:get('shape')||'Polygon',name:field('name'),category:field('category'),color:get('color'),rings:new Map()});
   const item=byId.get(key);
   if(!item.rings.has(n))item.rings.set(n,[]);
   const ring=item.rings.get(n),i=Number(get('vertex')||ring.length);
@@ -218,12 +232,22 @@ function readGeoJSON(text,stats){
  for(const f of features){
   const g=f?.type==='Feature'?f.geometry:f,p=f?.properties||{},c=p.classification;
   const object=p.objectType??p.object_type;
-  if((object&&object!=='annotation')||!['Polygon','MultiPolygon'].includes(g?.type)||
+  if((object&&object!=='annotation')||!['Polygon','MultiPolygon','Point','MultiPoint','LineString','MultiLineString'].includes(g?.type)||
      g.plane?.z||g.plane?.t){stats.skipped++;continue}
   const category=(typeof c==='string'?c:c?.name||c?.names?.join(': '))||p.category||p.class;
   const color=roiColor(c?.color??c?.colorRGB)||roiColor(p.color)||roiColor(p.stroke);
+  if(!g.type.endsWith('Polygon')){
+   const dot=g.type.endsWith('Point');
+   const parts=g.type.startsWith('Multi')?g.coordinates:[g.coordinates];
+   for(const part of parts){
+    const shape=dot?'Point':part.length===2&&p.shape!=='Polyline'?'Line':'Polyline';
+    items.push({shape,rings:[dot?[part]:part],layer:p.layer,author:p.author,name:p.name||p.label,
+     category,color,note:p.note,number:p.number,style:p.mosaicStyle})
+   }
+   continue
+  }
   for(const rings of g.type==='Polygon'?[g.coordinates]:g.coordinates){
-   const shape=g.isEllipse?'Oval':p.shape;
+   const shape=g.isEllipse?'Oval':pathTypes.includes(String(p.shape).toLowerCase())?'Polygon':p.shape;
    items.push({rings,shape,layer:p.layer,author:p.author,name:p.name||p.label,category,color});
   }
  }
@@ -231,10 +255,11 @@ function readGeoJSON(text,stats){
 }
 function readAreas(text,csv,frame){
  const stats={skipped:0,outside:0,partial:0},added=[],palette=new Map(categories);
- const used=new Set(marks.filter(isArea).map(m=>m.category));
+ const used=new Set(marks.filter(isROI).map(m=>m.category));
  for(const w of steps)for(const t of roiTypes)for(const meta of w.MosaicRegionInfo?.[t]||[])used.add(meta?.category);
+ for(const w of steps)for(const m of w.MosaicPaths||[])used.add(m.category);
  const items=csv?readCSV(text):readGeoJSON(text,stats);
- requireThat(items.length<=10000,'Choose up to 10,000 area ROIs at a time.');
+ requireThat(items.length<=10000,'Choose up to 10,000 annotations at a time.');
  const point=p=>{
   requireThat(Array.isArray(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1]),'Invalid ROI vertex.');
   const xy=[(p[0]-frame.x)/frame.k/height,(p[1]-frame.y)/frame.k/height];
@@ -243,16 +268,19 @@ function readAreas(text,csv,frame){
  };
  for(const item of items){
   requireThat(Array.isArray(item.rings)&&item.rings.length,'Missing ROI boundary.');
+  const kind=String(item.shape||'').trim().toLowerCase();
+  const path=pathTypes.includes(kind);
   const rings=item.rings.map(ring=>{
-   requireThat(Array.isArray(ring)&&ring.length>=2,'Incomplete ROI boundary.');
+   requireThat(Array.isArray(ring)&&ring.length>=(kind==='point'?1:2),'Incomplete ROI boundary.');
    const pts=ring.map(point),last=pts.at(-1);
-   if(last[0]===pts[0][0]&&last[1]===pts[0][1])pts.pop();
+   if(!path&&last[0]===pts[0][0]&&last[1]===pts[0][1])pts.pop();
    return pts;
   });
   const [points,...holes]=rings;
   const b=bounds(points);
-  requireThat(b.x<b.u&&b.y<b.v,'An ROI has zero width or height.');
-  if(b.u<=0||b.v<=0||b.x>=width/height||b.y>=1){stats.outside++;continue}
+  if(path)requireThat(!holes.length&&validPath(kind,points),'Check the vertex count and length of the point or line.');
+  else requireThat(b.x<b.u&&b.y<b.v,'An ROI has zero width or height.');
+  if(path?(b.u<0||b.v<0||b.x>width/height||b.y>1):(b.u<=0||b.v<=0||b.x>=width/height||b.y>=1)){stats.outside++;continue}
   if(b.x<0||b.y<0||b.u>width/height||b.v>1)stats.partial++;
   // QuPath writes rectangles as a closed polygon without a shape hint.
   const rect=!item.shape&&points.length===4&&new Set(points.map(p=>p.join(','))).size===4&&
@@ -263,10 +291,10 @@ function readAreas(text,csv,frame){
   const shape=rect?'rectangle':String(item.shape||'Polygon').toLowerCase();
   const isOval=['circle','oval','ellipse'].includes(shape);
   const isBox=['rectangle','box','rect'].includes(shape);
-  if(csv)requireThat(isOval||isBox||shape==='polygon','CSV shapes must be rectangle, circle, oval or polygon.');
+  if(csv)requireThat(path||isOval||isBox||shape==='polygon','Use point, line, polyline, rectangle, circle, oval or polygon.');
   if(csv&&(isBox||isOval))requireThat(points.length===2&&!holes.length,'Use two opposite bounding corners for a CSV rectangle, circle or oval.');
   const simple=!holes.length&&(isOval||isBox);
-  if(!simple)requireThat(rings.every(validRing),'A polygon needs at least three vertices per ring.');
+  if(!path&&!simple)requireThat(rings.every(validRing),'A polygon needs at least three vertices per ring.');
   const category=String(item.category||'').trim()||uncategorized;
   const color=roiColor(item.color);
   const name=String(item.name||'').trim();
@@ -277,20 +305,24 @@ function readAreas(text,csv,frame){
    else stats.conflict=true;
   }
   used.add(category);
-  added.push({...annotationTags(item.layer||activeLayer,item.author),category,name,...(simple?{type:isOval?'ellipse':'box',...b}:{type:'polygon',points,holes})});
+  added.push({...annotationTags(item.layer||activeLayer,item.author),category,name,...(path?
+    {type:kind,points,...pathStyle(item.style||{}),note:String(item.note||'').slice(0,2048),
+     number:kind==='point'&&Number.isSafeInteger(item.number)&&item.number>0?item.number:undefined}
+    :simple?{type:isOval?'ellipse':'box',...b}:{type:'polygon',points,holes})});
  }
- requireThat(palette.size<=1024,'Too many categories. Filter the file to area annotations.');
+ requireThat(palette.size<=1024,'Too many categories. Filter the annotation file.');
  return {added,palette,stats};
 }
 
 function roiPanel(){
- modal('Regions of interest',
+ modal('ROIs and measurements',
   '<div id="roiEditor"><div class="row"><select id="categoryList" aria-label="Drawing category"></select>'+
   '<input id="categoryColor" type="color" aria-label="Category color"><button id="newCategory">+ Category</button></div>'+
   '<div class="row" id="categoryForm" hidden><input id="categoryName" type="text" maxlength="160" placeholder="New category name" aria-label="New category name">'+
   '<input id="newColor" type="color" aria-label="New category color" value="#ca92ff"><button id="createCategory">Add</button></div>'+
   '<div class="row spread"><strong id="roiCount"></strong><button id="saveRegions">Save waypoint…</button></div>'+
-  '<div id="areaList"></div><p class="muted">Draw a circle from its center (C) or an oval from corner to corner (E). Save the waypoint before navigating away.</p>'+
+  '<details id="pointCounts" hidden></details><label class="lengthToggle"><input type="checkbox" id="showLengths"> Show measurement labels in this session</label>'+
+  '<div id="areaList"></div><p class="muted">Choose the pen icon to edit a point or line. Use Move (G) on the image to drag a mark or vertex. Save the waypoint before leaving.</p>'+
   '<div class="row spread"><strong>Import &amp; export</strong><button id="readRegions">Import file</button></div>'+
   '<input id="roiFile" type="file" hidden accept=".csv,.geojson,.json"><div id="roiPreview" hidden><p id="roiSummary"></p>'+
   '<button class="primary" id="appendRegions">Add to current view</button></div>'+
@@ -298,6 +330,7 @@ function roiPanel(){
   '<div class="row" id="roiExports"><button id="roiCSV">CSV</button><button id="roiGeo">GeoJSON</button><button id="roiQuPath">QuPath GeoJSON</button></div>'+
   '<details><summary id="roiCoordinates"></summary><p class="muted">Unrotated pixels from the upper left. Check the source offset and downsampling before exchanging cropped or reduced images. Use 0, 0 and 1 for viewer pixels.</p>'+
   '<div class="numbers"><label>Origin X<input type="number" id="roiX" step="any"></label><label>Origin Y<input type="number" id="roiY" step="any"></label><label>Downsample<input type="number" id="roiScale" step="any" min="0"></label></div></details></div>');
+ $('showLengths').checked=showLengths;$('showLengths').onchange=e=>{showLengths=e.target.checked;redraw()};
  const list=$('areaList'),picker=$('categoryList'),file=$('roiFile'),color=$('categoryColor');
  let revision=0;
  const frame=sourceFrame();
@@ -310,10 +343,10 @@ function roiPanel(){
  for(const id of ['roiX','roiY','roiScale'])$(id).oninput=()=>{resetPreview();frameLabel()};
  function refresh(){
   resetPreview();categoryOptions(picker,activeCategory);color.value=categories.get(activeCategory);
-  const areas=marks.filter(isArea);
+  const areas=marks.filter(isROI);
   put('roiCount',areas.length+' ROI'+(areas.length===1?'':'s')+' in this view');
-  list.replaceChildren();
-  if(!areas.length)list.textContent='Draw on the image or import area ROIs.';
+  pointSummary($('pointCounts'));list.replaceChildren();
+  if(!areas.length)list.textContent='Draw or import points, lines or regions.';
   // Keep large imports usable without creating thousands of select elements.
   let shown=0;
   function more(){
@@ -323,19 +356,25 @@ function roiPanel(){
     const [dot,label,choice]=row.children;
     label.placeholder=shapeName(m)+' '+(++shown);label.value=m.name||'';
     label.setAttribute('aria-label','Name of '+label.placeholder);
-    label.oninput=()=>{m.name=label.value;changed=true};
+    label.oninput=()=>{m.name=label.value;changed=true;redraw()};
     dot.style.background=categories.get(m.category);
     categoryOptions(choice,m.category);choice.setAttribute('aria-label','Category of '+label.placeholder);
-    choice.onchange=()=>{m.category=choice.value;dot.style.background=categories.get(m.category);resetPreview();changed=true;redraw()};
+    choice.onchange=()=>{m.category=choice.value;dot.style.background=categories.get(m.category);resetPreview();changed=true;pointSummary($('pointCounts'));updateCounter();redraw()};
+    if(isPath(m))action(row,'pen','Edit '+label.placeholder,()=>penDialog(m));
     action(row,'return','Locate '+label.placeholder,()=>{
      const {x,y,u,v}=areaBounds(m),[w,h]=rotatedBounds((u-x)*height,(v-y)*height);
-     fitMode=false;cx=(x+u)*height/2;cy=(y+v)*height/2;scale=.74*Math.min(paneWidth()/w,H/h);
+     fitMode=false;cx=(x+u)*height/2;cy=(y+v)*height/2;scale=m.type==='point'?Math.max(scale,home()*4):.74*Math.min(paneWidth()/w,H/h);
      revealMark(m);constrain();$('dlg').close();
     });
     action(row,'trash','Remove '+label.placeholder,()=>{
      marks.splice(marks.indexOf(m),1);changed=true;storyUI();refresh();redraw();
     });
     list.append(row);
+    if(isPath(m)){
+     const info=document.createElement('small');info.className='pathInfo';
+     info.textContent=[shapeName(m),m.number?'#'+m.number:'',layerLabel(m),m.type==='point'?'':lengthText(pathDistance(m.points)),m.note].filter(Boolean).join(' · ');
+     list.append(info)
+    }
    }
    if(shown<areas.length){
     const next=document.createElement('button');next.textContent='Show more';next.onclick=()=>{next.remove();more()};list.append(next);
@@ -364,7 +403,7 @@ function roiPanel(){
    if(version!==revision||!file.isConnected||!$('dlg').open)return;
    const {added,palette,stats}=readAreas(text.replace(/^\uFEFF/,''),/\.csv$/i.test(source.name),pixelFrame());
    $('roiPreview').hidden=false;
-   put('roiSummary',added.length+' areas to add to this waypoint · '+stats.skipped+' unsupported · '+stats.outside+' outside the image · '+stats.partial+' partially visible.'+
+   put('roiSummary',added.length+(added.some(isPath)?' annotations':' areas')+' to add to this waypoint · '+stats.skipped+' unsupported · '+stats.outside+' outside the image · '+stats.partial+' partially visible.'+
     (stats.conflict?' Existing category colors take precedence.':''));
    $('appendRegions').disabled=!added.length;
    $('appendRegions').onclick=()=>{

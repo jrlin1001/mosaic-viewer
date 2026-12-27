@@ -75,7 +75,7 @@ $('batchOME').onclick=()=>{
  files.onchange=()=>choose(files.files,false);folder.onchange=()=>choose(folder.files,true);
  frame.onload=()=>{
   engine=frame.contentWindow.libraryEngine;
-  if(!engine?.measure){engine=null;error.textContent='Restart with the bundled Viewer 2.5.0.'}
+  if(!engine?.measure){engine=null;error.textContent='Restart with the bundled Viewer 2.6.0.'}
   ready()
  };
  frame.src='engine';

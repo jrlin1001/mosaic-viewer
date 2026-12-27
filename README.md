@@ -1,10 +1,23 @@
-# Mosaic 2.5.0
+# Mosaic 2.6.0
 
 Mosaic is an offline-capable viewer and story editor for multiplex tissue imaging. Explore an image, mix fluorescence channels, annotate regions and distribute a guided tour as one HTML file or a ZIP of image tiles. Recipients can open either format without a server or a Python installation.
 
+## Count points and measure distances
+
+| Tool | How to use it |
+| --- | --- |
+| **Point** (D) | Choose a category and layer, then click each cell or landmark. Press Esc to stop. Open **ROIs** for counts by layer and category and a counts CSV. |
+| **Line** (I) | Drag between two features for a straight distance. |
+| **Polyline** (T) | Click successive bends along a vessel or boundary. Double-click or press Enter to finish. The label shows total length. |
+| **Move** (G) | Drag a point, an endpoint or a bend. Drag a segment to move the whole path. Press V to pan. |
+
+Use **Point and line options** to set the marker, color, width, opacity, numbering and line style. Use the pencil in **ROIs** to edit a mark’s name, notes and style. Lengths use µm or mm with pixel calibration and viewer pixels otherwise. Check calibration before measuring. See [annotation exchange](docs/ROIs.md) for CSV, GeoJSON and QuPath coordinates.
+
+For an older standalone story, use **Open → Upgrade Mosaic HTML** in this viewer, then open the downloaded copy.
+
 ## Personal and master settings
 
-[Set up collaborative editing](docs/Collaboration.md) in Library or open a downloaded Viewer 2.5 HTML. **Local** automatically saves your personal settings. **Master** previews the official HTML. **Mix** chooses categories independently and **Compare** shows both versions with a linked camera. Press **Ctrl+S** for a local save. **Ctrl+Shift+S** opens **Update master** for an explicit, selective update. **Save as** creates a separate copy.
+[Set up collaborative editing](docs/Collaboration.md) in Library or open a downloaded Viewer 2.6 HTML. **Local** automatically saves your personal settings. **Master** previews the official HTML. **Mix** chooses categories independently and **Compare** shows both versions with a linked camera. Press **Ctrl+S** for a local save. **Ctrl+Shift+S** opens **Update master** for an explicit, selective update. **Save as** creates a separate copy.
 
 **[OME-TIFF contrast](docs/Import.md#tissue-aware-contrast-and-histograms)** lets you estimate marker ranges inside a tissue mask, preview intensity histograms and adjust black point, white point and gamma before creating a story. For cohorts, use **Batch OME-TIFF → Shared by marker** in Library to apply consistent display settings across slides.
 
@@ -61,11 +74,11 @@ Both groups use the same registered image. The viewer does not register separate
 
 [Try the Channels lesson](https://jrlin1001.github.io/mosaic-viewer/guide/#channels). To reproduce the [Orion CRC04 tumor budding view](https://labsyspharm.github.io/orion-crc/minerva-story/P37_S32-CRC04/index.html#s=1#w=7#g=6#m=-1#a=-100_-100#v=57.6399_1.5058_0.1615#o=-100_-100_1_1#p=Q#r=133), paste that full link into **From URL**, select **Fetch story**, then **Stream story**. The circle shows H&E over Tumor fluorescence at the same magnification. The link opens with a radius of 133 pixels. Restore returns to the authored view at 150 pixels. Use registered groups from the same tissue section. Mosaic assumes their coordinates already match.
 
-## Rotate the image while building a story
+## Rotate or flip the image while building a story
 
-1. For a new OME-TIFF or aligned image stack, enter **Rotation (° clockwise)** during setup. An imported Minerva story starts with its published orientation.
-2. Choose **Rotate image** beside **Fit**. Drag the slider or enter an angle such as `−12.5°` (type `-12.5`). Positive angles rotate clockwise. Press **[** or **]** to turn by 90°. **Reset 0°** shows the original image axes.
-3. **Save to waypoint** changes only that waypoint’s angle. To keep the previous view and create a new one, rotate and use **+** beside Story. **Apply to all** replaces every saved angle. The target beside Next restores the saved view after a temporary turn.
+1. For a new OME-TIFF or aligned image stack, choose the starting rotation and flips during setup. An imported Minerva story starts with its published orientation.
+2. Choose **Rotate image** beside **Fit**. Drag the slider or enter an angle such as `−12.5°` (type `-12.5`). Positive angles rotate clockwise. Press **[** or **]** to turn by 90°. **Horizontal** (Shift+H) mirrors left and right. **Vertical** (Shift+V) mirrors top and bottom. Both work in screen coordinates after rotation. **Reset view** (Shift+0) clears flips and rotation.
+3. **Save to waypoint** changes only that waypoint’s orientation. To keep the previous view and create a new one, rotate and use **+** beside Story. **Apply to all** replaces all saved orientations. The target beside Next restores the saved view after a temporary turn.
 4. **Save as** saves the changes. HTML, ZIP, autoplay and video use the saved orientations. Drawing coordinates and raw image pixels stay unchanged.
 
 [Try it on XT344](https://jrlin1001.github.io/mosaic-viewer/XT344.html). The initial orientation is −137°. Use **Fit** after turning to see the whole section.
@@ -145,7 +158,7 @@ To convert a grayscale CYX or YX OME-TIFF, install the optional dependencies fir
 python -m pip install -r tools/requirements.txt
 python tools/mosaic.py slide.ome.tif slide.zip --select 1,3,7,12 --names Hoechst,Pan-CK,CD45,CD31
 python tools/mosaic.py slide.ome.tif project.zip --story project.story.json
-python tools/mosaic.py slide.ome.tif region.html --region 1000 2000 2048 1536 --rotation -12.5
+python tools/mosaic.py slide.ome.tif region.html --region 1000 2000 2048 1536 --rotation -12.5 --flip-horizontal
 ```
 
 Use a new output filename each time. For detailed instructions, see the [user guide](docs/User-Guide.txt).

@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https: http://localhost:* http://127.0.0.1:*; img-src data: blob: 'self' file:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="generator" content="Mosaic Viewer 2.6.0">
 <title>Mosaic • Multiplex imaging</title>
 <style>
 *{box-sizing:border-box} :root{color-scheme:dark;--ink:#f5f5fa;--muted:#a6a6b7;--line:#30313d;--panel:#181920;--accent:#b6a2ff;--base:#101116;font:14px/1.45 'Segoe UI',Arial,sans-serif}
@@ -229,6 +230,24 @@ dialog label{display:block;color:#dcdcea;margin:14px 0;font-size:13px}.option{wi
 #ceSetup{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-top:14px}
 #ceSetup select{min-width:0;flex:1}
 #ceSetup button{padding:9px}
+#mirrors{margin-top:10px}
+#penForm label{margin:7px 0;flex:1}
+#penForm select{margin:6px 0 12px}
+#penForm #pathInk{height:24px;width:24px}
+#penForm .row{gap:10px}
+#countStatus{top:115px;left:17px;max-width:70%;padding:5px 10px;color:#96fff1;font-size:13px;overflow-wrap:anywhere}
+#pointCounts{max-height:140px;overflow:auto;margin:10px 0;padding:8px;background:#22232d;border-radius:6px;font-size:13px;overflow-wrap:anywhere}
+#pointCounts summary{color:#96fff1}
+#pointCounts button{margin-top:6px}
+#areaList .pathInfo{display:block;font-size:12px;color:#a9e8df;overflow-wrap:anywhere}
+#roiEditor .lengthToggle{margin:5px 0}
+#tools{max-width:calc(100% - 212px);overflow-x:auto;scrollbar-width:thin}
+#tools .pipe{flex:none}
+#tools .icon{width:31px}
+#pathDone{padding:4px 8px;font-size:12px}
+@media(max-width:1000px){#tools{max-width:calc(100% - 160px)}#tools .icon{width:28px}}
+@media(max-width:760px){#tools{max-width:calc(100% - 120px)}#tools .icon{width:27px}#countStatus{top:92px;left:8px}}
+@media(max-width:510px){#tools{max-width:calc(100% - 128px)}#tools .icon{width:26px}#roiCategory{width:94px}}
 </style></head>
 <body>
 <header>
@@ -254,16 +273,23 @@ dialog label{display:block;color:#dcdcea;margin:14px 0;font-size:13px}.option{wi
 <div id="matchPoint" hidden></div>
 <div class="bar" id="tools">
 <button class="icon on" id="pan" data-i="hand" title="Pan (V)"></button>
+<button class="icon" id="point" data-i="point" title="Count points (D)"></button>
+<button class="icon" id="line" data-i="line" title="Measure line (I)"></button>
+<button class="icon" id="polyline" data-i="polyline" title="Measure polyline (T)"></button>
 <button class="icon" id="box" data-i="box" title="Draw rectangle (R)"></button>
 <button class="icon" id="circle" data-i="circle" title="Circle from center (C)"></button>
 <button class="icon" id="ellipse" data-i="ellipse" title="Oval from corners (E)"></button>
 <button class="icon" id="polygon" data-i="polygon" title="Freehand polygon ROI (P)"></button>
 <button class="icon" id="arrow" data-i="arrow" title="Draw arrow (A)"></button>
 <div class="pipe"></div>
+<button class="icon" id="moveMark" data-i="moveMark" title="Move annotations or vertices (G)"></button>
+<button class="icon" id="penOptions" data-i="options" title="Point and line options"></button>
 <button class="icon" id="undo" data-i="undo" title="Undo last annotation"></button>
 <button class="icon" id="marks" data-i="eye" title="Show or hide annotations"></button>
 </div>
+<div class="bar" id="countStatus" role="status" hidden></div>
 <div class="bar" id="roiBar">
+<button id="pathDone" hidden>Finish</button>
 <span id="roiSwatch" class="roiDot"></span><select id="roiCategory" aria-label="ROI category for drawing"></select>
 <button id="roiManager" title="Manage, import or export regions of interest">ROIs <span id="roiTotal">0</span></button>
 <button id="annotationLayers" data-i="layers" aria-label="Annotation layers"><span>Layers</span></button>
@@ -292,11 +318,15 @@ dialog label{display:block;color:#dcdcea;margin:14px 0;font-size:13px}.option{wi
 <button class="icon" id="fit" data-i="fit" title="Fit image (0)"></button>
 <div class="pipe"></div><button id="rotate" data-i="rotate" title="Rotate image" aria-controls="rotationPanel" aria-expanded="false"><span id="angleLabel">0°</span></button>
 </div>
-<div id="rotationPanel" role="group" aria-label="Image rotation" hidden>
-<div class="row"><h2 class="grow">Rotation</h2><input id="rotationInput" aria-label="Clockwise degrees" type="number" step="any" required>°<button class="icon" id="closeRotation" data-i="close" title="Close rotation controls"></button></div>
+<div id="rotationPanel" role="group" aria-label="Image orientation" hidden>
+<div class="row"><h2 class="grow">Orientation</h2><input id="rotationInput" aria-label="Clockwise degrees" type="number" step="any" required>°<button class="icon" id="closeRotation" data-i="close" title="Close rotation controls"></button></div>
 <input id="rotationSlider" type="range" min="-180" max="180" step="0.1" value="0" aria-label="Rotation in degrees">
-<div class="row"><button id="turnLeft" title="Rotate counterclockwise ([)">−90°</button><button id="zeroAngle">Reset 0°</button><button id="turnRight" title="Rotate clockwise (])">+90°</button></div>
-<p class="muted">Positive angles turn clockwise. Save only the angle here or use + to add a new view.</p>
+<div class="row"><button id="turnLeft" title="Rotate counterclockwise ([)">−90°</button><button id="zeroAngle">Reset view</button><button id="turnRight" title="Rotate clockwise (])">+90°</button></div>
+<div class="row" id="mirrors">
+<button id="flipH" aria-pressed="false" title="Flip horizontally (Shift+H)">↔ Horizontal</button>
+<button id="flipV" aria-pressed="false" title="Flip vertically (Shift+V)">↕ Vertical</button>
+</div>
+<p class="muted">Flips follow screen axes after rotation. Save here to update orientation only.</p>
 <div class="row"><button id="rotateAll">Apply to all</button><button id="saveAngle" class="primary">Save to waypoint</button></div>
 </div>
 <div id="notice" role="status" hidden></div><div id="scale"></div>
@@ -367,6 +397,11 @@ if(boot.tiles){
 }
 const shell='<!doctype html>\n'+document.documentElement.outerHTML;
 const icons={
+ point:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z',
+ line:'M6 18 18 6M2 17h5v5H2ZM17 2h5v5h-5Z',
+ polyline:'M3 18 8 6 16 16 21 4M2 17h2v2H2ZM7 5h2v2H7Zm8 10h2v2h-2Zm5-12h2v2h-2Z',
+ moveMark:'M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3',
+ options:'M3 7h5m4 0h9M3 17h9m4 0h5M8 5h4v4H8Zm4 10h4v4h-4Z',
  disk:'M4 3h12l5 5v13H3V3h1M7 3v6h9V3M7 21v-8h10v8',
  circle:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0Z',
  ellipse:'M22 12a10 6 0 1 1-20 0 10 6 0 1 1 20 0Z',
@@ -427,7 +462,7 @@ function parse(exhibit){
  requireThat(d.Images?.length===1,'Choose a single-image Minerva exhibit. Multi-image layouts are unsupported.');
  const degrees=d.Rotation??0;
  requireThat((typeof degrees==='number'||typeof degrees==='string'&&degrees.trim())&&Number.isFinite(+degrees),'Invalid image rotation.');
- d.Rotation=Number(degrees);
+ d.Rotation=Number(degrees);checkFlips(d);
  const {Width:w,Height:h,MaxLevel:m=0,TileSize:t=[1024,1024]}=image;
  const [u,v]=Array.isArray(t)?t:[t,t];
  requireThat([w,h,u,v].every(a=>Number.isSafeInteger(a)&&a>0)&&Number.isInteger(m)&&m>=0&&m<32,'Invalid image dimensions or pyramid levels.');
@@ -465,7 +500,7 @@ function parse(exhibit){
     &&(wp.Overlays||[]).every(o=>[o.x,o.y,o.width,o.height].every(Number.isFinite)),'Invalid annotations.');
   if(wp.MosaicPolygons!==undefined)requireThat(Array.isArray(wp.MosaicPolygons)&&wp.MosaicPolygons.every(validRing),
    'Invalid polygon ROI. Each outline needs at least three coordinate pairs.');
-  checkAreas(wp);
+  checkAreas(wp);checkFlips(wp);
   if(wp.MosaicLayers)requireThat(Array.isArray(wp.MosaicLayers)&&wp.MosaicLayers.length===cc.length,'Invalid channel settings.');
  }
  return {d,image,w,h,u,v,m,cc,sets,wps};
@@ -541,7 +576,20 @@ const sx=x=>(x-cx)*scale+paneWidth()/2,sy=y=>(y-cy)*scale+H/2;
 // Keep pixel coordinates and waypoints in the original image. Minerva rotates
 // the viewport clockwise around its center, including at non-right angles.
 // Store degrees in project data and use radians for the canvas transform.
-let angle=0,viewDegrees=0;
+let angle=0,viewDegrees=0,flipH=false,flipV=false;
+const transformed=()=>angle!==0||flipH||flipV;
+function checkFlips(obj){
+ for(const key of ['MosaicFlipH','MosaicFlipV'])
+  requireThat(obj[key]===undefined||typeof obj[key]==='boolean','Invalid image flip.');
+}
+function orientationFields(){
+ return {MosaicFlipH:flipH===!!ex.MosaicFlipH?undefined:flipH,
+         MosaicFlipV:flipV===!!ex.MosaicFlipV?undefined:flipV};
+}
+// Undo the local drawing transform for readable arrow and measurement text.
+function upright(){
+ ctx.rotate(-angle);ctx.scale(flipH?-1:1,flipV?-1:1)
+}
 function signedDegrees(value){
  const d=value%360;
  return d>180?d-360:d< -180?d+360:d;
@@ -551,8 +599,13 @@ function setRotation(value,typing=false){
  viewDegrees=signedDegrees(value);
  angle=viewDegrees*Math.PI/180;
  const label=+viewDegrees.toFixed(6);
- put('angleLabel',label+'°');
- $('rotate').title='Rotate image ('+label+'°)';
+ const summary=label+'°'+(flipH?' ↔':'')+(flipV?' ↕':'');
+ put('angleLabel',summary);
+ $('rotate').title='Orientation ('+summary+')';
+ $('rotate').setAttribute('aria-label',$('rotate').title);
+ for(const [id,on] of [['flipH',flipH],['flipV',flipV]]){
+  $(id).classList.toggle('on',on);$(id).setAttribute('aria-pressed',on)
+ }
  $('rotationSlider').value=viewDegrees;
  if(!typing)$('rotationInput').value=label;
 }
@@ -580,10 +633,12 @@ $('rotationInput').onblur=()=>setRotation(viewDegrees);
 $('rotationSlider').oninput=e=>turn(e.target.valueAsNumber);
 $('turnLeft').onclick=()=>turn(viewDegrees-90);
 $('turnRight').onclick=()=>turn(viewDegrees+90);
-$('zeroAngle').onclick=()=>turn(0);
+$('zeroAngle').onclick=()=>{if(!drag){flipH=flipV=false;turn(0)}};
+$('flipH').onclick=()=>{if(!drag){flipH=!flipH;turn(viewDegrees)}};
+$('flipV').onclick=()=>{if(!drag){flipV=!flipV;turn(viewDegrees)}};
 
 function saveRotation(all){
- if(all&&steps.length>1&&!confirm('Set every waypoint to '+(+viewDegrees.toFixed(6))+'°? This replaces individual angles.'))return;
+ if(all&&steps.length>1&&!confirm('Set every waypoint to '+$('angleLabel').textContent+'? This replaces individual angles and flips.'))return;
  for(const w of all?steps:[steps[index]]){
   // Minerva stores arrow directions in screen space. Preserve the direction
   // relative to the tissue, even on imported arrows with no explicit tail.
@@ -591,16 +646,19 @@ function saveRotation(all){
   if(delta)for(const a of w.Arrows||[])a.Angle=signedDegrees((+a.Angle||0)+delta);
   if(all||viewDegrees===signedDegrees(ex.Rotation))delete w.MosaicRotation;
   else w.MosaicRotation=viewDegrees;
+  if(all){delete w.MosaicFlipH;delete w.MosaicFlipV}
+  else Object.assign(w,orientationFields());
  }
- if(all)ex.Rotation=viewDegrees;
+ if(all)Object.assign(ex,{Rotation:viewDegrees,MosaicFlipH:flipH,MosaicFlipV:flipV});
  changed=true;toggleRotation(false);$('rotate').focus();
- say((all?'All waypoint angles updated.':'Waypoint angle saved.')+' Export to keep changes.');
+ say((all?'All orientations updated.':'Waypoint orientation saved.')+' Export to keep changes.');
 }
 $('rotateAll').onclick=()=>saveRotation(true);
 $('saveAngle').onclick=()=>saveRotation(false);
 const plane=document.createElement('canvas');
 function unrotate(x,y){
  const c=Math.cos(angle),s=Math.sin(angle);
+ if(flipH)x=-x;if(flipV)y=-y;
  return [c*x+s*y,c*y-s*x];
 }
 function rotatedBounds(w,h){
@@ -609,7 +667,7 @@ function rotatedBounds(w,h){
 }
 function rotateView(ratio){
  const x=paneWidth()*ratio/2,y=H*ratio/2;
- ctx.translate(x,y);ctx.rotate(angle);ctx.translate(-x,-y);
+ ctx.translate(x,y);ctx.scale(flipH?-1:1,flipV?-1:1);ctx.rotate(angle);ctx.translate(-x,-y);
 }
 function paint(){
  dirty=false;drawID++;waiting=0;missing=0;
@@ -620,7 +678,7 @@ function paint(){
  const X=x=>Math.round(sx(x)*ratio),Y=y=>Math.round(sy(y)*ratio);
  // Composite visible tiles before rotating once to avoid seams along tile edges.
  let dest=ctx,left=0,top=0;
- if(angle){
+ if(transformed()){
   left=Math.max(X(0),Math.floor((pwView-spanX)*ratio/2)-1);
   top=Math.max(Y(0),Math.floor((H-spanY)*ratio/2)-1);
   const pw=Math.max(1,Math.min(X(width),Math.ceil((pwView+spanX)*ratio/2)+1)-left);
@@ -667,14 +725,14 @@ function paint(){
    ctx.beginPath();ctx.rect(0,0,pwView*ratio,canvas.height);ctx.clip();
   }
   composite(dest,mix,cx,cy,spanX,spanY);
-  if(angle){rotateView(ratio);ctx.drawImage(plane,left,top)}
+  if(transformed()){rotateView(ratio);ctx.drawImage(plane,left,top)}
   if(lens)paintLens(ratio,composite);
   ctx.setTransform(ratio,0,0,ratio,offset,0);
-  if(angle)rotateView(1);
+  if(transformed())rotateView(1);
   if(showMarks){
    const alternate=offset&&profilePair, palette=categories;
    if(alternate)categories=alternate.categories;
-   try{for(const m of alternate?alternate.marks:marks)if(visibleMark(m))drawMark(m);if(draft)drawMark(draft)}
+   try{for(const m of alternate?alternate.marks:marks)if(visibleMark(m)&&m!==drag?.pick?.original)drawMark(m);if(draft)drawMark(draft)}
    finally{categories=palette}
   }
   if(comparison)ctx.restore();
@@ -704,13 +762,14 @@ function paint(){
  $('scale').innerHTML=Number(d.toPrecision(3))+(ppm?' µm':' px')+'<div style="width:'+d*scale*(ppm||1)+'px"></div>';
 }
 function drawMark(m){
+ if(isPath(m))return drawPath(m);
  if(isArea(m))return drawArea(m);
  const x=sx(m.x*height),y=sy(m.y*height),u=sx(m.u*height),v=sy(m.v*height);
  ctx.save();ctx.shadowColor='#000';ctx.shadowBlur=4;ctx.strokeStyle='white';ctx.lineWidth=2;ctx.fillStyle='white';
  const a=Math.atan2(v-y,u-x);
  if(!m.hide){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.stroke();ctx.beginPath();ctx.moveTo(u,v);
  ctx.lineTo(u-16*Math.cos(a-.36),v-16*Math.sin(a-.36));ctx.lineTo(u-16*Math.cos(a+.36),v-16*Math.sin(a+.36));ctx.fill()}
- if(m.text){ctx.translate(x,y);ctx.rotate(-angle);ctx.font='600 14px Arial';ctx.fillText(m.text,0,-5)}
+ if(m.text){ctx.translate(x,y);upright();ctx.font='600 14px Arial';ctx.fillText(m.text,0,-5)}
  ctx.restore()
 }
 function home(){const [w,h]=rotatedBounds(width,height);return Math.min(paneWidth()/w,H/h)}
@@ -853,7 +912,7 @@ function storyUI(){
   b.onclick=()=>visit(i);$('rail').append(b)
  });
  $('prev').disabled=index===0;$('next').innerHTML=index===steps.length-1?'Restart '+icon('reset'):'Next '+icon('right');
- $('undo').disabled=!marks.length;put('roiTotal',marks.filter(isArea).length);
+ $('undo').disabled=!marks.length;put('roiTotal',marks.filter(isROI).length);
 }
 let openAtCurrent=false;
 function visit(i,overrides,automatic=false){
@@ -862,7 +921,9 @@ function visit(i,overrides,automatic=false){
  index=i;const w=overrides?{...steps[i],...overrides}:steps[i];
  assignGroup(groups.findIndex(g=>g.name===w.Group),w.MosaicLayers);
  loadComparison(w.MosaicComparison);
- loadLens(comparison?null:w.Lensing);toggleRotation(false);setRotation(savedDegrees(w));
+ loadLens(comparison?null:w.Lensing);toggleRotation(false);
+ flipH=w.MosaicFlipH??ex.MosaicFlipH??false;flipV=w.MosaicFlipV??ex.MosaicFlipV??false;
+ setRotation(savedDegrees(w));
  if(w.MosaicFit||!w.Pan||!(+w.Zoom>0))fit();
  else{fitMode=false;cx=w.Pan[0]*height;cy=w.Pan[1]*height;scale=paneWidth()*w.Zoom/height;constrain()}
  marks=areaMarks(w);
@@ -872,25 +933,30 @@ function visit(i,overrides,automatic=false){
  }
  // Restore drawing order for Undo, falling back to grouped legacy annotations.
  if(Array.isArray(w.MosaicMarkOrder)&&w.MosaicMarkOrder.length===marks.length){
-  const byType=new Map([...roiTypes,'arrow'].map(t=>[t,marks.filter(m=>m.type===t).reverse()]));
+  const byType=new Map([...roiTypes,...pathTypes,'arrow'].map(t=>[t,marks.filter(m=>m.type===t).reverse()]));
   const ordered=w.MosaicMarkOrder.map(t=>byType.get(t)?.pop());
   if(ordered.every(Boolean))marks=ordered
  }
  setTool('pan');toggleMarks(true);storyUI();redraw();personal?.afterVisit()
 }
 function capture(){
- return {MosaicComparison:comparison?clone(comparison):undefined,Lensing:lens?clone(lens):undefined,MosaicRotation:viewDegrees===signedDegrees(ex.Rotation)?undefined:viewDegrees,
+ return {...orientationFields(),MosaicComparison:comparison?clone(comparison):undefined,Lensing:lens?clone(lens):undefined,MosaicRotation:viewDegrees===signedDegrees(ex.Rotation)?undefined:viewDegrees,
  Group:groups[group].name,Zoom:scale*height/paneWidth(),Pan:[cx/height,cy/height],MosaicFit:fitMode,MosaicLayers:clone(layers),
  ...areaFields(),
  MosaicMarkOrder:marks.map(m=>m.type),
  Arrows:marks.filter(m=>m.type==='arrow').map(m=>({MosaicLayer:layerLabel(m),MosaicAuthor:m.author||'',Point:[m.u,m.v],Angle:(Math.atan2(m.v-m.y,m.u-m.x)+angle)*180/Math.PI,Text:m.text||'',HideArrow:!!m.hide,MosaicTail:[m.x,m.y]}))}
 }
 let draft=null,drag=null;
-const drawingTools=['pan','box','ellipse','circle','polygon','arrow'];
+const drawingTools=['moveMark','point','line','polyline','pan','box','ellipse','circle','polygon','arrow'];
 function setTool(t){
- tool=t;draft=drag=null;
+ tool=t;draft=drag=null;updateCounter();$('undo').disabled=!marks.length;
+ $('pathDone').hidden=t!=='polyline';
+ if(t==='point')say(countContinuously?'Click to count. Esc returns to Pan.':'Click to place a point.');
+ if(t==='line')say('Drag to measure. Esc cancels.');
+ if(t==='polyline')say('Click each bend. Double-click or press Enter to finish.');
+ if(t==='moveMark')say('Drag a mark or a line vertex. Esc cancels.');
  for(const id of drawingTools){$(id).classList.toggle('on',id===t);$(id).setAttribute('aria-pressed',id===t)}
- canvas.style.cursor=t==='pan'?'grab':'crosshair';
+ canvas.style.cursor=t==='pan'?'grab':t==='moveMark'?'move':'crosshair';
  if(t!=='pan')toggleMarks(true);
  if(t==='circle')say('Drag from the center to the edge. Esc cancels.');
  if(t==='ellipse')say('Drag between opposite corners of the oval. Esc cancels.');
@@ -903,8 +969,10 @@ for(const id of ['zoom','layers','extra','groups','reset','undo','marks']){
  $(id).addEventListener('pointerdown',pausePlayback);
  $(id).addEventListener('input',pausePlayback);
 }
+$('pathDone').onclick=finishPath;
 $('undo').onclick=()=>{if(!showMarks)return;
- for(let i=marks.length-1;i>=0;i--)if(visibleMark(marks[i])){marks.splice(i,1);storyUI();redraw();break}};
+ if(tool==='polyline'&&draft){draft.points.pop();if(!draft.points.length)draft=null;$('undo').disabled=!draft&&!marks.length;redraw();return}
+ for(let i=marks.length-1;i>=0;i--)if(visibleMark(marks[i])){marks.splice(i,1);changed=true;storyUI();redraw();break}};
 $('marks').onclick=()=>toggleMarks(!showMarks);
 $('fit').onclick=fit;$('in').onclick=()=>zoom(1.4);$('out').onclick=()=>zoom(1/1.4);$('percent').onclick=()=>zoom(1/scale);
 /*__FOCUS__*/
@@ -935,7 +1003,7 @@ function finishROI(e){
  return points.length>=3&&Math.abs(twiceArea)*px*px>=24
 }
 canvas.onwheel=e=>{pausePlayback();e.preventDefault();if(!drag)zoom(Math.exp(-clamp(e.deltaY*(e.deltaMode?16:1),-220,220)*.002),localX(e.offsetX),e.offsetY)};
-canvas.ondblclick=e=>{if(tool==='pan'&&!lensHit(e))zoom(2,localX(e.offsetX),e.offsetY)};
+canvas.ondblclick=e=>{if(tool==='polyline')finishPath();else if(tool==='pan'&&!lensHit(e))zoom(2,localX(e.offsetX),e.offsetY)};
 canvas.onpointerdown=e=>{
  if(e.button||drag)return;
  const [x,y]=point(e);
@@ -943,7 +1011,12 @@ canvas.onpointerdown=e=>{
  pausePlayback();canvas.setPointerCapture(e.pointerId);
  if(beginLensDrag(e))return;
  drag={id:e.pointerId,pane:paneOffset(e.offsetX),x:e.offsetX,y:e.offsetY,cx,cy,a:x/height,b:y/height};
- if(tool==='pan')canvas.style.cursor='grabbing';
+ if(tool==='moveMark'){
+  drag.pick=pickMark(drag.a,drag.b);
+  if(!drag.pick){drag=null;say('Drag a visible annotation or a line vertex.')}
+ }
+ else if(pathTypes.includes(tool)){startPath(x,y);$('undo').disabled=false}
+ else if(tool==='pan')canvas.style.cursor='grabbing';
  else if(tool==='polygon'){toggleMarks(true);draft={type:tool,category:activeCategory,points:[[x/height,y/height]]}}
  else draft={type:tool==='circle'?'ellipse':tool,category:activeCategory,x:x/height,y:y/height,u:x/height,v:y/height}
 };
@@ -958,6 +1031,11 @@ canvas.onpointermove=e=>{
   return;
  }
  if(drag.lens){moveLens(e);return}
+ if(drag.pick){movePicked(x,y);return}
+ if(pathTypes.includes(tool)){
+  if(tool==='line'){draft.points[1]=vertex(x,y);redraw()}
+  return
+ }
  if(tool==='pan'){
   const [dx,dy]=unrotate(e.offsetX-drag.x,e.offsetY-drag.y);
   fitMode=false;cx=drag.cx-dx/scale;cy=drag.cy-dy/scale;constrain()
@@ -968,6 +1046,13 @@ canvas.onpointermove=e=>{
 };
 canvas.onpointerup=e=>{
  if(drag?.id!==e.pointerId)return;
+ if(drag.pick){
+  if(draft&&(!isPath(draft)||validPath(draft.type,draft.points))){
+   marks[drag.pick.i]=draft;changed=true;storyUI()
+  }
+  setTool('pan');return
+ }
+ if(pathTypes.includes(tool)){endPath(e);return}
  if(draft&&(tool==='polygon'?finishROI(e):isArea(draft)?finishArea(e):Math.hypot(e.offsetX-drag.x,e.offsetY-drag.y)>4)){
   tagNewMark(draft);marks.push(draft);say('Use Edit or + to save this annotation in a waypoint.');storyUI()
  }else if(tool==='polygon')say('Trace a larger region to create an ROI.');
@@ -984,31 +1069,35 @@ document.onkeydown=e=>{
  if(e.key==='Escape'&&!$('rotationPanel').hidden){$('closeRotation').click();return}
  if($('dlg').open||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
  if(profilePair&&!['+','-','=','0','f','m','Escape'].includes(e.key))return;
- if(document.body.classList.contains('profilePreview')&&['r','c','e','a','p'].includes(e.key))return;
+ if(document.body.classList.contains('profilePreview')&&['r','c','e','a','p','d','i','t','g'].includes(e.key))return;
  if(drag&&e.key!=='Escape'){e.preventDefault();return}
  if(e.key===' '&&e.target.tagName!=='BUTTON'){
   e.preventDefault();if(!e.repeat)playButton.click();return
  }
  if(e.key==='Escape')pausePlayback();
  if(e.key==='1'||e.key==='2'){setLayout(e.key==='1'?'standard':'focus');return}
- const key={m:'mapToggle','[':'turnLeft',']':'turnRight',ArrowRight:'next',ArrowLeft:'prev','+':'in','=':'in','-':'out','0':'fit',f:'full',l:'lens',b:'compare',v:'pan',r:'box',c:'circle',e:'ellipse',a:'arrow',p:'polygon',Escape:'pan'}[e.key];
+ if(tool==='polyline'&&e.key==='Enter'){e.preventDefault();finishPath();return}
+ if(e.shiftKey&&['KeyH','KeyV','Digit0'].includes(e.code)){
+  e.preventDefault();if(!e.repeat)$({KeyH:'flipH',KeyV:'flipV',Digit0:'zeroAngle'}[e.code]).click();return
+ }
+ const key={d:'point',i:'line',t:'polyline',g:'moveMark',m:'mapToggle','[':'turnLeft',']':'turnRight',ArrowRight:'next',ArrowLeft:'prev','+':'in','=':'in','-':'out','0':'fit',f:'full',l:'lens',b:'compare',v:'pan',r:'box',c:'circle',e:'ellipse',a:'arrow',p:'polygon',Escape:'pan'}[e.key];
  if(key){e.preventDefault();$(key).click()}
 };
 function edit(add){
- modal(add?'Add waypoint':'Edit waypoint','<label>Title<input type="text" id="name"></label><label>Narrative<textarea id="note" rows="4"></textarea></label>'+(add?'<p>Capture this field, rotation, channel mix, comparison and annotations after the current waypoint.</p>':'<label><input type="checkbox" id="update" checked> Replace saved view, rotation, channels, comparison and annotations</label>')+'<div class="row"><button id="del" class="danger" hidden>Delete</button><div class="grow"></div><button id="save" class="primary">Save waypoint</button></div>');
+ modal(add?'Add waypoint':'Edit waypoint','<label>Title<input type="text" id="name"></label><label>Narrative<textarea id="note" rows="4"></textarea></label>'+(add?'<p>Capture this field, orientation, channel mix, comparison and annotations after the current waypoint.</p>':'<label><input type="checkbox" id="update" checked> Replace saved view, orientation, channels, comparison and annotations</label>')+'<div class="row"><button id="del" class="danger" hidden>Delete</button><div class="grow"></div><button id="save" class="primary">Save waypoint</button></div>');
  const old=steps[index];$('name').value=add?'':old.Name||'';$('note').value=add?'':old.Description||'';$('name').focus();
  $('del').hidden=add||steps.length<2;
  $('del').onclick=()=>{if(!confirm('Delete this waypoint?'))return;steps.splice(index,1);changed=true;$('dlg').close();visit(Math.min(index,steps.length-1))};
  $('save').onclick=()=>{
   if(!$('name').value.trim())return put('error','Enter a waypoint title.');
-  const w={...(add?{}:old),...(add||$('update').checked?capture():{}),Name:$('name').value.trim(),Description:$('note').value};
+  const w={...(add?{MosaicViewId:revisionID()}:old),...(add||$('update').checked?capture():{}),Name:$('name').value.trim(),Description:$('note').value};
   if(add)steps.splice(++index,0,w);else steps[index]=w;
   changed=true;$('dlg').close();visit(index);say('Waypoint saved in memory. Export to keep a copy.')
  }
 }
 $('add').onclick=()=>edit(true);$('edit').onclick=()=>edit(false);
 $('help').onclick=()=>{
- modal('About this image','<div id="helptext"><p id="about"></p><p class="muted" id="credit"></p><h3>Explore</h3><p>Drag to pan, scroll to zoom, or press 0 to fit. Use ← and → for waypoints. Autoplay shows each loaded view for 1–600 seconds. Select Loop to repeat. Press Escape to pause. Ctrl+S saves the current view and settings. Ctrl+Shift+S opens Save as. Press 2 for floating channels, 1 to restore the sidebar, or F for the full image. Drag the handle to reposition the toolbar. Choose Record video to save the tour as MP4 or WebM. Clear Play all saved waypoints once to record a manual walkthrough. Change a channel color by clicking its swatch. The slider changes brightness.</p><h3>Author</h3><p>Press B or choose Side by side to compare two groups. Pan or zoom in either pane. Adjust A or B independently and use the central arrows to swap views. Press L or choose Lens beside Channels to compare a second group in the same field. In Pan mode drag inside the lens to move it or drag its rim to resize. Save the lens with the waypoint. Use Rotate beside Fit to set an angle. Press [ or ] for quarter turns. Save to waypoint updates just its angle. Apply to all replaces all waypoint angles. Choose a category before drawing an area. Drag a circle from its center (C), an oval from opposite corners (E), a box (R) or an arrow (A). Open ROIs to manage categories and import or export CSV, GeoJSON or QuPath GeoJSON. For a freehand region of interest, press P and drag around the boundary. Release to close the polygon or press Esc to cancel. Undo removes the last mark. Save before changing waypoints. Use Studio to organize waypoints, rename groups and edit project settings. Choose From URL for a public Minerva story. Use the pencil to update a waypoint or + to add one. The + beside Channels saves a new group from visible channels. In Local mode, Ctrl+S saves privately. Ctrl+Shift+S opens Update master. Use Save as for a separate copy. Choose Open → Upgrade Mosaic HTML to convert an older embedded file.</p><p class="muted">Mosaic 2.5.0 • Independent viewer for display images. Single-image stories only. Masks, linked plots, audio and rich formatting are omitted. Brightness is for visualization only.</p></div>');
+ modal('About this image','<div id="helptext"><p id="about"></p><p class="muted" id="credit"></p><h3>Explore</h3><p>Drag to pan, scroll to zoom, or press 0 to fit. Use ← and → for waypoints. Autoplay shows each loaded view for 1–600 seconds. Select Loop to repeat. Press Escape to pause. Ctrl+S saves the current view and settings. Ctrl+Shift+S opens Save as. Press 2 for floating channels, 1 to restore the sidebar, or F for the full image. Drag the handle to reposition the toolbar. Choose Record video to save the tour as MP4 or WebM. Clear Play all saved waypoints once to record a manual walkthrough. Change a channel color by clicking its swatch. The slider changes brightness.</p><h3>Author</h3><p>Press B or choose Side by side to compare two groups. Pan or zoom in either pane. Adjust A or B independently and use the central arrows to swap views. Press L or choose Lens beside Channels to compare a second group in the same field. In Pan mode drag inside the lens to move it or drag its rim to resize. Save the lens with the waypoint. Use Orientation beside Fit to rotate or flip horizontally (Shift+H) or vertically (Shift+V). Shift+0 resets both. Press [ or ] for quarter turns. Save to waypoint updates orientation. Apply to all replaces all waypoint orientations. Choose a category. Click to count points (D), drag a line (I), or click vertices (T) and double-click to finish a polyline. Use Move (G) to reposition a mark or a line vertex. Open ROIs to edit styles or see counts. Drag a circle from its center (C), an oval from opposite corners (E), a box (R) or an arrow (A). Open ROIs to manage categories and import or export CSV, GeoJSON or QuPath GeoJSON. For a freehand region of interest, press P and drag around the boundary. Release to close the polygon or press Esc to cancel. Undo removes the last mark. Save before changing waypoints. Use Studio to organize waypoints, rename groups and edit project settings. Choose From URL for a public Minerva story. Use the pencil to update a waypoint or + to add one. The + beside Channels saves a new group from visible channels. In Local mode, Ctrl+S saves privately. Ctrl+Shift+S opens Update master. Use Save as for a separate copy. Choose Open → Upgrade Mosaic HTML to convert an older embedded file.</p><p class="muted">Mosaic 2.6.0 • Independent viewer for display images. Single-image stories only. Masks, linked plots, audio and rich formatting are omitted. Brightness is for visualization only.</p></div>');
  put('about',plain(ex.Header)||im.Description||ex.Title);put('credit',ex.Credit||'')
 };
 function option(id,k,title,sub){return '<button class="option" id="'+id+'">'+icon(k)+'<span>'+title+'<small>'+sub+'</small></span></button>'}
@@ -1031,7 +1120,7 @@ $('images').onchange=async e=>{
   $('newtitle').value=fs.length===1?cs[0].Name:'Multiplex image';put('summary',w+' × '+h+' px • '+cs.map(c=>c.Name).join(', '));
   $('create').onclick=()=>{if(!$('initialRotation').reportValidity())return;
    const a=+$('mpp').value;
-   start({Rotation:$('initialRotation').valueAsNumber,Title:$('newtitle').value||'Image',PixelsPerMicron:a>0?1/a:0,Images:[{Name:'Image',Path:'images',Width:w,Height:h,MaxLevel:0,TileSize:[w,h]}],Channels:cs,Groups:[{Name:'Composite',Channels:cs.map(c=>c.Name),Colors:cs.map((_,i)=>palette[i%palette.length])}]},map)}
+   start({...initialFlips(),Rotation:$('initialRotation').valueAsNumber,Title:$('newtitle').value||'Image',PixelsPerMicron:a>0?1/a:0,Images:[{Name:'Image',Path:'images',Width:w,Height:h,MaxLevel:0,TileSize:[w,h]}],Channels:cs,Groups:[{Name:'Composite',Channels:cs.map(c=>c.Name),Colors:cs.map((_,i)=>palette[i%palette.length])}]},map)}
  }catch(e){problem(e)}
 };
 const stem=()=>ex.Title.replace(/[^a-z0-9_-]+/gi,'-').slice(0,75)||'Mosaic';
@@ -1149,6 +1238,7 @@ async function deliver(kind){
 /*__STUDIO__*/
 /*__LENS__*/
 /*__COMPARE__*/
+/*__MEASURE__*/
 /*__ROI__*/
 /*__MAP__*/
 /*__ANNOTATION__*/

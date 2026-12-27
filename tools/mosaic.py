@@ -86,18 +86,24 @@ def encode(data):
     return json.dumps(data, allow_nan=False, separators=(',', ':')).replace('<', r'\u003c')
 
 
-def package(d, folder, output):
+def viewer_template():
     template = Path(__file__).with_name('viewer.html').read_text(encoding='utf-8')
     for marker, name in [('/*__CODECS__*/', 'codecs.js'), ('/*__IMPORTS__*/', 'imports.js'),
                          ('/*__CONTRAST__*/', 'contrast.js'), ('/*__CONTRAST_CSS__*/', 'contrast.css'),
                          ('/*__STUDIO_CSS__*/', 'studio.css'), ('/*__REMOTE__*/', 'remote.js'),
                          ('/*__STUDIO__*/', 'studio.js'), ('/*__VIDEO__*/', 'video.js'),
                          ('/*__LENS__*/', 'lens.js'), ('/*__ROI__*/', 'roi.js'),
+                         ('/*__MEASURE__*/', 'measure.js'),
                          ('/*__MAP__*/', 'navigator.js'), ('/*__ANNOTATION__*/', 'annotation.js'),
                          ('/*__PROFILES__*/', 'profiles.js'), ('/*__SAVE__*/', 'save.js'), ('/*__FOCUS__*/', 'focus.js'), ('/*__COMPARE__*/', 'compare.js')]:
         code = Path(__file__).with_name(name).read_text(encoding='utf-8')
         check('</script' not in code.lower(), 'Unexpected closing script tag in ' + name)
         template = template.replace(marker, code)
+    return template
+
+
+def package(d, folder, output):
+    template = viewer_template()
     files = collect(d, folder)
     ext = output.suffix.lower()
     d['MosaicExtensions'] = {k: f.suffix[1:] for k, (_, f) in files.items() if f.suffix != '.jpg'}
@@ -244,6 +250,8 @@ def main():
     parser.add_argument('input', type=Path, help='Published Minerva folder, ZIP, exhibit.json, or grayscale CYX OME-TIFF')
     parser.add_argument('output', type=Path, help='New .html or .zip file')
     parser.add_argument('--title')
+    parser.add_argument('--flip-horizontal', action='store_true', help='Mirror all views horizontally after rotation')
+    parser.add_argument('--flip-vertical', action='store_true', help='Mirror all views vertically after rotation')
     parser.add_argument('--rotation', type=float, metavar='DEGREES',
                         help='Set all views to this clockwise angle, overriding individual rotations')
     parser.add_argument('--story', type=Path, help='Minerva Author .story.json matching the input TIFF')
@@ -280,6 +288,12 @@ def main():
                     d['PixelsPerMicron'] = 1/args.mpp if args.mpp else 0
             if args.rotation is not None:
                 set_rotation(d, args.rotation)
+            for key, enabled in [('MosaicFlipH', args.flip_horizontal), ('MosaicFlipV', args.flip_vertical)]:
+                if enabled:
+                    d[key] = True
+                    for story in d.get('Stories', []):
+                        for wp in story.get('Waypoints', []):
+                            wp.pop(key, None)
             package(d, root, args.output)
         print('Saved', args.output)
     except (OSError, ValueError, KeyError, ImportError, TypeError, zipfile.BadZipFile, ET.ParseError) as e:

@@ -6,6 +6,8 @@
 | --- | --- |
 | `tools/viewer.html` | Editable HTML, CSS and JavaScript template |
 | `tools/studio.js` and `tools/studio.css` | Project, source, waypoint, group and export panels |
+| `tools/measure.js` | Points, open paths, measurement labels, counts and interactive editing |
+| `tools/measure_smoke.py` | Offline XT344 geometry, profiles, measurement and export regression tests |
 | `tools/roi.js` | Area overlays, category palette, ROI editing and CSV/GeoJSON/QuPath exchange |
 | `tools/compare.js` | Synchronized panes, group selection, shared pointer coordinates and labeled PNGs |
 | `tools/lens.js` | Comparison controls, pointer handling, clipped rendering and lens metadata |
@@ -47,11 +49,17 @@ A published Minerva waypoint can specify `"Lensing": {"Group": "H&E", "Rad": 150
 
 The lens uses the base canvas’s tile grid, color compositor and scale. Its inverse-rotated center determines which tiles to load from the second group. A scratch canvas holds the comparison square, which is clipped to a circle and blended over the base before drawing annotations. While comparison tiles load or fail, a status label replaces the group name and the base remains visible. Both tile sets participate in the ready checks for autoplay, snapshots and recording.
 
-## Rotation
+## Orientation and path annotations
+
+Run `python tools/build_viewers.py` to refresh the existing linked demo and XT344 viewer shells and rebuild the interactive guide. The shell refresh preserves the embedded story and tile blocks. Repackage separately after changing exhibit data.
+
+Each waypoint’s `MosaicPaths` contains point, line or polyline objects. Each vertex in `points` uses untransformed image-height units. Multiply the sum of segment lengths by image height for viewer pixels and divide by `PixelsPerMicron` for µm. Apply the crop and downsample only for source-coordinate exchange. Loss of calibration falls back to viewer pixels. Path style and notes follow the annotation settings. Drawing defaults and global label visibility are session options.
+
+`MosaicFlipH` and `MosaicFlipV` are boolean project defaults with independent waypoint overrides, including false. A screen-axis reflection follows rotation. Pointer input applies the inverse reflection before undoing rotation. Both panes share this transform. Text uses a counter-transform so labels stay upright. Local/Master selection groups flips with rotation under Orientation.
 
 The project’s Minerva `Rotation` field sets the clockwise angle in degrees. A finite numeric `MosaicRotation` on a waypoint overrides it, including zero. Loading a waypoint sets the angle before calculating fit, pan, zoom and arrow geometry. Fit mode follows the bounding rectangle of the rotated section. Zoomed views keep their center and zoom within the viewer’s scale limits.
 
-**Save to waypoint** updates the angle independently of other edits. **Apply to all** sets the absolute project angle and removes individual overrides. The CLI offers the same global operation with `--rotation DEGREES`. These operations adjust Minerva screen-space arrow angles by the change in rotation. Arrow tips, explicit tails, rectangles, polygons and source tiles stay in image coordinates. Other viewers may ignore waypoint overrides.
+**Save to waypoint** updates orientation independently of other edits. **Apply to all** sets the absolute project angle and removes individual overrides. The CLI offers the same global operation with `--rotation DEGREES`, `--flip-horizontal` and `--flip-vertical`. These operations adjust Minerva screen-space arrow angles by the change in rotation. Arrow tips, explicit tails, rectangles, polygons and source tiles stay in image coordinates. Other viewers may ignore waypoint overrides.
 
 ## Recording
 

@@ -188,7 +188,7 @@ async function convertOME(source,plan,region,limits,title,mpp,progress,factor=1)
    DisplayImages:fixed?.slides??1});
  }
  progress(plan.jobs.length,'Done');
- const d={Title:title,Rotation:plan.rotation??0,Header:plan.header||'',PixelsPerMicron:mpp>0?1/mpp:0,Images:[{Name:'i0',Path:'images',
+ const d={Title:title,MosaicFlipH:plan.MosaicFlipH,MosaicFlipV:plan.MosaicFlipV,Rotation:plan.rotation??0,Header:plan.header||'',PixelsPerMicron:mpp>0?1/mpp:0,Images:[{Name:'i0',Path:'images',
   Width:w,Height:h,MaxLevel:levels,TileSize:[512,512]}],Channels:cs,Groups:plan.groups,
   FirstGroup:plan.first,FirstViewport:plan.viewport,Stories:[{Name:title,Waypoints:plan.waypoints||[]}],MosaicRegion:{x,y,w,h}};
  if(!plan.jobs[0].window)d.MosaicContrast={InputBits:source.bits,Percentiles:limits,
@@ -205,7 +205,8 @@ async function buildOME(...args){
  changed=true;say('Story ready. Save waypoints, then export HTML or ZIP.');
 }
 
-const initialRotationField='<label>Rotation (° clockwise)<input type="number" step="any" id="initialRotation" value="0" required></label>';
+function initialFlips(){return {MosaicFlipH:$('initialFlipH').checked,MosaicFlipV:$('initialFlipV').checked}}
+const initialRotationField='<label>Rotation (° clockwise)<input type="number" step="any" id="initialRotation" value="0" required></label><div class="row"><label><input type="checkbox" id="initialFlipH"> Flip horizontally</label><label><input type="checkbox" id="initialFlipV"> Flip vertically</label></div>';
 function showSetup(source,project){
  const plan=project?authorPlan(project,source):null;
  const common='<label>Story title<input type="text" id="storyName"></label><div class="row"><label class="grow">Pixel size (µm)<input type="number" min="0" step="any" id="spacing" placeholder="Uncalibrated"></label><div id="sizeSummary" class="muted"></div></div>';
@@ -273,7 +274,7 @@ function showSetup(source,project){
     check(Number.isFinite(rotation),'Enter a rotation in degrees.');
     region={x,y,w,h};limits=[lo,hi];
     if(!preview)validatePreview?.();
-    details={jobs,groups:[],rotation,reference:$('tissueReference').value,
+    details={jobs,groups:[],...initialFlips(),rotation,reference:$('tissueReference').value,
      settings:new Map([...edits].map(([key,value])=>[key,{...value,manual:true,bits:source.bits}]))};
     for(let k=0;k<jobs.length;k+=4){
      const panel=jobs.slice(k,k+4);

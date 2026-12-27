@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https: http://localhost:* http://127.0.0.1:*; img-src data: blob: 'self' file:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="generator" content="Mosaic Viewer 2.6.0">
 <title>Mosaic • Multiplex imaging</title>
 <style>
 *{box-sizing:border-box} :root{color-scheme:dark;--ink:#f5f5fa;--muted:#a6a6b7;--line:#30313d;--panel:#181920;--accent:#b6a2ff;--base:#101116;font:14px/1.45 'Segoe UI',Arial,sans-serif}
@@ -336,6 +337,24 @@ dialog label{display:block;color:#dcdcea;margin:14px 0;font-size:13px}.option{wi
 #ceSetup{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-top:14px}
 #ceSetup select{min-width:0;flex:1}
 #ceSetup button{padding:9px}
+#mirrors{margin-top:10px}
+#penForm label{margin:7px 0;flex:1}
+#penForm select{margin:6px 0 12px}
+#penForm #pathInk{height:24px;width:24px}
+#penForm .row{gap:10px}
+#countStatus{top:115px;left:17px;max-width:70%;padding:5px 10px;color:#96fff1;font-size:13px;overflow-wrap:anywhere}
+#pointCounts{max-height:140px;overflow:auto;margin:10px 0;padding:8px;background:#22232d;border-radius:6px;font-size:13px;overflow-wrap:anywhere}
+#pointCounts summary{color:#96fff1}
+#pointCounts button{margin-top:6px}
+#areaList .pathInfo{display:block;font-size:12px;color:#a9e8df;overflow-wrap:anywhere}
+#roiEditor .lengthToggle{margin:5px 0}
+#tools{max-width:calc(100% - 212px);overflow-x:auto;scrollbar-width:thin}
+#tools .pipe{flex:none}
+#tools .icon{width:31px}
+#pathDone{padding:4px 8px;font-size:12px}
+@media(max-width:1000px){#tools{max-width:calc(100% - 160px)}#tools .icon{width:28px}}
+@media(max-width:760px){#tools{max-width:calc(100% - 120px)}#tools .icon{width:27px}#countStatus{top:92px;left:8px}}
+@media(max-width:510px){#tools{max-width:calc(100% - 128px)}#tools .icon{width:26px}#roiCategory{width:94px}}
 </style></head>
 <body>
 <header>
@@ -361,16 +380,23 @@ dialog label{display:block;color:#dcdcea;margin:14px 0;font-size:13px}.option{wi
 <div id="matchPoint" hidden></div>
 <div class="bar" id="tools">
 <button class="icon on" id="pan" data-i="hand" title="Pan (V)"></button>
+<button class="icon" id="point" data-i="point" title="Count points (D)"></button>
+<button class="icon" id="line" data-i="line" title="Measure line (I)"></button>
+<button class="icon" id="polyline" data-i="polyline" title="Measure polyline (T)"></button>
 <button class="icon" id="box" data-i="box" title="Draw rectangle (R)"></button>
 <button class="icon" id="circle" data-i="circle" title="Circle from center (C)"></button>
 <button class="icon" id="ellipse" data-i="ellipse" title="Oval from corners (E)"></button>
 <button class="icon" id="polygon" data-i="polygon" title="Freehand polygon ROI (P)"></button>
 <button class="icon" id="arrow" data-i="arrow" title="Draw arrow (A)"></button>
 <div class="pipe"></div>
+<button class="icon" id="moveMark" data-i="moveMark" title="Move annotations or vertices (G)"></button>
+<button class="icon" id="penOptions" data-i="options" title="Point and line options"></button>
 <button class="icon" id="undo" data-i="undo" title="Undo last annotation"></button>
 <button class="icon" id="marks" data-i="eye" title="Show or hide annotations"></button>
 </div>
+<div class="bar" id="countStatus" role="status" hidden></div>
 <div class="bar" id="roiBar">
+<button id="pathDone" hidden>Finish</button>
 <span id="roiSwatch" class="roiDot"></span><select id="roiCategory" aria-label="ROI category for drawing"></select>
 <button id="roiManager" title="Manage, import or export regions of interest">ROIs <span id="roiTotal">0</span></button>
 <button id="annotationLayers" data-i="layers" aria-label="Annotation layers"><span>Layers</span></button>
@@ -399,11 +425,15 @@ dialog label{display:block;color:#dcdcea;margin:14px 0;font-size:13px}.option{wi
 <button class="icon" id="fit" data-i="fit" title="Fit image (0)"></button>
 <div class="pipe"></div><button id="rotate" data-i="rotate" title="Rotate image" aria-controls="rotationPanel" aria-expanded="false"><span id="angleLabel">0°</span></button>
 </div>
-<div id="rotationPanel" role="group" aria-label="Image rotation" hidden>
-<div class="row"><h2 class="grow">Rotation</h2><input id="rotationInput" aria-label="Clockwise degrees" type="number" step="any" required>°<button class="icon" id="closeRotation" data-i="close" title="Close rotation controls"></button></div>
+<div id="rotationPanel" role="group" aria-label="Image orientation" hidden>
+<div class="row"><h2 class="grow">Orientation</h2><input id="rotationInput" aria-label="Clockwise degrees" type="number" step="any" required>°<button class="icon" id="closeRotation" data-i="close" title="Close rotation controls"></button></div>
 <input id="rotationSlider" type="range" min="-180" max="180" step="0.1" value="0" aria-label="Rotation in degrees">
-<div class="row"><button id="turnLeft" title="Rotate counterclockwise ([)">−90°</button><button id="zeroAngle">Reset 0°</button><button id="turnRight" title="Rotate clockwise (])">+90°</button></div>
-<p class="muted">Positive angles turn clockwise. Save only the angle here or use + to add a new view.</p>
+<div class="row"><button id="turnLeft" title="Rotate counterclockwise ([)">−90°</button><button id="zeroAngle">Reset view</button><button id="turnRight" title="Rotate clockwise (])">+90°</button></div>
+<div class="row" id="mirrors">
+<button id="flipH" aria-pressed="false" title="Flip horizontally (Shift+H)">↔ Horizontal</button>
+<button id="flipV" aria-pressed="false" title="Flip vertically (Shift+V)">↕ Vertical</button>
+</div>
+<p class="muted">Flips follow screen axes after rotation. Save here to update orientation only.</p>
 <div class="row"><button id="rotateAll">Apply to all</button><button id="saveAngle" class="primary">Save to waypoint</button></div>
 </div>
 <div id="notice" role="status" hidden></div><div id="scale"></div>
@@ -697,6 +727,11 @@ if(boot.tiles){
 }
 const shell='<!doctype html>\n'+document.documentElement.outerHTML;
 const icons={
+ point:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z',
+ line:'M6 18 18 6M2 17h5v5H2ZM17 2h5v5h-5Z',
+ polyline:'M3 18 8 6 16 16 21 4M2 17h2v2H2ZM7 5h2v2H7Zm8 10h2v2h-2Zm5-12h2v2h-2Z',
+ moveMark:'M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3',
+ options:'M3 7h5m4 0h9M3 17h9m4 0h5M8 5h4v4H8Zm4 10h4v4h-4Z',
  disk:'M4 3h12l5 5v13H3V3h1M7 3v6h9V3M7 21v-8h10v8',
  circle:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0Z',
  ellipse:'M22 12a10 6 0 1 1-20 0 10 6 0 1 1 20 0Z',
@@ -757,7 +792,7 @@ function parse(exhibit){
  requireThat(d.Images?.length===1,'Choose a single-image Minerva exhibit. Multi-image layouts are unsupported.');
  const degrees=d.Rotation??0;
  requireThat((typeof degrees==='number'||typeof degrees==='string'&&degrees.trim())&&Number.isFinite(+degrees),'Invalid image rotation.');
- d.Rotation=Number(degrees);
+ d.Rotation=Number(degrees);checkFlips(d);
  const {Width:w,Height:h,MaxLevel:m=0,TileSize:t=[1024,1024]}=image;
  const [u,v]=Array.isArray(t)?t:[t,t];
  requireThat([w,h,u,v].every(a=>Number.isSafeInteger(a)&&a>0)&&Number.isInteger(m)&&m>=0&&m<32,'Invalid image dimensions or pyramid levels.');
@@ -795,7 +830,7 @@ function parse(exhibit){
     &&(wp.Overlays||[]).every(o=>[o.x,o.y,o.width,o.height].every(Number.isFinite)),'Invalid annotations.');
   if(wp.MosaicPolygons!==undefined)requireThat(Array.isArray(wp.MosaicPolygons)&&wp.MosaicPolygons.every(validRing),
    'Invalid polygon ROI. Each outline needs at least three coordinate pairs.');
-  checkAreas(wp);
+  checkAreas(wp);checkFlips(wp);
   if(wp.MosaicLayers)requireThat(Array.isArray(wp.MosaicLayers)&&wp.MosaicLayers.length===cc.length,'Invalid channel settings.');
  }
  return {d,image,w,h,u,v,m,cc,sets,wps};
@@ -871,7 +906,20 @@ const sx=x=>(x-cx)*scale+paneWidth()/2,sy=y=>(y-cy)*scale+H/2;
 // Keep pixel coordinates and waypoints in the original image. Minerva rotates
 // the viewport clockwise around its center, including at non-right angles.
 // Store degrees in project data and use radians for the canvas transform.
-let angle=0,viewDegrees=0;
+let angle=0,viewDegrees=0,flipH=false,flipV=false;
+const transformed=()=>angle!==0||flipH||flipV;
+function checkFlips(obj){
+ for(const key of ['MosaicFlipH','MosaicFlipV'])
+  requireThat(obj[key]===undefined||typeof obj[key]==='boolean','Invalid image flip.');
+}
+function orientationFields(){
+ return {MosaicFlipH:flipH===!!ex.MosaicFlipH?undefined:flipH,
+         MosaicFlipV:flipV===!!ex.MosaicFlipV?undefined:flipV};
+}
+// Undo the local drawing transform for readable arrow and measurement text.
+function upright(){
+ ctx.rotate(-angle);ctx.scale(flipH?-1:1,flipV?-1:1)
+}
 function signedDegrees(value){
  const d=value%360;
  return d>180?d-360:d< -180?d+360:d;
@@ -881,8 +929,13 @@ function setRotation(value,typing=false){
  viewDegrees=signedDegrees(value);
  angle=viewDegrees*Math.PI/180;
  const label=+viewDegrees.toFixed(6);
- put('angleLabel',label+'°');
- $('rotate').title='Rotate image ('+label+'°)';
+ const summary=label+'°'+(flipH?' ↔':'')+(flipV?' ↕':'');
+ put('angleLabel',summary);
+ $('rotate').title='Orientation ('+summary+')';
+ $('rotate').setAttribute('aria-label',$('rotate').title);
+ for(const [id,on] of [['flipH',flipH],['flipV',flipV]]){
+  $(id).classList.toggle('on',on);$(id).setAttribute('aria-pressed',on)
+ }
  $('rotationSlider').value=viewDegrees;
  if(!typing)$('rotationInput').value=label;
 }
@@ -910,10 +963,12 @@ $('rotationInput').onblur=()=>setRotation(viewDegrees);
 $('rotationSlider').oninput=e=>turn(e.target.valueAsNumber);
 $('turnLeft').onclick=()=>turn(viewDegrees-90);
 $('turnRight').onclick=()=>turn(viewDegrees+90);
-$('zeroAngle').onclick=()=>turn(0);
+$('zeroAngle').onclick=()=>{if(!drag){flipH=flipV=false;turn(0)}};
+$('flipH').onclick=()=>{if(!drag){flipH=!flipH;turn(viewDegrees)}};
+$('flipV').onclick=()=>{if(!drag){flipV=!flipV;turn(viewDegrees)}};
 
 function saveRotation(all){
- if(all&&steps.length>1&&!confirm('Set every waypoint to '+(+viewDegrees.toFixed(6))+'°? This replaces individual angles.'))return;
+ if(all&&steps.length>1&&!confirm('Set every waypoint to '+$('angleLabel').textContent+'? This replaces individual angles and flips.'))return;
  for(const w of all?steps:[steps[index]]){
   // Minerva stores arrow directions in screen space. Preserve the direction
   // relative to the tissue, even on imported arrows with no explicit tail.
@@ -921,16 +976,19 @@ function saveRotation(all){
   if(delta)for(const a of w.Arrows||[])a.Angle=signedDegrees((+a.Angle||0)+delta);
   if(all||viewDegrees===signedDegrees(ex.Rotation))delete w.MosaicRotation;
   else w.MosaicRotation=viewDegrees;
+  if(all){delete w.MosaicFlipH;delete w.MosaicFlipV}
+  else Object.assign(w,orientationFields());
  }
- if(all)ex.Rotation=viewDegrees;
+ if(all)Object.assign(ex,{Rotation:viewDegrees,MosaicFlipH:flipH,MosaicFlipV:flipV});
  changed=true;toggleRotation(false);$('rotate').focus();
- say((all?'All waypoint angles updated.':'Waypoint angle saved.')+' Export to keep changes.');
+ say((all?'All orientations updated.':'Waypoint orientation saved.')+' Export to keep changes.');
 }
 $('rotateAll').onclick=()=>saveRotation(true);
 $('saveAngle').onclick=()=>saveRotation(false);
 const plane=document.createElement('canvas');
 function unrotate(x,y){
  const c=Math.cos(angle),s=Math.sin(angle);
+ if(flipH)x=-x;if(flipV)y=-y;
  return [c*x+s*y,c*y-s*x];
 }
 function rotatedBounds(w,h){
@@ -939,7 +997,7 @@ function rotatedBounds(w,h){
 }
 function rotateView(ratio){
  const x=paneWidth()*ratio/2,y=H*ratio/2;
- ctx.translate(x,y);ctx.rotate(angle);ctx.translate(-x,-y);
+ ctx.translate(x,y);ctx.scale(flipH?-1:1,flipV?-1:1);ctx.rotate(angle);ctx.translate(-x,-y);
 }
 function paint(){
  dirty=false;drawID++;waiting=0;missing=0;
@@ -950,7 +1008,7 @@ function paint(){
  const X=x=>Math.round(sx(x)*ratio),Y=y=>Math.round(sy(y)*ratio);
  // Composite visible tiles before rotating once to avoid seams along tile edges.
  let dest=ctx,left=0,top=0;
- if(angle){
+ if(transformed()){
   left=Math.max(X(0),Math.floor((pwView-spanX)*ratio/2)-1);
   top=Math.max(Y(0),Math.floor((H-spanY)*ratio/2)-1);
   const pw=Math.max(1,Math.min(X(width),Math.ceil((pwView+spanX)*ratio/2)+1)-left);
@@ -997,14 +1055,14 @@ function paint(){
    ctx.beginPath();ctx.rect(0,0,pwView*ratio,canvas.height);ctx.clip();
   }
   composite(dest,mix,cx,cy,spanX,spanY);
-  if(angle){rotateView(ratio);ctx.drawImage(plane,left,top)}
+  if(transformed()){rotateView(ratio);ctx.drawImage(plane,left,top)}
   if(lens)paintLens(ratio,composite);
   ctx.setTransform(ratio,0,0,ratio,offset,0);
-  if(angle)rotateView(1);
+  if(transformed())rotateView(1);
   if(showMarks){
    const alternate=offset&&profilePair, palette=categories;
    if(alternate)categories=alternate.categories;
-   try{for(const m of alternate?alternate.marks:marks)if(visibleMark(m))drawMark(m);if(draft)drawMark(draft)}
+   try{for(const m of alternate?alternate.marks:marks)if(visibleMark(m)&&m!==drag?.pick?.original)drawMark(m);if(draft)drawMark(draft)}
    finally{categories=palette}
   }
   if(comparison)ctx.restore();
@@ -1034,13 +1092,14 @@ function paint(){
  $('scale').innerHTML=Number(d.toPrecision(3))+(ppm?' µm':' px')+'<div style="width:'+d*scale*(ppm||1)+'px"></div>';
 }
 function drawMark(m){
+ if(isPath(m))return drawPath(m);
  if(isArea(m))return drawArea(m);
  const x=sx(m.x*height),y=sy(m.y*height),u=sx(m.u*height),v=sy(m.v*height);
  ctx.save();ctx.shadowColor='#000';ctx.shadowBlur=4;ctx.strokeStyle='white';ctx.lineWidth=2;ctx.fillStyle='white';
  const a=Math.atan2(v-y,u-x);
  if(!m.hide){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.stroke();ctx.beginPath();ctx.moveTo(u,v);
  ctx.lineTo(u-16*Math.cos(a-.36),v-16*Math.sin(a-.36));ctx.lineTo(u-16*Math.cos(a+.36),v-16*Math.sin(a+.36));ctx.fill()}
- if(m.text){ctx.translate(x,y);ctx.rotate(-angle);ctx.font='600 14px Arial';ctx.fillText(m.text,0,-5)}
+ if(m.text){ctx.translate(x,y);upright();ctx.font='600 14px Arial';ctx.fillText(m.text,0,-5)}
  ctx.restore()
 }
 function home(){const [w,h]=rotatedBounds(width,height);return Math.min(paneWidth()/w,H/h)}
@@ -1183,7 +1242,7 @@ function storyUI(){
   b.onclick=()=>visit(i);$('rail').append(b)
  });
  $('prev').disabled=index===0;$('next').innerHTML=index===steps.length-1?'Restart '+icon('reset'):'Next '+icon('right');
- $('undo').disabled=!marks.length;put('roiTotal',marks.filter(isArea).length);
+ $('undo').disabled=!marks.length;put('roiTotal',marks.filter(isROI).length);
 }
 let openAtCurrent=false;
 function visit(i,overrides,automatic=false){
@@ -1192,7 +1251,9 @@ function visit(i,overrides,automatic=false){
  index=i;const w=overrides?{...steps[i],...overrides}:steps[i];
  assignGroup(groups.findIndex(g=>g.name===w.Group),w.MosaicLayers);
  loadComparison(w.MosaicComparison);
- loadLens(comparison?null:w.Lensing);toggleRotation(false);setRotation(savedDegrees(w));
+ loadLens(comparison?null:w.Lensing);toggleRotation(false);
+ flipH=w.MosaicFlipH??ex.MosaicFlipH??false;flipV=w.MosaicFlipV??ex.MosaicFlipV??false;
+ setRotation(savedDegrees(w));
  if(w.MosaicFit||!w.Pan||!(+w.Zoom>0))fit();
  else{fitMode=false;cx=w.Pan[0]*height;cy=w.Pan[1]*height;scale=paneWidth()*w.Zoom/height;constrain()}
  marks=areaMarks(w);
@@ -1202,25 +1263,30 @@ function visit(i,overrides,automatic=false){
  }
  // Restore drawing order for Undo, falling back to grouped legacy annotations.
  if(Array.isArray(w.MosaicMarkOrder)&&w.MosaicMarkOrder.length===marks.length){
-  const byType=new Map([...roiTypes,'arrow'].map(t=>[t,marks.filter(m=>m.type===t).reverse()]));
+  const byType=new Map([...roiTypes,...pathTypes,'arrow'].map(t=>[t,marks.filter(m=>m.type===t).reverse()]));
   const ordered=w.MosaicMarkOrder.map(t=>byType.get(t)?.pop());
   if(ordered.every(Boolean))marks=ordered
  }
  setTool('pan');toggleMarks(true);storyUI();redraw();personal?.afterVisit()
 }
 function capture(){
- return {MosaicComparison:comparison?clone(comparison):undefined,Lensing:lens?clone(lens):undefined,MosaicRotation:viewDegrees===signedDegrees(ex.Rotation)?undefined:viewDegrees,
+ return {...orientationFields(),MosaicComparison:comparison?clone(comparison):undefined,Lensing:lens?clone(lens):undefined,MosaicRotation:viewDegrees===signedDegrees(ex.Rotation)?undefined:viewDegrees,
  Group:groups[group].name,Zoom:scale*height/paneWidth(),Pan:[cx/height,cy/height],MosaicFit:fitMode,MosaicLayers:clone(layers),
  ...areaFields(),
  MosaicMarkOrder:marks.map(m=>m.type),
  Arrows:marks.filter(m=>m.type==='arrow').map(m=>({MosaicLayer:layerLabel(m),MosaicAuthor:m.author||'',Point:[m.u,m.v],Angle:(Math.atan2(m.v-m.y,m.u-m.x)+angle)*180/Math.PI,Text:m.text||'',HideArrow:!!m.hide,MosaicTail:[m.x,m.y]}))}
 }
 let draft=null,drag=null;
-const drawingTools=['pan','box','ellipse','circle','polygon','arrow'];
+const drawingTools=['moveMark','point','line','polyline','pan','box','ellipse','circle','polygon','arrow'];
 function setTool(t){
- tool=t;draft=drag=null;
+ tool=t;draft=drag=null;updateCounter();$('undo').disabled=!marks.length;
+ $('pathDone').hidden=t!=='polyline';
+ if(t==='point')say(countContinuously?'Click to count. Esc returns to Pan.':'Click to place a point.');
+ if(t==='line')say('Drag to measure. Esc cancels.');
+ if(t==='polyline')say('Click each bend. Double-click or press Enter to finish.');
+ if(t==='moveMark')say('Drag a mark or a line vertex. Esc cancels.');
  for(const id of drawingTools){$(id).classList.toggle('on',id===t);$(id).setAttribute('aria-pressed',id===t)}
- canvas.style.cursor=t==='pan'?'grab':'crosshair';
+ canvas.style.cursor=t==='pan'?'grab':t==='moveMark'?'move':'crosshair';
  if(t!=='pan')toggleMarks(true);
  if(t==='circle')say('Drag from the center to the edge. Esc cancels.');
  if(t==='ellipse')say('Drag between opposite corners of the oval. Esc cancels.');
@@ -1233,8 +1299,10 @@ for(const id of ['zoom','layers','extra','groups','reset','undo','marks']){
  $(id).addEventListener('pointerdown',pausePlayback);
  $(id).addEventListener('input',pausePlayback);
 }
+$('pathDone').onclick=finishPath;
 $('undo').onclick=()=>{if(!showMarks)return;
- for(let i=marks.length-1;i>=0;i--)if(visibleMark(marks[i])){marks.splice(i,1);storyUI();redraw();break}};
+ if(tool==='polyline'&&draft){draft.points.pop();if(!draft.points.length)draft=null;$('undo').disabled=!draft&&!marks.length;redraw();return}
+ for(let i=marks.length-1;i>=0;i--)if(visibleMark(marks[i])){marks.splice(i,1);changed=true;storyUI();redraw();break}};
 $('marks').onclick=()=>toggleMarks(!showMarks);
 $('fit').onclick=fit;$('in').onclick=()=>zoom(1.4);$('out').onclick=()=>zoom(1/1.4);$('percent').onclick=()=>zoom(1/scale);
 // Layout changes reuse the existing mixer, so an unsaved mix is never reset.
@@ -1365,7 +1433,7 @@ function finishROI(e){
  return points.length>=3&&Math.abs(twiceArea)*px*px>=24
 }
 canvas.onwheel=e=>{pausePlayback();e.preventDefault();if(!drag)zoom(Math.exp(-clamp(e.deltaY*(e.deltaMode?16:1),-220,220)*.002),localX(e.offsetX),e.offsetY)};
-canvas.ondblclick=e=>{if(tool==='pan'&&!lensHit(e))zoom(2,localX(e.offsetX),e.offsetY)};
+canvas.ondblclick=e=>{if(tool==='polyline')finishPath();else if(tool==='pan'&&!lensHit(e))zoom(2,localX(e.offsetX),e.offsetY)};
 canvas.onpointerdown=e=>{
  if(e.button||drag)return;
  const [x,y]=point(e);
@@ -1373,7 +1441,12 @@ canvas.onpointerdown=e=>{
  pausePlayback();canvas.setPointerCapture(e.pointerId);
  if(beginLensDrag(e))return;
  drag={id:e.pointerId,pane:paneOffset(e.offsetX),x:e.offsetX,y:e.offsetY,cx,cy,a:x/height,b:y/height};
- if(tool==='pan')canvas.style.cursor='grabbing';
+ if(tool==='moveMark'){
+  drag.pick=pickMark(drag.a,drag.b);
+  if(!drag.pick){drag=null;say('Drag a visible annotation or a line vertex.')}
+ }
+ else if(pathTypes.includes(tool)){startPath(x,y);$('undo').disabled=false}
+ else if(tool==='pan')canvas.style.cursor='grabbing';
  else if(tool==='polygon'){toggleMarks(true);draft={type:tool,category:activeCategory,points:[[x/height,y/height]]}}
  else draft={type:tool==='circle'?'ellipse':tool,category:activeCategory,x:x/height,y:y/height,u:x/height,v:y/height}
 };
@@ -1388,6 +1461,11 @@ canvas.onpointermove=e=>{
   return;
  }
  if(drag.lens){moveLens(e);return}
+ if(drag.pick){movePicked(x,y);return}
+ if(pathTypes.includes(tool)){
+  if(tool==='line'){draft.points[1]=vertex(x,y);redraw()}
+  return
+ }
  if(tool==='pan'){
   const [dx,dy]=unrotate(e.offsetX-drag.x,e.offsetY-drag.y);
   fitMode=false;cx=drag.cx-dx/scale;cy=drag.cy-dy/scale;constrain()
@@ -1398,6 +1476,13 @@ canvas.onpointermove=e=>{
 };
 canvas.onpointerup=e=>{
  if(drag?.id!==e.pointerId)return;
+ if(drag.pick){
+  if(draft&&(!isPath(draft)||validPath(draft.type,draft.points))){
+   marks[drag.pick.i]=draft;changed=true;storyUI()
+  }
+  setTool('pan');return
+ }
+ if(pathTypes.includes(tool)){endPath(e);return}
  if(draft&&(tool==='polygon'?finishROI(e):isArea(draft)?finishArea(e):Math.hypot(e.offsetX-drag.x,e.offsetY-drag.y)>4)){
   tagNewMark(draft);marks.push(draft);say('Use Edit or + to save this annotation in a waypoint.');storyUI()
  }else if(tool==='polygon')say('Trace a larger region to create an ROI.');
@@ -1414,31 +1499,35 @@ document.onkeydown=e=>{
  if(e.key==='Escape'&&!$('rotationPanel').hidden){$('closeRotation').click();return}
  if($('dlg').open||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
  if(profilePair&&!['+','-','=','0','f','m','Escape'].includes(e.key))return;
- if(document.body.classList.contains('profilePreview')&&['r','c','e','a','p'].includes(e.key))return;
+ if(document.body.classList.contains('profilePreview')&&['r','c','e','a','p','d','i','t','g'].includes(e.key))return;
  if(drag&&e.key!=='Escape'){e.preventDefault();return}
  if(e.key===' '&&e.target.tagName!=='BUTTON'){
   e.preventDefault();if(!e.repeat)playButton.click();return
  }
  if(e.key==='Escape')pausePlayback();
  if(e.key==='1'||e.key==='2'){setLayout(e.key==='1'?'standard':'focus');return}
- const key={m:'mapToggle','[':'turnLeft',']':'turnRight',ArrowRight:'next',ArrowLeft:'prev','+':'in','=':'in','-':'out','0':'fit',f:'full',l:'lens',b:'compare',v:'pan',r:'box',c:'circle',e:'ellipse',a:'arrow',p:'polygon',Escape:'pan'}[e.key];
+ if(tool==='polyline'&&e.key==='Enter'){e.preventDefault();finishPath();return}
+ if(e.shiftKey&&['KeyH','KeyV','Digit0'].includes(e.code)){
+  e.preventDefault();if(!e.repeat)$({KeyH:'flipH',KeyV:'flipV',Digit0:'zeroAngle'}[e.code]).click();return
+ }
+ const key={d:'point',i:'line',t:'polyline',g:'moveMark',m:'mapToggle','[':'turnLeft',']':'turnRight',ArrowRight:'next',ArrowLeft:'prev','+':'in','=':'in','-':'out','0':'fit',f:'full',l:'lens',b:'compare',v:'pan',r:'box',c:'circle',e:'ellipse',a:'arrow',p:'polygon',Escape:'pan'}[e.key];
  if(key){e.preventDefault();$(key).click()}
 };
 function edit(add){
- modal(add?'Add waypoint':'Edit waypoint','<label>Title<input type="text" id="name"></label><label>Narrative<textarea id="note" rows="4"></textarea></label>'+(add?'<p>Capture this field, rotation, channel mix, comparison and annotations after the current waypoint.</p>':'<label><input type="checkbox" id="update" checked> Replace saved view, rotation, channels, comparison and annotations</label>')+'<div class="row"><button id="del" class="danger" hidden>Delete</button><div class="grow"></div><button id="save" class="primary">Save waypoint</button></div>');
+ modal(add?'Add waypoint':'Edit waypoint','<label>Title<input type="text" id="name"></label><label>Narrative<textarea id="note" rows="4"></textarea></label>'+(add?'<p>Capture this field, orientation, channel mix, comparison and annotations after the current waypoint.</p>':'<label><input type="checkbox" id="update" checked> Replace saved view, orientation, channels, comparison and annotations</label>')+'<div class="row"><button id="del" class="danger" hidden>Delete</button><div class="grow"></div><button id="save" class="primary">Save waypoint</button></div>');
  const old=steps[index];$('name').value=add?'':old.Name||'';$('note').value=add?'':old.Description||'';$('name').focus();
  $('del').hidden=add||steps.length<2;
  $('del').onclick=()=>{if(!confirm('Delete this waypoint?'))return;steps.splice(index,1);changed=true;$('dlg').close();visit(Math.min(index,steps.length-1))};
  $('save').onclick=()=>{
   if(!$('name').value.trim())return put('error','Enter a waypoint title.');
-  const w={...(add?{}:old),...(add||$('update').checked?capture():{}),Name:$('name').value.trim(),Description:$('note').value};
+  const w={...(add?{MosaicViewId:revisionID()}:old),...(add||$('update').checked?capture():{}),Name:$('name').value.trim(),Description:$('note').value};
   if(add)steps.splice(++index,0,w);else steps[index]=w;
   changed=true;$('dlg').close();visit(index);say('Waypoint saved in memory. Export to keep a copy.')
  }
 }
 $('add').onclick=()=>edit(true);$('edit').onclick=()=>edit(false);
 $('help').onclick=()=>{
- modal('About this image','<div id="helptext"><p id="about"></p><p class="muted" id="credit"></p><h3>Explore</h3><p>Drag to pan, scroll to zoom, or press 0 to fit. Use ← and → for waypoints. Autoplay shows each loaded view for 1–600 seconds. Select Loop to repeat. Press Escape to pause. Ctrl+S saves the current view and settings. Ctrl+Shift+S opens Save as. Press 2 for floating channels, 1 to restore the sidebar, or F for the full image. Drag the handle to reposition the toolbar. Choose Record video to save the tour as MP4 or WebM. Clear Play all saved waypoints once to record a manual walkthrough. Change a channel color by clicking its swatch. The slider changes brightness.</p><h3>Author</h3><p>Press B or choose Side by side to compare two groups. Pan or zoom in either pane. Adjust A or B independently and use the central arrows to swap views. Press L or choose Lens beside Channels to compare a second group in the same field. In Pan mode drag inside the lens to move it or drag its rim to resize. Save the lens with the waypoint. Use Rotate beside Fit to set an angle. Press [ or ] for quarter turns. Save to waypoint updates just its angle. Apply to all replaces all waypoint angles. Choose a category before drawing an area. Drag a circle from its center (C), an oval from opposite corners (E), a box (R) or an arrow (A). Open ROIs to manage categories and import or export CSV, GeoJSON or QuPath GeoJSON. For a freehand region of interest, press P and drag around the boundary. Release to close the polygon or press Esc to cancel. Undo removes the last mark. Save before changing waypoints. Use Studio to organize waypoints, rename groups and edit project settings. Choose From URL for a public Minerva story. Use the pencil to update a waypoint or + to add one. The + beside Channels saves a new group from visible channels. In Local mode, Ctrl+S saves privately. Ctrl+Shift+S opens Update master. Use Save as for a separate copy. Choose Open → Upgrade Mosaic HTML to convert an older embedded file.</p><p class="muted">Mosaic 2.5.0 • Independent viewer for display images. Single-image stories only. Masks, linked plots, audio and rich formatting are omitted. Brightness is for visualization only.</p></div>');
+ modal('About this image','<div id="helptext"><p id="about"></p><p class="muted" id="credit"></p><h3>Explore</h3><p>Drag to pan, scroll to zoom, or press 0 to fit. Use ← and → for waypoints. Autoplay shows each loaded view for 1–600 seconds. Select Loop to repeat. Press Escape to pause. Ctrl+S saves the current view and settings. Ctrl+Shift+S opens Save as. Press 2 for floating channels, 1 to restore the sidebar, or F for the full image. Drag the handle to reposition the toolbar. Choose Record video to save the tour as MP4 or WebM. Clear Play all saved waypoints once to record a manual walkthrough. Change a channel color by clicking its swatch. The slider changes brightness.</p><h3>Author</h3><p>Press B or choose Side by side to compare two groups. Pan or zoom in either pane. Adjust A or B independently and use the central arrows to swap views. Press L or choose Lens beside Channels to compare a second group in the same field. In Pan mode drag inside the lens to move it or drag its rim to resize. Save the lens with the waypoint. Use Orientation beside Fit to rotate or flip horizontally (Shift+H) or vertically (Shift+V). Shift+0 resets both. Press [ or ] for quarter turns. Save to waypoint updates orientation. Apply to all replaces all waypoint orientations. Choose a category. Click to count points (D), drag a line (I), or click vertices (T) and double-click to finish a polyline. Use Move (G) to reposition a mark or a line vertex. Open ROIs to edit styles or see counts. Drag a circle from its center (C), an oval from opposite corners (E), a box (R) or an arrow (A). Open ROIs to manage categories and import or export CSV, GeoJSON or QuPath GeoJSON. For a freehand region of interest, press P and drag around the boundary. Release to close the polygon or press Esc to cancel. Undo removes the last mark. Save before changing waypoints. Use Studio to organize waypoints, rename groups and edit project settings. Choose From URL for a public Minerva story. Use the pencil to update a waypoint or + to add one. The + beside Channels saves a new group from visible channels. In Local mode, Ctrl+S saves privately. Ctrl+Shift+S opens Update master. Use Save as for a separate copy. Choose Open → Upgrade Mosaic HTML to convert an older embedded file.</p><p class="muted">Mosaic 2.6.0 • Independent viewer for display images. Single-image stories only. Masks, linked plots, audio and rich formatting are omitted. Brightness is for visualization only.</p></div>');
  put('about',plain(ex.Header)||im.Description||ex.Title);put('credit',ex.Credit||'')
 };
 function option(id,k,title,sub){return '<button class="option" id="'+id+'">'+icon(k)+'<span>'+title+'<small>'+sub+'</small></span></button>'}
@@ -1632,7 +1721,7 @@ async function convertOME(source,plan,region,limits,title,mpp,progress,factor=1)
    DisplayImages:fixed?.slides??1});
  }
  progress(plan.jobs.length,'Done');
- const d={Title:title,Rotation:plan.rotation??0,Header:plan.header||'',PixelsPerMicron:mpp>0?1/mpp:0,Images:[{Name:'i0',Path:'images',
+ const d={Title:title,MosaicFlipH:plan.MosaicFlipH,MosaicFlipV:plan.MosaicFlipV,Rotation:plan.rotation??0,Header:plan.header||'',PixelsPerMicron:mpp>0?1/mpp:0,Images:[{Name:'i0',Path:'images',
   Width:w,Height:h,MaxLevel:levels,TileSize:[512,512]}],Channels:cs,Groups:plan.groups,
   FirstGroup:plan.first,FirstViewport:plan.viewport,Stories:[{Name:title,Waypoints:plan.waypoints||[]}],MosaicRegion:{x,y,w,h}};
  if(!plan.jobs[0].window)d.MosaicContrast={InputBits:source.bits,Percentiles:limits,
@@ -1649,7 +1738,8 @@ async function buildOME(...args){
  changed=true;say('Story ready. Save waypoints, then export HTML or ZIP.');
 }
 
-const initialRotationField='<label>Rotation (° clockwise)<input type="number" step="any" id="initialRotation" value="0" required></label>';
+function initialFlips(){return {MosaicFlipH:$('initialFlipH').checked,MosaicFlipV:$('initialFlipV').checked}}
+const initialRotationField='<label>Rotation (° clockwise)<input type="number" step="any" id="initialRotation" value="0" required></label><div class="row"><label><input type="checkbox" id="initialFlipH"> Flip horizontally</label><label><input type="checkbox" id="initialFlipV"> Flip vertically</label></div>';
 function showSetup(source,project){
  const plan=project?authorPlan(project,source):null;
  const common='<label>Story title<input type="text" id="storyName"></label><div class="row"><label class="grow">Pixel size (µm)<input type="number" min="0" step="any" id="spacing" placeholder="Uncalibrated"></label><div id="sizeSummary" class="muted"></div></div>';
@@ -1717,7 +1807,7 @@ function showSetup(source,project){
     check(Number.isFinite(rotation),'Enter a rotation in degrees.');
     region={x,y,w,h};limits=[lo,hi];
     if(!preview)validatePreview?.();
-    details={jobs,groups:[],rotation,reference:$('tissueReference').value,
+    details={jobs,groups:[],...initialFlips(),rotation,reference:$('tissueReference').value,
      settings:new Map([...edits].map(([key,value])=>[key,{...value,manual:true,bits:source.bits}]))};
     for(let k=0;k<jobs.length;k+=4){
      const panel=jobs.slice(k,k+4);
@@ -2132,7 +2222,7 @@ $('images').onchange=async e=>{
   $('newtitle').value=fs.length===1?cs[0].Name:'Multiplex image';put('summary',w+' × '+h+' px • '+cs.map(c=>c.Name).join(', '));
   $('create').onclick=()=>{if(!$('initialRotation').reportValidity())return;
    const a=+$('mpp').value;
-   start({Rotation:$('initialRotation').valueAsNumber,Title:$('newtitle').value||'Image',PixelsPerMicron:a>0?1/a:0,Images:[{Name:'Image',Path:'images',Width:w,Height:h,MaxLevel:0,TileSize:[w,h]}],Channels:cs,Groups:[{Name:'Composite',Channels:cs.map(c=>c.Name),Colors:cs.map((_,i)=>palette[i%palette.length])}]},map)}
+   start({...initialFlips(),Rotation:$('initialRotation').valueAsNumber,Title:$('newtitle').value||'Image',PixelsPerMicron:a>0?1/a:0,Images:[{Name:'Image',Path:'images',Width:w,Height:h,MaxLevel:0,TileSize:[w,h]}],Channels:cs,Groups:[{Name:'Composite',Channels:cs.map(c=>c.Name),Colors:cs.map((_,i)=>palette[i%palette.length])}]},map)}
  }catch(e){problem(e)}
 };
 const stem=()=>ex.Title.replace(/[^a-z0-9_-]+/gi,'-').slice(0,75)||'Mosaic';
@@ -2370,7 +2460,7 @@ function saveStory(){
  }
  const upgrade=catalog&&!writableStory;
  modal(upgrade?'Upgrade and save':'Save settings','<div id="partialForm"><p id="saveNote"></p><label><input type="checkbox" id="saveCurrent" checked> Update this waypoint with the current view</label><label><input type="checkbox" id="startCurrent" checked> Open at this waypoint</label><div class="row"><button id="saveCopy">Save as…</button><button class="primary grow" id="writeSettings"></button></div></div>');
- put('saveNote',upgrade?'This first save rebuilds the HTML with Viewer 2.2 and backs up the original. Future saves update only the settings area.':
+ put('saveNote',upgrade?'This first save rebuilds the HTML with the current viewer and backs up the original. Future saves update only the settings area.':
   catalog?'Update this local HTML and keep a settings backup. Published projects sync automatically.':
   'Choose this same HTML file when prompted. The browser may copy it internally. Use Save as first if you need a backup.');
  put('writeSettings',upgrade?'Upgrade and save':'Save settings');
@@ -2394,21 +2484,25 @@ $('saveStory').onclick=saveStory;
 // Settings overlays never hold image data or replace the active tile cache.
 let personal=null, profilePair=null;
 const partsList={annotations:'Annotations & ROIs',groups:'Channel groups',rendering:'Rendering & lens',
- story:'Waypoints & text',rotation:'Rotation',playback:'Playback'};
+ story:'Waypoints & text',rotation:'Orientation',playback:'Playback'};
 const partsKeys=Object.keys(partsList);
 const partFields={
- annotations:['MosaicRegionInfo','Overlays','Overlay','MosaicEllipses','MosaicPolygons','Arrows','MosaicMarkOrder'],
+ annotations:['MosaicRegionInfo','Overlays','Overlay','MosaicEllipses','MosaicPolygons','MosaicPaths','Arrows','MosaicMarkOrder'],
  rendering:['MosaicLayers','Lensing','MosaicComparison','Group'],
- rotation:['MosaicRotation']
+ rotation:['MosaicRotation','MosaicFlipH','MosaicFlipV']
 };
 function takeFields(dest,src,keys){
  for(const k of keys){if(src[k]===undefined)delete dest[k];else dest[k]=clone(src[k])}
 }
 function normalizeViews(value){
  const p=parse(value);
- const used=new Set();
+ // Older exports could insert a view without assigning an ID before autosave.
+ const used=new Set(),reserved=new Set(p.wps.map(w=>w.MosaicViewId));
  p.wps.forEach((w,i)=>{
-  if(!w.MosaicViewId)w.MosaicViewId='initial-'+i;
+  if(!w.MosaicViewId){
+   w.MosaicViewId='initial-'+i;
+   while(reserved.has(w.MosaicViewId))w.MosaicViewId+='-added'
+  }
   requireThat(typeof w.MosaicViewId==='string'&&!used.has(w.MosaicViewId),'Invalid or duplicate waypoint identity.');
   used.add(w.MosaicViewId)
  });
@@ -2419,7 +2513,7 @@ function combineSettings(base,source,selected){
  if(partsKeys.every(want))return normalizeViews(source);
  const result=normalizeViews(base),src=normalizeViews(source);
  if(want('annotations'))takeFields(result,src,['MosaicCategories']);
- if(want('rotation'))takeFields(result,src,['Rotation']);
+ if(want('rotation'))takeFields(result,src,['Rotation','MosaicFlipH','MosaicFlipV']);
  if(want('playback'))takeFields(result,src,['MosaicPlayback']);
  if(want('story')){
   takeFields(result,src,['Title','Header','PixelsPerMicron','MosaicStart']);
@@ -3590,7 +3684,7 @@ function paintLens(ratio,composite){
  ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);
  if(ready){
   ctx.save();ctx.clip();ctx.globalAlpha=lens.MosaicOpacity;
-  if(angle)rotateView(1);
+  if(transformed())rotateView(1);
   ctx.drawImage(lensPlane,left/ratio,top/ratio,side/ratio,side/ratio);
   ctx.restore();
  }
@@ -3722,6 +3816,223 @@ function pairedImage(){
  return out;
 }
 
+// Like area ROIs, paths are stored in untransformed image-height units.
+// One vertex is a point. Open paths never inherit polygon closure or fill.
+const pathTypes=['point','line','polyline'];
+const isPath=m=>pathTypes.includes(m.type);
+const isROI=m=>isArea(m)||isPath(m);
+const markerNames=['dot','ring','cross','star'];
+let countContinuously=true,numberPoints=false,showLengths=true;
+const pen={marker:'ring',size:6,weight:2,opacity:100,dashed:false,head:false,label:true};
+function pathStyle(s={}){
+ const within=(v,low,high,fallback)=>Number.isFinite(v)?clamp(v,low,high):fallback;
+ return {marker:markerNames.includes(s.marker)?s.marker:'ring',size:within(s.size,2,30,6),
+  weight:within(s.weight,1,12,2),opacity:within(s.opacity,5,100,100),dashed:s.dashed===true,
+  head:s.head===true,label:s.label!==false,ink:isColor(s.ink)?s.ink:undefined};
+}
+function validPath(type,points){
+ return Array.isArray(points)&&points.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite))&&
+  (type==='point'?points.length===1:(type==='line'?points.length===2:type==='polyline'&&points.length>=2)
+   &&points.some(([x,y])=>x!==points[0][0]||y!==points[0][1]));
+}
+function pathFields(m){
+ return {type:m.type,points:clone(m.points),name:String(m.name||'').slice(0,512),note:String(m.note||'').slice(0,2048),
+  category:categories.has(m.category)?m.category:uncategorized,...annotationTags(m.layer,m.author),...pathStyle(m),
+  number:m.type==='point'&&Number.isSafeInteger(m.number)&&m.number>0?m.number:undefined};
+}
+function pathDistance(points){
+ let d=0;
+ for(let i=1;i<points.length;i++){
+  const [x,y]=points[i-1],[u,v]=points[i];d+=Math.hypot(u-x,v-y)
+ }
+ return d*height;
+}
+function lengthText(px){
+ const ppm=Number(ex.PixelsPerMicron);
+ if(!(ppm>0&&Number.isFinite(ppm)))return +px.toFixed(2)+' px';
+ const um=px/ppm;
+ return um>=1000?+(um/1000).toFixed(3)+' mm':+um.toPrecision(4)+' µm';
+}
+function drawPath(m){
+ const pts=m.points,first=pts[0],X=p=>sx(p[0]*height),Y=p=>sy(p[1]*height);
+ let x=X(first),y=Y(first);
+ const dot=m.type==='point',color=m.ink||categories.get(m.category)||'#ffe261';
+ ctx.save();ctx.globalAlpha=m.opacity/100;ctx.lineCap=ctx.lineJoin='round';
+ ctx.lineWidth=m.weight;ctx.strokeStyle=ctx.fillStyle=color;ctx.shadowColor='#000';ctx.shadowBlur=3;
+ let label=m.name||'';
+ if(dot){
+  const r=m.size;
+  ctx.beginPath();
+  if(m.marker==='cross'){
+   ctx.moveTo(x-r,y);ctx.lineTo(x+r,y);ctx.moveTo(x,y-r);ctx.lineTo(x,y+r)
+  }else if(m.marker==='star'){
+   for(let i=0;i<10;i++){
+    const a=i*Math.PI/5-Math.PI/2,s=i%2?r*.43:r;
+    ctx.lineTo(x+s*Math.cos(a),y+s*Math.sin(a))
+   }
+   ctx.closePath()
+  }else ctx.arc(x,y,r,0,2*Math.PI);
+  if(m.marker==='dot'||m.marker==='star')ctx.fill();else ctx.stroke();
+  if(m.number)label=[m.number,label].filter(Boolean).join(' ')
+ }else{
+  if(m.dashed)ctx.setLineDash([8,5]);
+  ctx.beginPath();ctx.moveTo(x,y);
+  for(const p of pts.slice(1))ctx.lineTo(X(p),Y(p));
+  ctx.stroke();ctx.setLineDash([]);
+  const last=pts.at(-1),prev=pts.findLast(p=>X(p)!==X(last)||Y(p)!==Y(last));
+  if(m.head&&prev){
+   const u=X(last),v=Y(last),a=Math.atan2(v-Y(prev),u-X(prev)),r=10+m.weight;
+   ctx.beginPath();ctx.moveTo(u,v);
+   for(const b of [a-.4,a+.4])ctx.lineTo(u-r*Math.cos(b),v-r*Math.sin(b));
+   ctx.fill()
+  }
+  const i=Math.floor(pts.length/2);
+  if(!i){ctx.restore();return}
+  x=(X(pts[i-1])+X(pts[i]))/2;y=(Y(pts[i-1])+Y(pts[i]))/2;
+  if(showLengths&&m.label)label=[label,lengthText(pathDistance(pts))].filter(Boolean).join(' · ');
+  if(m===draft||tool==='moveMark')for(const p of pts){
+   ctx.beginPath();ctx.arc(X(p),Y(p),4,0,2*Math.PI);ctx.fill()
+  }
+ }
+ if(label){
+  ctx.translate(x,y);upright();ctx.font='600 13px Arial';ctx.lineWidth=3;ctx.strokeStyle='#090910';
+  const dx=dot?m.size+4:0,dy=dot?4:-7;
+  ctx.strokeText(label,dx,dy);ctx.fillText(label,dx,dy)
+ }
+ ctx.restore()
+}
+function updateCounter(){
+ const on=tool==='point';
+ $('countStatus').hidden=!on;
+ if(!on)return;
+ const n=marks.filter(m=>m.type==='point'&&m.category===activeCategory&&layerLabel(m)===activeLayer).length;
+ put('countStatus',activeLayer+' · '+activeCategory+' · '+n);
+}
+function pointSummary(el){
+ const counts=new Map();let total=0;
+ for(const m of marks){
+  if(m.type!=='point')continue;
+  const key=JSON.stringify([layerLabel(m),m.category]);
+  counts.set(key,(counts.get(key)||0)+1);total++
+ }
+ el.replaceChildren();el.hidden=!total;
+ if(!total)return;
+ const heading=document.createElement('summary');
+ heading.textContent=total+' points by layer and category (including hidden)';
+ el.append(heading);
+ const rows=['layer,category,points'];
+ for(const [key,n] of counts){
+  const [layer,category]=JSON.parse(key),row=document.createElement('div');
+  row.textContent=layer+' · '+category+' — '+n;el.append(row);
+  rows.push([csvField(layer),csvField(category),n].join(','))
+ }
+ const button=document.createElement('button');button.textContent='Export counts CSV';
+ button.onclick=()=>saveFile(new Blob([rows.join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8'}),stem()+'-counts.csv');
+ el.append(button)
+}
+function penDialog(m){
+ const s=m||pen,point=!m||m.type==='point',line=!m||m.type!=='point';
+ modal(m?'Edit '+shapeName(m).toLowerCase():'Drawing options',
+  '<div id="penForm">'+(m?'<label>Name<input id="pathName" type="text" maxlength="512"></label><label>Notes<textarea id="pathNote" maxlength="2048" rows="2"></textarea></label>':'')+
+  (point?'<div class="row"><label class="grow">Marker<select id="markerShape"><option value="ring">Open circle</option><option value="dot">Dot</option><option value="cross">Crosshair</option><option value="star">Star</option></select></label><label>Radius (px)<input id="markerSize" type="number" min="2" max="30" required></label></div>':'')+
+  (!m?'<label><input type="checkbox" id="continuous"> Keep adding points until Esc</label><label><input type="checkbox" id="autoNumber"> Number new points within this waypoint</label>':'')+
+  '<div class="row"><label>Width (px)<input type="number" id="pathWidth" min="1" max="12" required></label><label>Opacity (%)<input type="number" id="pathAlpha" min="5" max="100" required></label></div>'+
+  '<div class="row"><label><input type="checkbox" id="customInk"> Custom color instead of category</label><input type="color" aria-label="Custom color" id="pathInk"></div>'+
+  (line?'<div class="row"><label><input type="checkbox" id="pathDash"> Dashed</label><label><input type="checkbox" id="pathHead"> Arrowhead</label><label><input type="checkbox" id="pathLabel"> Show length</label></div>':'')+
+  '<button class="primary" id="penOK">Apply</button></div>');
+ if(m){$('pathName').value=m.name||'';$('pathNote').value=m.note||''}
+ else{$('continuous').checked=countContinuously;$('autoNumber').checked=numberPoints}
+ if(point){$('markerShape').value=s.marker;$('markerSize').value=s.size}
+ if(line){$('pathDash').checked=s.dashed;$('pathHead').checked=s.head;$('pathLabel').checked=s.label}
+ $('pathWidth').value=s.weight;$('pathAlpha').value=s.opacity;
+ $('customInk').checked=!!s.ink;$('pathInk').value=s.ink||categories.get(s.category||activeCategory);
+ $('pathInk').oninput=()=>$('customInk').checked=true;
+ $('penOK').onclick=()=>{
+  if(!$$('#penForm input').every(input=>input.reportValidity()))return;
+  if(point){s.marker=$('markerShape').value;s.size=$('markerSize').valueAsNumber}
+  if(line){s.dashed=$('pathDash').checked;s.head=$('pathHead').checked;s.label=$('pathLabel').checked}
+  s.weight=$('pathWidth').valueAsNumber;s.opacity=$('pathAlpha').valueAsNumber;
+  s.ink=$('customInk').checked?$('pathInk').value:undefined;
+  if(m){m.name=$('pathName').value;m.note=$('pathNote').value;changed=true;redraw();roiPanel()}
+  else{countContinuously=$('continuous').checked;numberPoints=$('autoNumber').checked;$('dlg').close()}
+ }
+}
+$('penOptions').onclick=()=>penDialog(null);
+
+const vertex=(x,y)=>[clamp(x,0,width)/height,clamp(y,0,height)/height];
+function addPath(){
+ const mark=draft;
+ if(!mark||!validPath(mark.type,mark.points))return;
+ if(mark.type==='point'&&numberPoints)
+  mark.number=marks.reduce((n,m)=>Math.max(n,m.number||0),0)+1;
+ tagNewMark(mark);marks.push(mark);changed=true;storyUI();
+ setTool(mark.type==='point'&&countContinuously?'point':'pan')
+}
+function finishPath(){
+ if(tool!=='polyline'||!draft)return;
+ if(draft.points.length<2){say('Choose at least two distinct points.');return}
+ addPath()
+}
+function startPath(x,y){
+ const p=vertex(x,y);
+ if(tool==='polyline'&&draft){
+  const [u,v]=draft.points.at(-1);
+  if(Math.hypot(p[0]-u,p[1]-v)*scale*height>=2)draft.points.push(p);
+ }else draft={...pen,type:tool,category:activeCategory,points:tool==='line'?[p,p]:[p]};
+ redraw()
+}
+function endPath(e){
+ const p=vertex(...point(e));
+ if(tool==='polyline'){drag=null;return}
+ if(tool==='line'){
+  draft.points[1]=p;
+  if(pathDistance(draft.points)*scale<2){setTool('pan');return}
+ }
+ addPath()
+}
+
+// Move from a snapshot so cancelled edits never alter saved geometry.
+function pickMark(x,y){
+ if(!showMarks)return;
+ const d=10/(scale*height);
+ let areaHit;
+ for(let i=marks.length-1;i>=0;i--){
+  const m=marks[i];
+  if(!visibleMark(m))continue;
+  const pts=m.points||[[m.x,m.y],[m.u,m.v]];
+  if(isPath(m)||m.type==='arrow'){
+   const j=pts.findIndex(([a,b])=>Math.hypot(a-x,b-y)<=d);
+   if(j>=0)return {i,j,original:m}
+  }
+  if(isArea(m)){
+   const b=areaBounds(m);
+   if(x>=b.x-d&&x<=b.u+d&&y>=b.y-d&&y<=b.v+d)return {i,j:-1,original:m}
+  }else for(let j=1;j<pts.length;j++){
+   const [a,b]=pts[j-1],dx=pts[j][0]-a,dy=pts[j][1]-b;
+   const t=clamp(((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy||1),0,1);
+   if(Math.hypot(x-a-t*dx,y-b-t*dy)<=d)return {i,j:-1,original:m}
+  }
+ }
+ return areaHit
+}
+function movePicked(x,y){
+ const {original:m,j}=drag.pick;
+ draft=clone(m);
+ const p=vertex(x,y);
+ if(j>=0){
+  if(m.points)draft.points[j]=p;
+  else if(j===0)[draft.x,draft.y]=p;
+  else [draft.u,draft.v]=p;
+ }else{
+  const b=areaBounds(m);
+  const dx=clamp(p[0]-drag.a,-b.x,width/height-b.u),dy=clamp(p[1]-drag.b,-b.y,1-b.v);
+  const shifted=ring=>ring.map(([x,y])=>[x+dx,y+dy]);
+  if(m.points){draft.points=shifted(m.points);if(m.holes)draft.holes=m.holes.map(shifted)}
+  else{draft.x+=dx;draft.y+=dy;draft.u+=dx;draft.v+=dy}
+ }
+ redraw()
+}
+
 // Area marks use unrotated, image-height units internally, like Minerva overlays.
 const uncategorized='Unclassified',roiTypes=['box','ellipse','polygon'];
 const isArea=m=>roiTypes.includes(m.type);
@@ -3731,6 +4042,8 @@ const isColor=s=>typeof s==='string'&&/^#[0-9a-f]{6}$/i.test(s);
 let categories=new Map(),activeCategory=uncategorized;
 
 function checkAreas(w){
+ requireThat(w.MosaicPaths===undefined||Array.isArray(w.MosaicPaths)&&w.MosaicPaths.every(m=>
+  m&&validPath(m.type,m.points)),'Invalid point, line or polyline.');
  requireThat(!w.MosaicEllipses||Array.isArray(w.MosaicEllipses)&&w.MosaicEllipses.every(o=>
   o&&[o.x,o.y,o.u,o.v].every(Number.isFinite)&&o.x!==o.u&&o.y!==o.v),'Invalid ellipse.');
  for(const t of roiTypes)requireThat(!w.MosaicRegionInfo?.[t]||Array.isArray(w.MosaicRegionInfo[t]),'Invalid ROI metadata.');
@@ -3751,7 +4064,7 @@ function categoryOptions(select,current){
 }
 function categoryUI(){
  categoryOptions($('roiCategory'),activeCategory);
- $('roiSwatch').style.background=categories.get(activeCategory);
+ $('roiSwatch').style.background=categories.get(activeCategory);updateCounter();
 }
 function savePalette(){
  ex.MosaicCategories=Array.from(categories,([name,color])=>({name,color}));
@@ -3769,11 +4082,13 @@ function areaMarks(w){
  (w.Overlays||[]).forEach((o,i)=>add('box',i,{x:o.x,y:o.y,u:o.x+o.width,v:o.y+o.height}));
  (w.MosaicEllipses||[]).forEach(({x,y,u,v},i)=>add('ellipse',i,{x,y,u,v}));
  (w.MosaicPolygons||[]).forEach((points,i)=>add('polygon',i,{points:clone(points)}));
+ for(const path of w.MosaicPaths||[])result.push(pathFields(path));
  return result;
 }
 function areaFields(){
  const byType=t=>marks.filter(m=>m.type===t);
  return {
+  MosaicPaths:marks.filter(isPath).map(pathFields),
   Overlays:byType('box').map(m=>({x:Math.min(m.x,m.u),y:Math.min(m.y,m.v),width:Math.abs(m.x-m.u),height:Math.abs(m.y-m.v)})),
   MosaicEllipses:byType('ellipse').map(({x,y,u,v})=>({x,y,u,v})),
   MosaicPolygons:byType('polygon').map(m=>clone(m.points)),
@@ -3789,6 +4104,7 @@ function bounds(points){
 }
 function areaBounds(m){return bounds(m.points||[[m.x,m.y],[m.u,m.v]])}
 function shapeName(m){
+ if(isPath(m))return m.type[0].toUpperCase()+m.type.slice(1);
  if(m.type==='polygon')return 'Polygon';
  if(m.type==='box')return 'Rectangle';
  return Math.abs(Math.abs(m.x-m.u)-Math.abs(m.y-m.v))*height<1e-6?'Circle':'Oval';
@@ -3813,7 +4129,7 @@ function drawArea(m){
  if(m.type==='polygon'){
   for(const ring of [m.points,...(m.holes||[])]){
    ring.forEach(([x,y],i)=>ctx[i?'lineTo':'moveTo'](sx(x*height),sy(y*height)));
-   if(m!==draft)ctx.closePath();
+   if(m!==draft||tool==='moveMark')ctx.closePath();
   }
  }else{
   const x=sx(m.x*height),y=sy(m.y*height),u=sx(m.u*height),v=sy(m.v*height);
@@ -3821,7 +4137,7 @@ function drawArea(m){
   else ctx.ellipse((x+u)/2,(y+v)/2,Math.abs(x-u)/2,Math.abs(y-v)/2,0,0,2*Math.PI);
  }
  ctx.fill('evenodd');ctx.shadowColor='#000';ctx.shadowBlur=3;ctx.stroke();
- if(m.type==='polygon'&&m===draft){
+ if(m.type==='polygon'&&m===draft&&tool!=='moveMark'){
   const [a,b]=m.points[0],[u,v]=m.points.at(-1);
   ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(sx(u*height),sy(v*height));ctx.lineTo(sx(a*height),sy(b*height));ctx.stroke();
  }
@@ -3839,6 +4155,7 @@ function pixelFrame(){
  return {x,y,k};
 }
 function areaRings(m){
+ if(isPath(m))return [m.points];
  if(m.type==='polygon')return [m.points,...(m.holes||[])];
  const {x,y,u,v}=areaBounds(m);
  if(m.type==='box')return [[[x,y],[u,y],[u,v],[x,v]]];
@@ -3851,29 +4168,36 @@ function exportAreas(format,all,frame){
  const list=[];
  for(const [i,w] of steps.entries()){
   if(i!==index&&!all)continue;
-  for(const m of i===index?marks.filter(isArea):areaMarks(w))list.push({m,wp:i+1});
+  for(const m of i===index?marks.filter(isROI):areaMarks(w))list.push({m,wp:i+1});
  }
- requireThat(list.length,'No area ROIs to export. Draw or import a region first.');
+ requireThat(list.length,'Draw or import a point, line or area first.');
  const pixel=([x,y])=>[frame.x+x*height*frame.k,frame.y+y*height*frame.k].map(n=>+n.toFixed(8));
  const csv=format==='csv',qupath=format==='qupath';
- const rows=['roi_id,waypoint,shape,name,category,color,ring,vertex,x,y,layer,author'],features=[];
+ const rows=['roi_id,waypoint,shape,name,category,color,ring,vertex,x,y,layer,author,note,number,length_px,length_um,style'],features=[];
  for(const [i,{m,wp}] of list.entries()){
   const color=categories.get(m.category)||'#ffe261',name=m.name||'',shape=shapeName(m);
+  const path=isPath(m),line=path&&m.type!=='point';
+  const px=line?pathDistance(m.points):0,ppm=Number(ex.PixelsPerMicron);
+  const style=path?pathStyle(m):undefined;
+  const distance=line?+(px*frame.k).toFixed(8):'',microns=line&&ppm>0?+(px/ppm).toFixed(8):'';
   if(csv){
    const rings=m.points?areaRings(m):[[[m.x,m.y],[m.u,m.v]]];
    rings.forEach((ring,j)=>ring.forEach((p,v)=>rows.push(
-    [i+1,wp,shape,csvField(name),csvField(m.category),color,j,v,...pixel(p),csvField(layerLabel(m)),csvField(m.author||'')].join(',')
+    [i+1,wp,shape,csvField(name),csvField(m.category),color,j,v,...pixel(p),csvField(layerLabel(m)),csvField(m.author||''),
+     csvField(m.note),m.number||'',distance,microns,style?csvField(JSON.stringify(style)):''].join(',')
    )));
   }else{
-   const coordinates=areaRings(m).map((ring,j)=>{
+   const coordinates=path?(line?m.points.map(pixel):pixel(m.points[0])):areaRings(m).map((ring,j)=>{
     const pts=ring.map(pixel);
     // Exterior rings are counterclockwise in the numeric x/y plane.
     const area=pts.reduce((s,[x,y],k)=>{const [a,b]=pts[(k+1)%pts.length];return s+x*b-y*a},0);
     if((area<0)===(j===0))pts.reverse();
     return [...pts,pts[0]];
    });
-   const geometry={type:'Polygon',coordinates};
+   const geometry={type:path?(line?'LineString':'Point'):'Polygon',coordinates};
    const properties={name,layer:layerLabel(m),author:m.author||'',category:m.category,color,shape,waypoint:wp};
+   if(path)Object.assign(properties,{note:m.note||'',number:m.number,mosaicStyle:style});
+   if(line)Object.assign(properties,{length_px:distance,...(microns===''?{}:{length_um:microns})});
    if(qupath){
     if(m.type==='ellipse')geometry.isEllipse=true;
     const rgb=color.slice(1).match(/../g).map(h=>parseInt(h,16));
@@ -3917,7 +4241,8 @@ function readCSV(text){
   const field=k=>get(k).replace(/^'(?='|\s*[=+@-])/,'');
   const key=get(id),n=Number(get('ring')||0);
   requireThat(key&&get('x').trim()&&get('y').trim()&&Number.isInteger(n)&&n>=0&&n<10000,'Missing CSV coordinates or invalid ring.');
-  if(!byId.has(key))byId.set(key,{layer:field('layer'),author:field('author'),shape:get('shape')||'Polygon',name:field('name'),category:field('category'),color:get('color'),rings:new Map()});
+  if(!byId.has(key))byId.set(key,{note:field('note'),number:Number(get('number')),
+   style:get('style')?JSON.parse(get('style')):undefined,layer:field('layer'),author:field('author'),shape:get('shape')||'Polygon',name:field('name'),category:field('category'),color:get('color'),rings:new Map()});
   const item=byId.get(key);
   if(!item.rings.has(n))item.rings.set(n,[]);
   const ring=item.rings.get(n),i=Number(get('vertex')||ring.length);
@@ -3942,12 +4267,22 @@ function readGeoJSON(text,stats){
  for(const f of features){
   const g=f?.type==='Feature'?f.geometry:f,p=f?.properties||{},c=p.classification;
   const object=p.objectType??p.object_type;
-  if((object&&object!=='annotation')||!['Polygon','MultiPolygon'].includes(g?.type)||
+  if((object&&object!=='annotation')||!['Polygon','MultiPolygon','Point','MultiPoint','LineString','MultiLineString'].includes(g?.type)||
      g.plane?.z||g.plane?.t){stats.skipped++;continue}
   const category=(typeof c==='string'?c:c?.name||c?.names?.join(': '))||p.category||p.class;
   const color=roiColor(c?.color??c?.colorRGB)||roiColor(p.color)||roiColor(p.stroke);
+  if(!g.type.endsWith('Polygon')){
+   const dot=g.type.endsWith('Point');
+   const parts=g.type.startsWith('Multi')?g.coordinates:[g.coordinates];
+   for(const part of parts){
+    const shape=dot?'Point':part.length===2&&p.shape!=='Polyline'?'Line':'Polyline';
+    items.push({shape,rings:[dot?[part]:part],layer:p.layer,author:p.author,name:p.name||p.label,
+     category,color,note:p.note,number:p.number,style:p.mosaicStyle})
+   }
+   continue
+  }
   for(const rings of g.type==='Polygon'?[g.coordinates]:g.coordinates){
-   const shape=g.isEllipse?'Oval':p.shape;
+   const shape=g.isEllipse?'Oval':pathTypes.includes(String(p.shape).toLowerCase())?'Polygon':p.shape;
    items.push({rings,shape,layer:p.layer,author:p.author,name:p.name||p.label,category,color});
   }
  }
@@ -3955,10 +4290,11 @@ function readGeoJSON(text,stats){
 }
 function readAreas(text,csv,frame){
  const stats={skipped:0,outside:0,partial:0},added=[],palette=new Map(categories);
- const used=new Set(marks.filter(isArea).map(m=>m.category));
+ const used=new Set(marks.filter(isROI).map(m=>m.category));
  for(const w of steps)for(const t of roiTypes)for(const meta of w.MosaicRegionInfo?.[t]||[])used.add(meta?.category);
+ for(const w of steps)for(const m of w.MosaicPaths||[])used.add(m.category);
  const items=csv?readCSV(text):readGeoJSON(text,stats);
- requireThat(items.length<=10000,'Choose up to 10,000 area ROIs at a time.');
+ requireThat(items.length<=10000,'Choose up to 10,000 annotations at a time.');
  const point=p=>{
   requireThat(Array.isArray(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1]),'Invalid ROI vertex.');
   const xy=[(p[0]-frame.x)/frame.k/height,(p[1]-frame.y)/frame.k/height];
@@ -3967,16 +4303,19 @@ function readAreas(text,csv,frame){
  };
  for(const item of items){
   requireThat(Array.isArray(item.rings)&&item.rings.length,'Missing ROI boundary.');
+  const kind=String(item.shape||'').trim().toLowerCase();
+  const path=pathTypes.includes(kind);
   const rings=item.rings.map(ring=>{
-   requireThat(Array.isArray(ring)&&ring.length>=2,'Incomplete ROI boundary.');
+   requireThat(Array.isArray(ring)&&ring.length>=(kind==='point'?1:2),'Incomplete ROI boundary.');
    const pts=ring.map(point),last=pts.at(-1);
-   if(last[0]===pts[0][0]&&last[1]===pts[0][1])pts.pop();
+   if(!path&&last[0]===pts[0][0]&&last[1]===pts[0][1])pts.pop();
    return pts;
   });
   const [points,...holes]=rings;
   const b=bounds(points);
-  requireThat(b.x<b.u&&b.y<b.v,'An ROI has zero width or height.');
-  if(b.u<=0||b.v<=0||b.x>=width/height||b.y>=1){stats.outside++;continue}
+  if(path)requireThat(!holes.length&&validPath(kind,points),'Check the vertex count and length of the point or line.');
+  else requireThat(b.x<b.u&&b.y<b.v,'An ROI has zero width or height.');
+  if(path?(b.u<0||b.v<0||b.x>width/height||b.y>1):(b.u<=0||b.v<=0||b.x>=width/height||b.y>=1)){stats.outside++;continue}
   if(b.x<0||b.y<0||b.u>width/height||b.v>1)stats.partial++;
   // QuPath writes rectangles as a closed polygon without a shape hint.
   const rect=!item.shape&&points.length===4&&new Set(points.map(p=>p.join(','))).size===4&&
@@ -3987,10 +4326,10 @@ function readAreas(text,csv,frame){
   const shape=rect?'rectangle':String(item.shape||'Polygon').toLowerCase();
   const isOval=['circle','oval','ellipse'].includes(shape);
   const isBox=['rectangle','box','rect'].includes(shape);
-  if(csv)requireThat(isOval||isBox||shape==='polygon','CSV shapes must be rectangle, circle, oval or polygon.');
+  if(csv)requireThat(path||isOval||isBox||shape==='polygon','Use point, line, polyline, rectangle, circle, oval or polygon.');
   if(csv&&(isBox||isOval))requireThat(points.length===2&&!holes.length,'Use two opposite bounding corners for a CSV rectangle, circle or oval.');
   const simple=!holes.length&&(isOval||isBox);
-  if(!simple)requireThat(rings.every(validRing),'A polygon needs at least three vertices per ring.');
+  if(!path&&!simple)requireThat(rings.every(validRing),'A polygon needs at least three vertices per ring.');
   const category=String(item.category||'').trim()||uncategorized;
   const color=roiColor(item.color);
   const name=String(item.name||'').trim();
@@ -4001,20 +4340,24 @@ function readAreas(text,csv,frame){
    else stats.conflict=true;
   }
   used.add(category);
-  added.push({...annotationTags(item.layer||activeLayer,item.author),category,name,...(simple?{type:isOval?'ellipse':'box',...b}:{type:'polygon',points,holes})});
+  added.push({...annotationTags(item.layer||activeLayer,item.author),category,name,...(path?
+    {type:kind,points,...pathStyle(item.style||{}),note:String(item.note||'').slice(0,2048),
+     number:kind==='point'&&Number.isSafeInteger(item.number)&&item.number>0?item.number:undefined}
+    :simple?{type:isOval?'ellipse':'box',...b}:{type:'polygon',points,holes})});
  }
- requireThat(palette.size<=1024,'Too many categories. Filter the file to area annotations.');
+ requireThat(palette.size<=1024,'Too many categories. Filter the annotation file.');
  return {added,palette,stats};
 }
 
 function roiPanel(){
- modal('Regions of interest',
+ modal('ROIs and measurements',
   '<div id="roiEditor"><div class="row"><select id="categoryList" aria-label="Drawing category"></select>'+
   '<input id="categoryColor" type="color" aria-label="Category color"><button id="newCategory">+ Category</button></div>'+
   '<div class="row" id="categoryForm" hidden><input id="categoryName" type="text" maxlength="160" placeholder="New category name" aria-label="New category name">'+
   '<input id="newColor" type="color" aria-label="New category color" value="#ca92ff"><button id="createCategory">Add</button></div>'+
   '<div class="row spread"><strong id="roiCount"></strong><button id="saveRegions">Save waypoint…</button></div>'+
-  '<div id="areaList"></div><p class="muted">Draw a circle from its center (C) or an oval from corner to corner (E). Save the waypoint before navigating away.</p>'+
+  '<details id="pointCounts" hidden></details><label class="lengthToggle"><input type="checkbox" id="showLengths"> Show measurement labels in this session</label>'+
+  '<div id="areaList"></div><p class="muted">Choose the pen icon to edit a point or line. Use Move (G) on the image to drag a mark or vertex. Save the waypoint before leaving.</p>'+
   '<div class="row spread"><strong>Import &amp; export</strong><button id="readRegions">Import file</button></div>'+
   '<input id="roiFile" type="file" hidden accept=".csv,.geojson,.json"><div id="roiPreview" hidden><p id="roiSummary"></p>'+
   '<button class="primary" id="appendRegions">Add to current view</button></div>'+
@@ -4022,6 +4365,7 @@ function roiPanel(){
   '<div class="row" id="roiExports"><button id="roiCSV">CSV</button><button id="roiGeo">GeoJSON</button><button id="roiQuPath">QuPath GeoJSON</button></div>'+
   '<details><summary id="roiCoordinates"></summary><p class="muted">Unrotated pixels from the upper left. Check the source offset and downsampling before exchanging cropped or reduced images. Use 0, 0 and 1 for viewer pixels.</p>'+
   '<div class="numbers"><label>Origin X<input type="number" id="roiX" step="any"></label><label>Origin Y<input type="number" id="roiY" step="any"></label><label>Downsample<input type="number" id="roiScale" step="any" min="0"></label></div></details></div>');
+ $('showLengths').checked=showLengths;$('showLengths').onchange=e=>{showLengths=e.target.checked;redraw()};
  const list=$('areaList'),picker=$('categoryList'),file=$('roiFile'),color=$('categoryColor');
  let revision=0;
  const frame=sourceFrame();
@@ -4034,10 +4378,10 @@ function roiPanel(){
  for(const id of ['roiX','roiY','roiScale'])$(id).oninput=()=>{resetPreview();frameLabel()};
  function refresh(){
   resetPreview();categoryOptions(picker,activeCategory);color.value=categories.get(activeCategory);
-  const areas=marks.filter(isArea);
+  const areas=marks.filter(isROI);
   put('roiCount',areas.length+' ROI'+(areas.length===1?'':'s')+' in this view');
-  list.replaceChildren();
-  if(!areas.length)list.textContent='Draw on the image or import area ROIs.';
+  pointSummary($('pointCounts'));list.replaceChildren();
+  if(!areas.length)list.textContent='Draw or import points, lines or regions.';
   // Keep large imports usable without creating thousands of select elements.
   let shown=0;
   function more(){
@@ -4047,19 +4391,25 @@ function roiPanel(){
     const [dot,label,choice]=row.children;
     label.placeholder=shapeName(m)+' '+(++shown);label.value=m.name||'';
     label.setAttribute('aria-label','Name of '+label.placeholder);
-    label.oninput=()=>{m.name=label.value;changed=true};
+    label.oninput=()=>{m.name=label.value;changed=true;redraw()};
     dot.style.background=categories.get(m.category);
     categoryOptions(choice,m.category);choice.setAttribute('aria-label','Category of '+label.placeholder);
-    choice.onchange=()=>{m.category=choice.value;dot.style.background=categories.get(m.category);resetPreview();changed=true;redraw()};
+    choice.onchange=()=>{m.category=choice.value;dot.style.background=categories.get(m.category);resetPreview();changed=true;pointSummary($('pointCounts'));updateCounter();redraw()};
+    if(isPath(m))action(row,'pen','Edit '+label.placeholder,()=>penDialog(m));
     action(row,'return','Locate '+label.placeholder,()=>{
      const {x,y,u,v}=areaBounds(m),[w,h]=rotatedBounds((u-x)*height,(v-y)*height);
-     fitMode=false;cx=(x+u)*height/2;cy=(y+v)*height/2;scale=.74*Math.min(paneWidth()/w,H/h);
+     fitMode=false;cx=(x+u)*height/2;cy=(y+v)*height/2;scale=m.type==='point'?Math.max(scale,home()*4):.74*Math.min(paneWidth()/w,H/h);
      revealMark(m);constrain();$('dlg').close();
     });
     action(row,'trash','Remove '+label.placeholder,()=>{
      marks.splice(marks.indexOf(m),1);changed=true;storyUI();refresh();redraw();
     });
     list.append(row);
+    if(isPath(m)){
+     const info=document.createElement('small');info.className='pathInfo';
+     info.textContent=[shapeName(m),m.number?'#'+m.number:'',layerLabel(m),m.type==='point'?'':lengthText(pathDistance(m.points)),m.note].filter(Boolean).join(' · ');
+     list.append(info)
+    }
    }
    if(shown<areas.length){
     const next=document.createElement('button');next.textContent='Show more';next.onclick=()=>{next.remove();more()};list.append(next);
@@ -4088,7 +4438,7 @@ function roiPanel(){
    if(version!==revision||!file.isConnected||!$('dlg').open)return;
    const {added,palette,stats}=readAreas(text.replace(/^\uFEFF/,''),/\.csv$/i.test(source.name),pixelFrame());
    $('roiPreview').hidden=false;
-   put('roiSummary',added.length+' areas to add to this waypoint · '+stats.skipped+' unsupported · '+stats.outside+' outside the image · '+stats.partial+' partially visible.'+
+   put('roiSummary',added.length+(added.some(isPath)?' annotations':' areas')+' to add to this waypoint · '+stats.skipped+' unsupported · '+stats.outside+' outside the image · '+stats.partial+' partially visible.'+
     (stats.conflict?' Existing category colors take precedence.':''));
    $('appendRegions').disabled=!added.length;
    $('appendRegions').onclick=()=>{
@@ -4200,7 +4550,7 @@ let activeLayer=basicLayer,annotationAuthor=null,layerNames=new Set([basicLayer]
 const hiddenMarks={layer:new Set(),author:new Set(),category:new Set()};
 const layerLabel=m=>m.layer||basicLayer;
 const authorLabel=m=>m.author||unknownAuthor;
-const categoryLabel=m=>isArea(m)?m.category||uncategorized:'Arrows';
+const categoryLabel=m=>isROI(m)?m.category||uncategorized:'Arrows';
 function visibleMark(m){
  return !hiddenMarks.layer.has(layerLabel(m))&&!hiddenMarks.author.has(authorLabel(m))&&!hiddenMarks.category.has(categoryLabel(m))
 }
@@ -4222,6 +4572,7 @@ function unfilterMark(m){
  hiddenMarks.category.delete(categoryLabel(m))
 }
 function layerIndicator(){
+ updateCounter();
  const n=marks.filter(visibleMark).length;
  $('annotationLayers').title='Annotation layers · '+activeLayer+' · '+(showMarks?n:0)+' of '+marks.length+' visible';
  $('annotationLayers').classList.toggle('on',activeLayer!==basicLayer||Object.values(hiddenMarks).some(set=>set.size))
@@ -4275,7 +4626,7 @@ function layerDialog(){
    marks.forEach((m,i)=>{
     const row=document.createElement('label'),check=document.createElement('input');
     check.type='checkbox';check.value=i;
-    row.append(check,document.createTextNode((m.name||m.text||(isArea(m)?shapeName(m):'Arrow')+' '+(i+1))+' · '+layerLabel(m)));list.append(row)
+    row.append(check,document.createTextNode((m.name||m.text||(isROI(m)?shapeName(m):'Arrow')+' '+(i+1))+' · '+layerLabel(m)));list.append(row)
    });
    $('moveMarks').hidden=!marks.length
   }
@@ -4284,7 +4635,7 @@ function layerDialog(){
  if(!preview){
   $('layerAuthor').value=annotationAuthor??personal?.getAuthor()??'';
   $('layerAuthor').oninput=e=>annotationAuthor=e.target.value.trim();
-  $('layerChoice').onchange=e=>{activeLayer=e.target.value;layerNames.add(activeLayer);layerIndicator()};
+  $('layerChoice').onchange=e=>{activeLayer=e.target.value;updateCounter();layerNames.add(activeLayer);layerIndicator()};
   $('createLayer').onclick=()=>{
    const n=$('layerName').value.trim();
    if(!n)return put('error','Enter a layer name.');

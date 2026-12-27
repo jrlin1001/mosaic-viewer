@@ -124,7 +124,7 @@ function saveStory(){
  }
  const upgrade=catalog&&!writableStory;
  modal(upgrade?'Upgrade and save':'Save settings','<div id="partialForm"><p id="saveNote"></p><label><input type="checkbox" id="saveCurrent" checked> Update this waypoint with the current view</label><label><input type="checkbox" id="startCurrent" checked> Open at this waypoint</label><div class="row"><button id="saveCopy">Save as…</button><button class="primary grow" id="writeSettings"></button></div></div>');
- put('saveNote',upgrade?'This first save rebuilds the HTML with Viewer 2.2 and backs up the original. Future saves update only the settings area.':
+ put('saveNote',upgrade?'This first save rebuilds the HTML with the current viewer and backs up the original. Future saves update only the settings area.':
   catalog?'Update this local HTML and keep a settings backup. Published projects sync automatically.':
   'Choose this same HTML file when prompted. The browser may copy it internally. Use Save as first if you need a backup.');
  put('writeSettings',upgrade?'Upgrade and save':'Save settings');

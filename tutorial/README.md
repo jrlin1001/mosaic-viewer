@@ -2,7 +2,7 @@
 
 **[Launch the live tutorial](https://jrlin1001.github.io/mosaic-viewer/)** or [open the XT344 viewer directly](https://jrlin1001.github.io/mosaic-viewer/XT344.html).
 
-Try the original eight views of the HTG-D kidney xenograft on day 167. The embedded Mosaic 1.4.1 preview contains 15 unique image layers at 1,901 × 1,902 pixels. It works offline.
+Try the original eight views of the HTG-D kidney xenograft on day 167. The embedded Mosaic 2.6.0 preview contains 15 unique image layers at 1,901 × 1,902 pixels. It works offline.
 
 **[Download the repository ZIP](https://github.com/jrlin1001/mosaic-viewer/archive/refs/heads/main.zip)**, extract it, then open **`tutorial/index.html`** in your browser. Keep `XT344.html` in the same folder. Open [XT344.html](XT344.html) directly after downloading if you prefer just the viewer. GitHub's source view displays HTML as code.
 
@@ -16,7 +16,7 @@ Choose **Compare markers** and select the fifth Story segment, **T Cell Composit
 
 ## 3. Add a waypoint
 
-Zoom into a region, choose the marker combination and draw a box or arrow. Click **+** beside Story, enter your title and observation, then click **Save waypoint**. Your view follows the current waypoint.
+Zoom into a region, choose the marker combination and press D to mark points, I to drag a line or T to trace a path. Press Enter to finish a path. Try Shift+H or Shift+V to flip the view. Click **+** beside Story, enter your title and observation, then click **Save waypoint**. Your view follows the current waypoint.
 
 ## 4. Save the edited story
 
