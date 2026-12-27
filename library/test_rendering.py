@@ -222,3 +222,38 @@ class BatchTests(TestCase):
         with self.assertRaisesRegex(ValueError,'changed'):
             self.call('restore',id=record['id'],confirm=True)
         self.assertEqual(self.file.read_bytes(),b'User changes')
+
+
+class SlideportGroups(TestCase):
+    def test_reordered_membership_keeps_target_omero_planes(self):
+        src = exhibit(['CD8', 'CD4'])
+        src['Groups'][0].update(MosaicChannelActive=[False, True], OMEROChannelNumbers=[5, 6],
+                                DisplayWindows=[[3, 1024], [9, 4095]])
+        dst = exhibit(['CD4', 'CD8', 'CD3'])
+        for i, plane in enumerate(dst['Channels']):
+            plane.update(OMEROChannelNumber=i+1, DisplayWindow=[i, 255])
+        dst['Groups'][0].update(MosaicChannelActive=[True, True, True])
+        transform(src, dst, dict(waypoints=True), {})
+        group, = dst['Groups']
+        self.assertEqual(group['MosaicChannelActive'], [False, True])
+        self.assertEqual(group['OMEROChannelNumbers'], [2, 1])
+        self.assertEqual(group['DisplayWindows'], [[1, 255], [0, 255]])
+        wp = dst['Stories'][0]['Waypoints'][0]
+        self.assertEqual([l['on'] for l in wp['MosaicLayers']], [True, False, False])
+
+    def test_all_off_and_colors_only(self):
+        src, dst = exhibit(['A', 'B']), exhibit(['B', 'A'])
+        src['Groups'][0]['MosaicChannelActive'] = [False, False]
+        dst['Groups'][0]['MosaicChannelActive'] = [True, False]
+        transform(src, dst, dict(membership=False, waypoints=True), {})
+        self.assertEqual(dst['Groups'][0]['MosaicChannelActive'], [True, False])
+        transform(src, dst, dict(waypoints=True), {})
+        self.assertEqual(dst['Groups'][0]['MosaicChannelActive'], [False, False])
+        self.assertFalse(any(l['on'] for l in dst['Stories'][0]['Waypoints'][0]['MosaicLayers']))
+
+    def test_malformed_flags(self):
+        for flags in [[False], ['false', True], None]:
+            src = exhibit(['A', 'B'])
+            src['Groups'][0]['MosaicChannelActive'] = flags
+            with self.assertRaisesRegex(ValueError, 'visibility'):
+                transform(src, exhibit(['A', 'B']), {}, {})

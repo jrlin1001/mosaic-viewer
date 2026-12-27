@@ -1,4 +1,4 @@
-MOSAIC COLLABORATOR 1.1.0  |  WINDOWS x64
+MOSAIC COLLABORATOR 1.2.0  |  WINDOWS x64
 
 1. Accept the publisher's Dropbox invitation. In Dropbox desktop, make
    the shared folder available offline and wait for sync to finish.
@@ -38,3 +38,11 @@ Choose Layers next to ROIs. Enter a name and click Add layer, optionally
 enter your author name and click Done. Draw regions or arrows and save
 the waypoint. Filter by layer, author or category. Hidden annotations and
 names remain in saved files. Update master replaces the full annotation set.
+
+SLIDEPORT 1.3 AND OMERO
+Open the exported HTML. Expand an entry in ROIs for source IDs and labels.
+An all-off PathViewer group may look black. Click Show group to view it.
+Ctrl+S saves locally. Check Master before publishing any older Local edits.
+Use Save as to include the updated viewer in a new offline HTML file.
+Restore an intact backup or re-export if earlier edits removed metadata.
+Library never writes changes back to OMERO.

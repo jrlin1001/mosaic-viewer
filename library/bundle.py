@@ -3,7 +3,7 @@ import json
 from hashlib import sha256
 from pathlib import Path
 import sys
-from zipfile import ZipFile, ZIP_DEFLATED
+from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parent.parent
 RUNTIME = 'ad4961a479dedbeb7c7d113253f8db1b1935586b73c27488712beec4f2c894e6'
@@ -24,16 +24,24 @@ def build(runtime, dest, collaborator=False):
         raise ValueError('Expected the official CPython 3.14.3 Windows x64 embeddable ZIP.')
     prefix = 'Mosaic Library/'
     with ZipFile(runtime) as source, ZipFile(dest, 'x', ZIP_DEFLATED) as out:
+        def write(name, content):
+            # Normalize checkout line endings and metadata across build hosts.
+            if name.endswith(('.txt', '.js', '.md', '.css', '.json', '.html', '.py')):
+                content = content.replace(b'\r\n', b'\n')
+            entry = ZipInfo(prefix + name)
+            entry.create_system = 0
+            out.writestr(entry, content, compress_type=ZIP_DEFLATED)
+
         for f in FILES:
             if f.endswith('.cmd'):
                 launcher = (ROOT/f).read_text()
                 if collaborator:
                     launcher = launcher.replace('%*','--collaborator')
-                out.writestr(prefix + f, launcher.replace('\n', '\r\n'))
+                write(f, launcher.replace('\n', '\r\n').encode('utf8'))
             else:
-                out.write(ROOT / f, prefix + f)
+                write(f, (ROOT / f).read_bytes())
         guide = 'COLLABORATOR.txt' if collaborator else 'START.txt'
-        out.write(ROOT / 'library' / guide, prefix + 'START HERE.txt')
+        write('START HERE.txt', (ROOT / 'library' / guide).read_bytes())
         # Include only the published sample's tile paths, never scan local image folders.
         data = json.loads((ROOT/'exhibit.json').read_text(encoding='utf8'))
         image = data['Images'][0]
@@ -43,12 +51,12 @@ def build(runtime, dest, collaborator=False):
                 for y in range((image['Height'] + (th << z) - 1) // (th << z)):
                     for x in range((image['Width'] + (tw << z) - 1) // (tw << z)):
                         tile = f"images/{channel['Path']}/{z}_{x}_{y}.jpg"
-                        out.write(ROOT / tile, prefix + tile)
+                        write(tile, (ROOT / tile).read_bytes())
         for name in source.namelist():
             content = source.read(name)
             if name == 'python314._pth':
                 content += b'\r\n../library\r\n'
-            out.writestr(prefix+'runtime/'+name, content)
+            write('runtime/'+name, content)
 
 
 if __name__ == '__main__':

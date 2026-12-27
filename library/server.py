@@ -292,7 +292,7 @@ if __name__ == '__main__':
     database, settings_file = startup(base, args.catalog)
     with make_server(database, settings_file, fixed=bool(args.catalog), collaborator=args.collaborator) as app:
         url = 'http://'+app.host+app.prefix
-        print('Mosaic Library 1.1.0   |   Catalog:', database, flush=True)
+        print('Mosaic Library 1.2.0   |   Catalog:', database, flush=True)
         print('Open in a browser on this computer:', url, flush=True)
         print('Keep this window open. Press Ctrl+C to stop.', flush=True)
         if not args.no_browser:
