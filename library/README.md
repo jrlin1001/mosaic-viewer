@@ -2,6 +2,8 @@
 
 Mosaic Library is an optional local catalog for Mosaic Viewer 2.6.0. Use one editing session per local catalog. No Mosaic account, hosted service or online connection is needed to work with local files. Standalone Mosaic HTML stories still work independently.
 
+**[Share stories with Dropbox](https://jrlin1001.github.io/mosaic-viewer/library/)** in Mosaic Library 1.2.0. Follow the illustrated [publisher](https://jrlin1001.github.io/mosaic-viewer/library/#publisher) or [collaborator](https://jrlin1001.github.io/mosaic-viewer/library/#collaborator) walkthrough using the included XT344 example.
+
 ## Start
 
 - **Windows x64 package** — Extract the whole ZIP to a permanent local folder. Double-click **Start Mosaic Library.cmd**. The package includes a Python runtime. Leave the console open while using the catalog.

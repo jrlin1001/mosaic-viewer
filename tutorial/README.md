@@ -6,6 +6,8 @@ Try the original eight views of the HTG-D kidney xenograft on day 167. The embed
 
 **[Download the repository ZIP](https://github.com/jrlin1001/mosaic-viewer/archive/refs/heads/main.zip)**, extract it, then open **`tutorial/index.html`** in your browser. Keep `XT344.html` in the same folder. Open [XT344.html](XT344.html) directly after downloading if you prefer just the viewer. GitHub's source view displays HTML as code.
 
+**[Share stories with Dropbox](https://jrlin1001.github.io/mosaic-viewer/library/)** in Mosaic Library 1.2.0. Follow the illustrated [publisher](https://jrlin1001.github.io/mosaic-viewer/library/#publisher) or [collaborator](https://jrlin1001.github.io/mosaic-viewer/library/#collaborator) walkthrough using the included XT344 example.
+
 ## 1. Navigate the specimen
 
 In the tutorial, select **Next** in the Story panel to move from Introduction to Tissue architecture. Drag the image to pan and scroll to zoom. The target icon restores the saved view. Try **Autoplay** at five seconds per view.

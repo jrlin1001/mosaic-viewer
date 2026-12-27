@@ -41,6 +41,8 @@ Run `python library/server.py` from a checkout with Python 3.10+ or use **Start 
 
 ## Interactive tutorials
 
+**[Share stories with Dropbox](https://jrlin1001.github.io/mosaic-viewer/library/)** in Mosaic Library 1.2.0. Follow the illustrated [publisher](https://jrlin1001.github.io/mosaic-viewer/library/#publisher) or [collaborator](https://jrlin1001.github.io/mosaic-viewer/library/#collaborator) walkthrough using the included XT344 example.
+
 **[Getting started with Mosaic Viewer](https://jrlin1001.github.io/mosaic-viewer/guide/)** covers the viewer in eight hands-on lessons. Compare fluorescence with H&E, annotate a field, build a tour, try autoplay, export a report and import your own images. The [self-contained guide](guide/index.html) also works offline. Download it and open it in a browser.
 
 **[Start the interactive XT344 tutorial](https://jrlin1001.github.io/mosaic-viewer/)** to explore a kidney xenograft, compare markers and save your own waypoint. The tutorial includes a 5 MB Mosaic preview with eight views. [Offline instructions](tutorial/).

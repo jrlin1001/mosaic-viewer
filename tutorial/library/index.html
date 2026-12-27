@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Share stories with Dropbox | Mosaic Library 1.2.0</title>
+<meta name="description" content="Publish or follow a Mosaic Library with Dropbox desktop. Practice on XT344, choose what to share and keep personal settings on your own computer.">
+<style>
+:root{--ink:#1b1c30;--muted:#555972;--line:#dcddea;--accent:#5535b7;--tint:#f4f1ff;--teal:#09675f;--night:#151524}
+*{box-sizing:border-box}
+html{scroll-padding-top:18px}
+body{margin:0;background:#f8f9fc;color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{width:min(1240px,93%);margin:auto}
+h1,h2,h3,p,figure,ol,dl,dd{margin:0}
+h1,h2,h3{letter-spacing:-.035em;line-height:1.15}
+h1{font-size:clamp(34px,4.2vw,56px);margin:7px 0 12px}
+h2{font-size:clamp(26px,3vw,35px)}
+h3{font-size:21px}
+p,dd{color:var(--muted)}
+strong{color:var(--ink);font-weight:640}
+a{color:var(--accent);text-underline-offset:3px;overflow-wrap:anywhere}
+a:hover{color:#322176}
+button{font:inherit;cursor:pointer;color:inherit;border:0;background:none;padding:0}
+:focus-visible{outline:3px solid #008879;outline-offset:3px}
+code,kbd{font: .9em ui-monospace,Consolas,monospace;color:#383252;background:#f0eff6;padding:2px 5px;border-radius:4px;overflow-wrap:anywhere}
+svg{flex:none;vertical-align:middle}
+header{background:var(--night);color:#fff}
+header .wrap,nav,.brand,.roles,.roles a,.screenbar,.button,.actions,.row,footer,.kicker{display:flex;align-items:center;gap:12px}
+header .wrap,.row,.screenbar,footer{justify-content:space-between}
+header .wrap{min-height:68px}
+nav{gap:26px;font-size:15px}
+nav a,.brand{color:inherit;text-decoration:none}
+nav a:hover,.brand:hover{color:#cbbcff}
+.brand{font-size:22px;font-weight:720;letter-spacing:-.6px}
+.brand span{border-left:1px solid #505166;padding-left:15px;font-size:15px;font-weight:450;letter-spacing:0;color:#dfdff4}
+.intro{padding:38px 0 28px}
+.intro p{font-size:18px;max-width:78ch}
+.kicker{font-size:13px;letter-spacing:.11em;text-transform:uppercase;font-weight:700;color:var(--teal)}
+.kicker span{color:#605b78;border-left:1px solid #c9cadb;padding-left:12px}
+.row{gap:20px;flex-wrap:wrap}
+.roles{gap:24px}
+.roles a{gap:9px;font-weight:640;padding:9px 2px 14px;color:var(--muted);text-decoration:none;border-bottom:3px solid transparent}
+.roles a[aria-current],.roles a:hover{color:var(--accent);border-color:var(--accent)}
+.minor{font-size:14px;color:var(--accent);font-weight:600}
+.screenbar button:hover,.minor:hover{text-decoration:underline}
+.panel{background:white;border:1px solid var(--line);border-radius:0 14px 14px 14px;overflow:hidden;box-shadow:0 7px 24px #25254d07}
+.panel+.panel{margin-top:20px}
+.js .panel{scroll-margin-top:600px}
+.js .panel+.panel{margin-top:0}
+.panel h2{font-size:23px;padding:18px}
+.js .panel h2{position:absolute;width:1px;height:1px;overflow:hidden;padding:0;clip-path:inset(100%)}
+ol{list-style:none;counter-reset:step;padding:0}
+.text{counter-increment:step}
+li{display:grid;grid-template-columns:43% 57%;border-bottom:1px solid var(--line)}
+li:last-child{border:0}
+.step{display:flex;align-items:center;text-align:left;gap:13px;width:100%;padding:17px 23px;font-weight:635;font-size:17px;line-height:1.3;letter-spacing:-.015em}
+.step:before{content:counter(step,decimal-leading-zero);font-size:13px;letter-spacing:.025em;color:var(--muted);font-variant-numeric:tabular-nums;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#f0f0f6;flex:none}
+.step:focus-visible{outline-offset:-4px}
+.step:hover,.current .step{color:var(--accent)}
+.current .step:before{background:var(--accent);color:white}
+.current{background:var(--tint)}
+.body{padding:0 24px 23px 68px}
+.body p+p{margin-top:10px}
+.body p{color:#44435e}
+.actions{flex-wrap:wrap;margin-top:16px;gap:10px}
+.button{width:fit-content;gap:8px;font-weight:620;font-size:15px;text-decoration:none;background:var(--accent);color:white;border-radius:8px;padding:11px 16px}
+.button:hover{background:#41268f;color:white}
+small{font-size:14px}
+figure{display:flex;flex-direction:column;justify-content:center;background:#ebeaf5;min-width:0;padding:24px;gap:16px;border-left:1px solid var(--line)}
+figure a{display:block;margin:auto;max-width:100%;cursor:zoom-in;border-radius:8px}
+img{display:block;width:100%;height:auto;max-height:455px;object-fit:contain;border-radius:8px;box-shadow:0 4px 14px #24214c14}
+.dialog img{max-width:480px}
+.tall img{width:auto;max-width:100%}
+figcaption{font-size:14px;color:#4c4c67;text-align:center}
+figcaption a{display:inline;color:var(--accent);box-shadow:none}
+.js ol{display:grid;grid-template-columns:43% 57%;grid-template-rows:auto}
+.js li{display:contents}
+.js .text{grid-column:1;border-bottom:1px solid var(--line)}
+.js li:last-child .text{border-bottom:0}
+.js .current .text{background:var(--tint)}
+.js li:not(.current) :is(.body,figure){display:none}
+.js figure{grid-column:2;grid-row:1 / span var(--count)}
+.screenbar{padding:13px 21px;border-top:1px solid var(--line);font-size:15px}
+.screenbar button{font-weight:640;color:var(--accent)}
+.screenbar button:disabled{color:#74788d;text-decoration:none;cursor:default}
+.screenbar span{font-size:14px;color:var(--muted)}
+[hidden]{display:none!important}
+.read{max-width:1040px;margin:64px auto 0}
+.read>p{margin:12px 0 22px;max-width:84ch}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.pair article{background:white;padding:24px;border:1px solid var(--line);border-top:4px solid #218077;border-radius:10px}
+.pair article+article{border-top-color:#8060d1}
+dt{font-weight:630;margin:15px 0 3px}
+dd{font-size:15px}
+.read h2+details{margin-top:19px}
+details{border-top:1px solid var(--line);padding:17px 0}
+summary{font-weight:630;font-size:17px;cursor:pointer}
+details p{margin-top:10px;max-width:85ch}
+footer{font-size:14px;margin-top:45px;border-top:1px solid var(--line);padding:22px 0 40px;flex-wrap:wrap}
+@media(max-width:960px){
+ .step{padding:15px 16px;font-size:16px;gap:10px}.body{padding:0 17px 19px 22px;font-size:15px}
+ figure{padding:16px}.roles{gap:18px}.intro p{font-size:16px}nav{gap:14px}
+}
+@media(max-width:760px){
+ .wide,.brand span{display:none}header .wrap{min-height:58px}.brand{font-size:19px;gap:7px}nav{font-size:14px}
+ .intro{padding:26px 0 20px}.kicker{font-size:11px;gap:8px}.row{gap:4px}.roles{width:100%;gap:14px}
+ .roles a{font-size:15px;padding-bottom:10px;gap:6px}
+ .row .minor{order:-1;margin-bottom:8px}
+ .js ol,.js li,li,.pair{display:block}.panel{border-radius:0 0 10px 10px}.js .text{border:0}
+ figure{border:0;padding:15px 12px}.dialog img{max-width:100%}.tall img{max-height:none}
+ .body{padding:0 18px 18px}.screenbar{padding:14px}.step{padding:14px}.pair article+article{margin-top:14px}
+ .read{margin-top:40px}.pair article{padding:19px}figcaption{font-size:13px}
+}
+@media(max-width:420px){.roles svg{display:none}.roles a{font-size:14px}.roles{justify-content:space-between;gap:4px}nav{gap:10px;font-size:13px}.brand svg{width:25px}.screenbar{font-size:14px}}
+@media print{
+ body{background:white;font-size:11pt}header,.roles,.screenbar,.minor,footer{display:none}
+ .panel[hidden],.js ol,.js li,.js li:not(.current) .body,.js li:not(.current) figure,details::details-content{display:block!important;content-visibility:visible}
+ .js .panel h2{position:static;clip-path:none;width:auto;height:auto;padding:14px}
+ .js .current .text,.button{background:white;color:black}.button,.actions{margin:0;padding:0}
+ li,details{break-inside:avoid}.panel{overflow:visible}.body{padding:0 20px 12px}
+ img,.tall img{max-height:210px;width:auto;max-width:100%;margin:auto}figure{padding:6px}details p{display:block}
+}
+</style>
+</head>
+<body id="top">
+<header><div class="wrap">
+<a class="brand" href="../"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path stroke="#bfa8ff" d="M2 10 16 3 30 10 16 17Z"/><path stroke="#ee93c9" d="m2 16 14 7 14-7"/><path stroke="#70e1ca" d="m2 22 14 7 14-7"/></svg>Mosaic<span>Library guide</span></a>
+<nav aria-label="Tutorials"><a href="../">XT344</a><a href="https://jrlin1001.github.io/mosaic-viewer/guide/">Viewer guide</a><a href="#files" class="wide">Folder setup</a><a href="#help">Help</a></nav>
+</div></header>
+<main class="wrap">
+<div class="intro">
+<div class="kicker">Mosaic Library 1.2.0 <span>Windows x64</span></div>
+<h1>Share stories with Dropbox</h1>
+<p>One person publishes projects from Mosaic Library. Collaborators follow the shared folder and keep their own settings. Choose your role to try it with the XT344 kidney story.</p>
+</div>
+<div class="row">
+<div class="roles" aria-label="Choose your role">
+<a href="#publisher"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15v5h16v-5M12 16V3m-5 5 5-5 5 5"/></svg>Publish a library</a>
+<a href="#collaborator"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="4"/><path d="M1 21v-3a7 5 0 0 1 14 0v3m0-17a4 4 0 0 1 0 8m2 2q6 0 6 7"/></svg>Join as a collaborator</a>
+</div>
+<a class="minor" href="https://github.com/jrlin1001/mosaic-viewer/releases/tag/mosaic-library-v1.2.0">All downloads</a>
+</div>
+<section id="publisher" class="panel" aria-label="Publisher instructions">
+<h2>Publish a library</h2>
+<ol>
+<li><div class="text"><button class="step">Start Mosaic Library</button>
+<div class="body"><p>Install <a href="https://www.dropbox.com/install">Dropbox desktop</a> and sign in. Download the regular package and extract the entire ZIP to a permanent folder outside Dropbox.</p>
+<p>Double-click <strong>Start Mosaic Library.cmd</strong>. Leave the console open while using the Library in Chrome or Edge. Python is included.</p>
+<div class="actions"><a class="button" href="https://github.com/jrlin1001/mosaic-viewer/releases/download/mosaic-library-v1.2.0/Mosaic-Library-1.2.0-Win64.zip">Download Mosaic Library ↓</a><small>ZIP · 24 MB</small></div>
+</div></div>
+<figure><a href="start.jpg"><img src="start.jpg" alt="Mosaic Library welcome screen with New project in the sidebar and Load examples in the center."></a><figcaption>The first launch creates a local catalog. Select any screenshot to enlarge it.</figcaption></figure></li>
+<li><div class="text"><button class="step">Create a dataset and add stories</button>
+<div class="body"><p>Click <strong>+</strong> beside Projects and name the project <strong>Kidney</strong>. Inside it, create a <strong>Folder</strong> called Orion, then a <strong>Dataset</strong> called HTG-D.</p>
+<p>With HTG-D selected, choose <strong>Try sample images → Load examples</strong>. XT344 is a standalone HTML story. CRC01 is a linked exhibit, so only XT344 will sync.</p>
+<p>For your own files, use <strong>Add images</strong> in the dataset. Linking a file leaves the original in place.</p></div></div>
+<figure><a href="dataset.jpg"><img src="dataset.jpg" alt="HTG-D dataset under Kidney and Orion showing XT344 and CRC01."></a><figcaption>Two local examples, one eligible story. Shared Library accepts standalone Mosaic HTML up to 300 MB per story.</figcaption></figure></li>
+<li><div class="text"><button class="step">Connect a Dropbox folder</button>
+<div class="body"><p>Create a new empty folder in Dropbox desktop, such as <code>D:\Dropbox\Kidney team</code>. Use a separate folder for each audience.</p>
+<p>In Mosaic, choose <strong>Shared library → Browse</strong>. Select the team folder, check <strong>Enable publishing from Mosaic on this computer</strong> and choose <strong>Save folder</strong>.</p>
+<p>Already connected? Check the folder under <strong>Dropbox → Change folder or permissions</strong> before continuing.</p></div></div>
+<figure class="dialog"><a href="publish-folder.jpg"><img src="publish-folder.jpg" alt="Dropbox folder dialog with publishing enabled and the Kidney team folder selected."></a><figcaption>Only the publisher checks this box. Keep the catalog and downloads outside Dropbox.</figcaption></figure></li>
+<li><div class="text"><button class="step">Review projects and start publishing</button>
+<div class="body"><p>Select <strong>Kidney</strong>. Check the story and skipped counts. Leave tags, notes and contributor editing off for a read-only trial. Notes can include saved source URLs.</p>
+<p>Review the entire HTML, including embedded annotations, before sharing. Confirm automatic sharing of current and future stories, then choose <strong>Start publishing</strong>.</p>
+<p>For team edits, see <a href="#editing">Master settings and permissions</a>.</p></div></div>
+<figure class="tall"><a href="projects.jpg"><img src="projects.jpg" alt="Shared library dialog showing one HTML story, one unsupported file skipped and automatic sharing checked."></a><figcaption>The trial shares XT344 and skips CRC01. Confirm only projects approved for this audience.</figcaption></figure></li>
+<li><div class="text"><button class="step">Invite collaborators in Dropbox</button>
+<div class="body"><p>Check that <strong>Shared library</strong> shows XT344. Wait for Dropbox to finish syncing. In Dropbox, choose <strong>Share</strong> on the entire <strong>Kidney team</strong> folder containing <code>mosaic-shared.json</code> and its subfolders.</p>
+<p>Enter the recipients’ email addresses. Choose <strong>Can view</strong> for readers or <strong>Can edit</strong> for trusted editors, then send the invitation. Invite them to the folder so it can sync to their computers.</p>
+<p>Send your team the <a href="#collaborator">collaborator walkthrough</a> along with their Dropbox invitation.</p>
+<div class="actions"><button type="button" class="minor" id="copy" hidden>Copy collaborator guide link</button><small role="status" id="copied" style="overflow-wrap:anywhere"></small></div></div></div>
+<figure><a href="publishing.jpg"><img src="publishing.jpg" alt="Publishing status and shared library containing one XT344 story."></a><figcaption>Look for Publishing in the sidebar. Ask a collaborator to open XT344 and confirm that all eight waypoints appear.</figcaption></figure></li>
+</ol></section>
+<section id="collaborator" class="panel" aria-label="Collaborator instructions">
+<h2>Join as a collaborator</h2>
+<ol>
+<li><div class="text"><button class="step">Get the folder and the app</button>
+<div class="body"><p>Accept the Dropbox folder invitation and sign in to <a href="https://www.dropbox.com/install">Dropbox desktop</a>. In File Explorer, right-click the shared folder, select <strong>Make available offline</strong> and wait for syncing to finish.</p>
+<p>Extract the entire collaborator ZIP outside Dropbox. Double-click <strong>Start Mosaic Library.cmd</strong> and leave the console open.</p>
+<div class="actions"><a class="button" href="https://github.com/jrlin1001/mosaic-viewer/releases/download/mosaic-library-v1.2.0/Mosaic-Collaborator-1.2.0-Win64.zip">Download Collaborator ↓</a><small>ZIP · 24 MB</small></div></div></div>
+<figure><a href="following.jpg"><img src="following.jpg" alt="The completed collaborator setup with the Kidney project and XT344 in the HTG-D dataset."></a><figcaption>Your goal is a shared view like this one. The first launch opens an empty local catalog.</figcaption></figure></li>
+<li><div class="text"><button class="step">Select the shared folder</button>
+<div class="body"><p>Choose <strong>Shared library → Browse</strong> in Mosaic. Select the synced team folder that directly contains <code>mosaic-shared.json</code>. Choose <strong>Save folder</strong>.</p>
+<p>Your local path can differ from the publisher’s. Choose the folder itself, one level above <code>Mosaic.assets</code> or <code>Stories</code>.</p></div></div>
+<figure class="dialog"><a href="join-folder.jpg"><img src="join-folder.jpg" alt="Collaborator folder picker showing the local Kidney team folder and Save folder."></a><figcaption>The collaborator edition hides the publishing checkbox. Use the folder picker instead of pasting a Dropbox web link.</figcaption></figure></li>
+<li><div class="text"><button class="step">Follow the library</button>
+<div class="body"><p>Check the path in the <strong>Shared library</strong> dialog. Choose <strong>Follow library</strong>. Mosaic reads the project list and links the synced stories automatically.</p>
+<p>Look for <strong>Following</strong> in the sidebar. If a file is still downloading, let Dropbox finish and click <strong>Sync now</strong>. You can skip manual import.</p></div></div>
+<figure class="dialog"><a href="follow.jpg"><img src="follow.jpg" alt="Shared library dialog showing the selected folder and Follow library button."></a><figcaption>Follow library keeps the hierarchy up to date. My library remains your personal workspace.</figcaption></figure></li>
+<li><div class="text"><button class="step">Open XT344 and save a private edit</button>
+<div class="body"><p>For the example, open <strong>Kidney → Orion → HTG-D</strong> and double-click <strong>XT344</strong>. Confirm that the story has eight waypoints.</p>
+<p>In <strong>Local</strong>, change a channel’s brightness and press <kbd>Ctrl+S</kbd>. Switch to <strong>Master</strong> to compare the shared settings. Return to <strong>Local</strong> to see your change.</p>
+<p>Close the tabs and press <kbd>Ctrl+C</kbd> in the launcher to exit. Restart it to resume following.</p></div></div>
+<figure><a href="story.jpg"><img src="story.jpg" alt="XT344 in Mosaic Viewer with Local and Master controls above the image and channel settings at right."></a><figcaption>Local edits stay on your computer. Shared changes require additional permissions.</figcaption></figure></li>
+</ol></section>
+<section class="read" id="files">
+<h2>What goes in Dropbox?</h2>
+<p>Share one complete team folder. Mosaic uses a manifest to describe the project tree, so the folders you see in Mosaic can look different from the folders on disk.</p>
+<div class="pair">
+<article><h3>Share the whole team folder</h3>
+<dl><dt><code>mosaic-shared.json</code></dt><dd>The manifest lists projects, folders, datasets, story links and selected metadata.</dd>
+<dt><code>Mosaic.assets</code></dt><dd>Mosaic manages read-only HTML copies and available preview images here.</dd>
+<dt><code>Stories</code></dt><dd>Shared masters appear here when team editing is enabled. Keep all managed files together, with their original names.</dd></dl>
+</article>
+<article><h3>Keep on each computer</h3>
+<dl><dt>Launcher and local catalog</dt><dd>Keep the extracted app, <code>catalog.sqlite</code>, personal settings and backups outside Dropbox. Keep the launcher’s browser address private.</dd>
+<dt>Downloads and originals</dt><dd>Keep source images and linked HTML files in their local locations. A published copy does not change where your personal catalog looks for the original.</dd></dl>
+</article>
+</div>
+</section>
+<section class="read" id="editing">
+<h2>Who can change the shared story?</h2>
+<p>Use read-only sharing for review. For joint editing, the publisher must enable <strong>Allow contributors to update master settings</strong> in Mosaic and grant those contributors edit access in Dropbox. The publisher still manages the project tree.</p>
+<div class="pair">
+<article><h3>Review privately</h3><dl><dt>Local</dt><dd>Save personal annotations, channel groups and display settings with <kbd>Ctrl+S</kbd>. These edits stay in your local catalog.</dd>
+<dt>Master</dt><dd>Preview the settings in the shared HTML. Switch back to Local to continue your own work.</dd></dl></article>
+<article><h3>Update the team copy</h3><dl><dt>Open from Shared library</dt><dd>Even the publisher edits shared masters here. For older stories, select the local records and use <strong>Rendering → Upgrade HTML</strong> before enabling team edits.</dd>
+<dt>Update master</dt><dd>Sync first and review Master. Return to Local, choose Update master, enter your name and select only the categories to replace. Annotations are replaced as a set. Coordinate one editor at a time.</dd></dl></article>
+</div>
+</section>
+<section class="read" id="help">
+<h2>Sync and troubleshooting</h2>
+<details><summary>How do I add another story or project?</summary><p>As publisher, choose <strong>My library</strong> and add a standalone HTML story to a dataset in a published project. Future stories in those projects sync automatically while Mosaic runs. Files left in Unfiled stay local. For a new project, open <strong>Shared library → Manage sync</strong>, select the project, confirm sharing and choose <strong>Update sharing</strong>.</p></details>
+<details><summary>Why is a story missing or marked as skipped?</summary><p>Shared Library accepts standalone Mosaic HTML up to 300 MB per story. ZIPs, linked exhibits, OME-TIFFs and larger files are skipped. Export a smaller <strong>Single HTML</strong> from the Viewer if needed. For a renamed or moved source, use <strong>Check files</strong> and relink it. Keep originals that your personal catalog still uses.</p></details>
+<details><summary>What if the folder is empty or a sync stalls?</summary><p>Verify that the publisher chose <strong>Start publishing</strong> and that the invited account can see <code>mosaic-shared.json</code>. Mark the entire folder available offline. Mosaic checks the local folder about every 30 seconds while running. <strong>Sync now</strong> requests an immediate check. Dropbox transfer time is separate. Reopen a story after syncing to see new settings.</p></details>
+<details><summary>Should I use Dropbox or Shared library in the sidebar?</summary><p>Use <strong>Shared library</strong> to follow ongoing changes. The <strong>Dropbox</strong> menu also offers one-time snapshots and manual imports. A dated snapshot stays separate from a live library. For a new shared library, use a fresh team folder.</p></details>
+<details><summary>How do I stop sharing?</summary><p><strong>Shared library → Manage sync → Stop sync</strong> stops this computer’s automatic updates. Previously published files remain in Dropbox. Manage membership in Dropbox to revoke folder access. Existing downloaded copies may remain with recipients.</p></details>
+<details><summary>How do I upgrade or troubleshoot startup?</summary><p>Back up the catalog, close the old launcher and extract v1.2.0 separately. The same edition reuses its local catalog. If the browser does not open, paste the address printed by the launcher into Chrome or Edge on that computer. Keep the console open.</p></details>
+<details><summary>Why is a Slideport channel group black?</summary><p>Library 1.2.0 respects saved PathViewer visibility. Click <strong>All markers off · Show group</strong> to view a hidden group. Expand an imported shape under <strong>ROIs</strong> to inspect OMERO IDs and labels. Restore a backup or re-export from Slideport if an older save removed metadata.</p></details>
+</section>
+<footer><a href="https://github.com/jrlin1001/mosaic-viewer/blob/mosaic-library-v1.2.0/library/README.md">Library manual</a><a href="https://github.com/jrlin1001/mosaic-viewer/blob/mosaic-library-v1.2.0/docs/Collaboration.md">Editing guide</a><a href="https://help.dropbox.com/share/share-file-or-folder">Dropbox invitations</a><a href="https://help.dropbox.com/sync/access-files-offline">Offline files</a><a href="#top">Back to top ↑</a></footer>
+</main>
+<script>
+const roles = [...document.querySelectorAll('.roles a')];
+const panels = [...document.querySelectorAll('.panel')];
+const menu = document.querySelector('.roles');
+const copyButton=document.getElementById('copy');
+copyButton.hidden=false;
+copyButton.onclick=async()=>{
+ const address="https://jrlin1001.github.io/mosaic-viewer/library/#collaborator";
+ const status=document.getElementById('copied');
+ try{await navigator.clipboard.writeText(address);status.textContent='Guide link copied.'}
+ catch{status.textContent=address}
+};
+function activate(role){
+ for(const a of roles){
+  if(a.hash==='#'+role) a.setAttribute('aria-current','page');
+  else a.removeAttribute('aria-current');
+ }
+ for(const panel of panels) panel.hidden=panel.id!==role;
+}
+for(const panel of panels){
+ const steps=[...panel.querySelectorAll('li')];
+ const bar=document.createElement('div');
+ bar.className='screenbar';
+ bar.innerHTML='<button type="button">← Back</button><span role="status"></span><button type="button">Next step →</button>';
+ panel.append(bar);
+ const [prev,next]=bar.querySelectorAll('button');
+ panel.style.setProperty('--count',steps.length);
+ let current=0;
+ function show(index,focus=false){
+  current=index;
+  steps.forEach((item,i)=>{
+   item.classList.toggle('current',i===index);
+   item.querySelector('.step').setAttribute('aria-expanded',String(i===index));
+   item.querySelector('.body').inert=i!==index;
+  });
+  bar.querySelector('span').textContent='Step '+(index+1)+' of '+steps.length;
+  prev.disabled=index===0;
+  next.textContent=index===steps.length-1?'Folder setup ↓':'Next step →';
+  if(focus){
+   const title=steps[index].querySelector('.step');
+   title.focus({preventScroll:true});
+   if(matchMedia('(max-width:760px)').matches||panel.getBoundingClientRect().top<0)
+    (matchMedia('(max-width:760px)').matches?title:menu).scrollIntoView({block:'start'});
+  }
+ }
+ steps.forEach((item,i)=>{
+  const button=item.querySelector('.step'), body=item.querySelector('.body');
+  body.id=panel.id+'-step-'+(i+1);
+  button.setAttribute('aria-controls',body.id);
+  button.onclick=()=>show(i,true);
+  const link=item.querySelector('figure a');
+  link.target='_blank';link.rel='noopener';
+  link.setAttribute('aria-label','Enlarge screenshot for '+button.textContent+' in a new tab');
+ });
+ prev.onclick=()=>show(current-1,true);
+ next.onclick=()=>{if(current<steps.length-1)show(current+1,true);else location.hash='files'};
+ show(0);
+}
+function route(){
+ const role=location.hash.slice(1);
+ if(!panels.some(p=>p.id===role))return;
+ activate(role);
+ if(menu.getBoundingClientRect().top<0)menu.scrollIntoView();
+}
+document.documentElement.classList.add('js');
+activate(location.hash==='#collaborator'?'collaborator':'publisher');
+document.querySelectorAll('a[href="#collaborator"],a[href="#publisher"]').forEach(a=>{
+ a.onclick=e=>{
+  if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+  e.preventDefault();
+  if(location.hash!==a.hash)history.pushState(null,'',a.hash);
+  route();
+  if(!menu.contains(a))roles.find(r=>r.hash===a.hash).focus({preventScroll:true});
+ };
+});
+window.addEventListener('hashchange',()=>{if(!location.hash)activate('publisher');else route()});
+</script>
+</body></html>
