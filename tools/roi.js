@@ -6,9 +6,64 @@ const validRing=ring=>Array.isArray(ring)&&ring.length>=3&&ring.every(p=>
 const isColor=s=>typeof s==='string'&&/^#[0-9a-f]{6}$/i.test(s);
 let categories=new Map(),activeCategory=uncategorized;
 
+// OMERO vectors retain their source style, IDs and label text across edits.
+const managedMark=m=>isROI(m)||!!m.omero;
+function importedVector(a){
+ if(!a.MosaicVector)return {};
+ return {omero:clone(a.MosaicVector),name:a.MosaicName||'',category:a.MosaicCategory||uncategorized};
+}
+function markColor(m){
+ const source=m.omero;
+ if(source&&source.originalCategory===m.category&&isColor(source.stroke))return source.stroke;
+ return categories.get(m.category)||'#ffe261';
+}
+function omeroStyle(m){
+ const o=m.omero, color=markColor(m);
+ const css=(hex,a)=>hex+Math.round(255*clamp(a,0,1)).toString(16).padStart(2,'0');
+ ctx.strokeStyle=css(color,o.alpha??1);
+ ctx.lineWidth=clamp(o.width||2,.1,100);
+ ctx.lineCap=ctx.lineJoin='round';
+ ctx.fillStyle=isColor(o.fill)?css(o.fill,o.opacity??1):'transparent';
+}
+function omeroText(m,x,y){
+ const label=m.omero.label;
+ if(!label&&m.omero.kind!=='label')return;
+ ctx.save();ctx.translate(x,y);upright();
+ ctx.fillStyle=markColor(m);ctx.shadowBlur=3;ctx.shadowColor='#000';
+ ctx.font='600 14px Arial';ctx.fillText(label||m.name,0,-4);ctx.restore();
+}
+function drawOmeroVector(m){
+ const o=m.omero;
+ const pts=o.vertices.map(([x,y])=>[sx(x*height),sy(y*height)]);
+ const [x,y]=pts[0];
+ ctx.save();omeroStyle(m);
+ if(o.kind==='point'){
+  ctx.beginPath();ctx.arc(x,y,4,0,2*Math.PI);
+  if(!o.fill)ctx.fillStyle=ctx.strokeStyle;
+  ctx.fill();ctx.stroke();
+ }else if(pts.length>1){
+  ctx.beginPath();ctx.moveTo(x,y);
+  for(const [u,v] of pts.slice(1))ctx.lineTo(u,v);
+  ctx.stroke();
+  function head([a,b],[u,v]){
+   const r=Math.atan2(v-b,u-a);
+   ctx.beginPath();ctx.moveTo(u,v);
+   for(const side of [-.4,.4])ctx.lineTo(u-13*Math.cos(r+side),v-13*Math.sin(r+side));
+   ctx.fillStyle=ctx.strokeStyle;ctx.fill();
+  }
+  if(o.start)head(pts[1],pts[0]);
+  if(o.end)head(pts.at(-2),pts.at(-1));
+ }
+ omeroText(m,x,y);ctx.restore();
+}
+
 function checkAreas(w){
  requireThat(w.MosaicPaths===undefined||Array.isArray(w.MosaicPaths)&&w.MosaicPaths.every(m=>
   m&&validPath(m.type,m.points)),'Invalid point, line or polyline.');
+ for(const a of w.Arrows||[]){
+  const o=a.MosaicVector;
+  if(o)requireThat(Array.isArray(o.vertices)&&o.vertices.length>0&&o.vertices.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)),'Invalid imported annotation.');
+ }
  requireThat(!w.MosaicEllipses||Array.isArray(w.MosaicEllipses)&&w.MosaicEllipses.every(o=>
   o&&[o.x,o.y,o.u,o.v].every(Number.isFinite)&&o.x!==o.u&&o.y!==o.v),'Invalid ellipse.');
  for(const t of roiTypes)requireThat(!w.MosaicRegionInfo?.[t]||Array.isArray(w.MosaicRegionInfo[t]),'Invalid ROI metadata.');
@@ -40,7 +95,7 @@ function areaMarks(w){
  const result=[];
  function add(type,i,shape){
   const meta=w.MosaicRegionInfo?.[type]?.[i];
-  result.push({type,...shape,...annotationTags(meta?.layer,meta?.author),name:typeof meta?.name==='string'?meta.name:'',
+  result.push({type,...shape,omero:meta?.omero?clone(meta.omero):undefined,...annotationTags(meta?.layer,meta?.author),name:typeof meta?.name==='string'?meta.name:'',
    category:categories.has(meta?.category)?meta.category:uncategorized,
    holes:type==='polygon'&&meta?.holes?clone(meta.holes):undefined});
  }
@@ -58,7 +113,7 @@ function areaFields(){
   MosaicEllipses:byType('ellipse').map(({x,y,u,v})=>({x,y,u,v})),
   MosaicPolygons:byType('polygon').map(m=>clone(m.points)),
   MosaicRegionInfo:Object.fromEntries(roiTypes.map(t=>[t,byType(t).map(m=>({
-   name:m.name||'',layer:layerLabel(m),author:m.author||'',category:m.category||uncategorized,holes:m.holes?clone(m.holes):undefined
+   omero:m.omero?clone(m.omero):undefined,name:m.name||'',layer:layerLabel(m),author:m.author||'',category:m.category||uncategorized,holes:m.holes?clone(m.holes):undefined
   }))]))
  };
 }
@@ -67,9 +122,10 @@ function bounds(points){
  for(const [px,py] of points){x=Math.min(x,px);y=Math.min(y,py);u=Math.max(u,px);v=Math.max(v,py)}
  return {x,y,u,v};
 }
-function areaBounds(m){return bounds(m.points||[[m.x,m.y],[m.u,m.v]])}
+function areaBounds(m){return bounds(m.omero?.vertices||m.points||[[m.x,m.y],[m.u,m.v]])}
 function shapeName(m){
  if(isPath(m))return m.type[0].toUpperCase()+m.type.slice(1);
+ if(m.omero?.vertices)return m.omero.kind;
  if(m.type==='polygon')return 'Polygon';
  if(m.type==='box')return 'Rectangle';
  return Math.abs(Math.abs(m.x-m.u)-Math.abs(m.y-m.v))*height<1e-6?'Circle':'Oval';
@@ -90,6 +146,7 @@ function drawArea(m){
  ctx.save();
  const color=categories.get(m.category)||'#ffe261';
  ctx.strokeStyle=color;ctx.fillStyle=color+'1a';ctx.lineWidth=2;ctx.lineJoin=ctx.lineCap='round';
+ if(m.omero)omeroStyle(m);
  ctx.beginPath();
  if(m.type==='polygon'){
   for(const ring of [m.points,...(m.holes||[])]){
@@ -98,10 +155,13 @@ function drawArea(m){
   }
  }else{
   const x=sx(m.x*height),y=sy(m.y*height),u=sx(m.u*height),v=sy(m.v*height);
-  if(m.type==='box'){ctx.setLineDash([7,4]);ctx.rect(x,y,u-x,v-y)}
+  if(m.type==='box'){if(!m.omero)ctx.setLineDash([7,4]);ctx.rect(x,y,u-x,v-y)}
   else ctx.ellipse((x+u)/2,(y+v)/2,Math.abs(x-u)/2,Math.abs(y-v)/2,0,0,2*Math.PI);
  }
- ctx.fill('evenodd');ctx.shadowColor='#000';ctx.shadowBlur=3;ctx.stroke();
+ ctx.fill('evenodd');
+ if(!m.omero){ctx.shadowColor='#000';ctx.shadowBlur=3}
+ ctx.stroke();
+ if(m.omero&&m.omero.label){const b=areaBounds(m);omeroText(m,sx(b.x*height),sy(b.y*height))}
  if(m.type==='polygon'&&m===draft&&tool!=='moveMark'){
   const [a,b]=m.points[0],[u,v]=m.points.at(-1);
   ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(sx(u*height),sy(v*height));ctx.lineTo(sx(a*height),sy(b*height));ctx.stroke();
@@ -140,7 +200,7 @@ function exportAreas(format,all,frame){
  const csv=format==='csv',qupath=format==='qupath';
  const rows=['roi_id,waypoint,shape,name,category,color,ring,vertex,x,y,layer,author,note,number,length_px,length_um,style'],features=[];
  for(const [i,{m,wp}] of list.entries()){
-  const color=categories.get(m.category)||'#ffe261',name=m.name||'',shape=shapeName(m);
+  const color=m.ink||markColor(m),name=m.name||'',shape=shapeName(m);
   const path=isPath(m),line=path&&m.type!=='point';
   const px=line?pathDistance(m.points):0,ppm=Number(ex.PixelsPerMicron);
   const style=path?pathStyle(m):undefined;
@@ -343,9 +403,14 @@ function roiPanel(){
  for(const id of ['roiX','roiY','roiScale'])$(id).oninput=()=>{resetPreview();frameLabel()};
  function refresh(){
   resetPreview();categoryOptions(picker,activeCategory);color.value=categories.get(activeCategory);
-  const areas=marks.filter(isROI);
+  const areas=marks.filter(managedMark);
   put('roiCount',areas.length+' ROI'+(areas.length===1?'':'s')+' in this view');
   pointSummary($('pointCounts'));list.replaceChildren();
+  if(ex.SlideportROIReport){
+   const r=ex.SlideportROIReport,p=document.createElement('p');p.className='muted';
+   p.textContent='At import · '+r.imported+' shapes included · '+r.skipped+' skipped · '+r.source;
+   list.append(p);
+  }
   if(!areas.length)list.textContent='Draw or import points, lines or regions.';
   // Keep large imports usable without creating thousands of select elements.
   let shown=0;
@@ -357,7 +422,7 @@ function roiPanel(){
     label.placeholder=shapeName(m)+' '+(++shown);label.value=m.name||'';
     label.setAttribute('aria-label','Name of '+label.placeholder);
     label.oninput=()=>{m.name=label.value;changed=true;redraw()};
-    dot.style.background=categories.get(m.category);
+    dot.style.background=m.ink||markColor(m);
     categoryOptions(choice,m.category);choice.setAttribute('aria-label','Category of '+label.placeholder);
     choice.onchange=()=>{m.category=choice.value;dot.style.background=categories.get(m.category);resetPreview();changed=true;pointSummary($('pointCounts'));updateCounter();redraw()};
     if(isPath(m))action(row,'pen','Edit '+label.placeholder,()=>penDialog(m));
@@ -370,6 +435,20 @@ function roiPanel(){
      marks.splice(marks.indexOf(m),1);changed=true;storyUI();refresh();redraw();
     });
     list.append(row);
+    if(m.omero){
+     const o=m.omero,details=document.createElement('details'),title=document.createElement('summary');
+     title.textContent='ROI '+o.roi+' · Shape '+o.shape+' · '+o.kind+(m.author?' · '+m.author:'');
+     details.append(title);
+     for(const [key,heading] of [['label','Display label'],['description','Description']]){
+      const field=document.createElement(key==='label'?'input':'textarea');
+      field.maxLength=key==='label'?512:4096;field.placeholder=heading;
+      field.setAttribute('aria-label',heading+' for shape '+o.shape);
+      field.value=o[key]||'';
+      field.oninput=()=>{o[key]=field.value;if(key==='label'&&!isArea(m))m.text=field.value;changed=true;redraw()};
+      details.append(field);
+     }
+     list.append(details);
+    }
     if(isPath(m)){
      const info=document.createElement('small');info.className='pathInfo';
      info.textContent=[shapeName(m),m.number?'#'+m.number:'',layerLabel(m),m.type==='point'?'':lengthText(pathDistance(m.points)),m.note].filter(Boolean).join(' · ');
@@ -383,7 +462,10 @@ function roiPanel(){
   more();
  }
  picker.onchange=()=>{activeCategory=picker.value;color.value=categories.get(activeCategory);categoryUI()};
- color.onchange=()=>{categories.set(activeCategory,color.value);savePalette();refresh()};
+ color.onchange=()=>{
+  for(const m of marks)if(m.omero&&m.category===activeCategory)m.omero.stroke=color.value;
+  categories.set(activeCategory,color.value);savePalette();refresh()
+ };
  $('newCategory').onclick=()=>{const form=$('categoryForm');form.hidden=!form.hidden;if(!form.hidden)$('categoryName').focus()};
  $('createCategory').onclick=()=>{
   const name=$('categoryName').value.trim();

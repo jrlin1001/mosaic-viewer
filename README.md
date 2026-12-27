@@ -23,9 +23,11 @@ For an older standalone story, use **Open → Upgrade Mosaic HTML** in this view
 
 **Map** (M) opens a navigator that tracks your field of view as you rotate and zoom. Click or drag in the overview to pan. Select **Layers** to draw into a named annotation layer and filter ROIs and arrows by layer, author or category. See [annotation layers](docs/ROIs.md#annotation-layers).
 
-## Mosaic Library 1.1.0 · Local catalog and Dropbox sharing
+## Mosaic Library 1.2.0 · Local catalog and Dropbox sharing
 
 Run `python library/server.py` from a checkout with Python 3.10+ or use **Start Mosaic Library.cmd** on Windows. [Mosaic Library](library/README.md) organizes projects, folders and datasets in a local SQLite catalog. Use [From URL](library/README.md#fetch-a-minerva-story) to preview a Minerva story and save it directly to a dataset. Choose where to keep the catalog and new offline stories in **Settings**. Link existing OME-TIFFs, Mosaic HTML stories, published ZIPs and local exhibits without copying originals. Use [Import folder](library/README.md#import-a-folder-of-html-stories) to scan HTML stories, mirror subfolders as datasets and review duplicate and error reports. Select multiple images and drag them to a dataset, copy links, move entire folders or undo recent organization changes. Open a record in Mosaic and use **Update master** to keep edits in a local HTML. No catalog is required to view a standalone story.
+
+**[Slideport 1.3](library/README.md#slideport-and-omero)** stories keep OMERO shape IDs, labels, styles and PathViewer channel visibility through Local and Master saves. Select **Show group** to view a group that PathViewer saved with every marker off.
 
 **[Batch OME-TIFF](library/README.md#batch-ome-tiff)** creates a portable HTML or ZIP story per file from a folder, a file selection or selected Library records. Choose markers, group size and resolution. The report shows actual output dimensions and any failures.
 

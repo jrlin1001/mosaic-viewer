@@ -1,4 +1,4 @@
-# Mosaic Library 1.1.0
+# Mosaic Library 1.2.0
 
 Mosaic Library is an optional local catalog for Mosaic Viewer 2.6.0. Use one editing session per local catalog. No Mosaic account, hosted service or online connection is needed to work with local files. Standalone Mosaic HTML stories still work independently.
 
@@ -9,9 +9,19 @@ Mosaic Library is an optional local catalog for Mosaic Viewer 2.6.0. Use one edi
 - **Browser** — Use a recent desktop Chrome or Edge. If the browser does not start, paste the local address printed by the launcher into your browser on the same computer. Treat the address as private. The port and address change on restart.
 - **Exit** — Export unfinished stories, close the tabs and press Ctrl+C in the console. Restart the launcher to return to the same catalog.
 
-## Upgrade from 0.1 through 1.0.0
+## Upgrade from 0.1 through 1.1.0
 
-Use **Back up catalog** and close the old launcher before starting 1.1.0. Extract the new package into a separate folder. The launcher reuses your catalog and adds a recovery journal for interrupted saves. No reimport is needed. If you used a custom `--catalog` path, use it again. Existing sample links still point to the old installation. Keep those samples or use **Relink file** to point to the matching files in the new folder.
+Use **Back up catalog** and close the old launcher before starting 1.2.0. Extract the new package into a separate folder. The launcher reuses your catalog and adds a recovery journal for interrupted saves. No reimport is needed. If you used a custom `--catalog` path, use it again. Existing sample links still point to the old installation. Keep those samples or use **Relink file** to point to the matching files in the new folder.
+
+## Slideport and OMERO
+
+1. In [Slideport 1.3](https://github.com/jrlin1001/slideport/releases/tag/v1.3), choose the PathViewer group set and include annotations. Review the imported and skipped shapes before saving the HTML. Library works with this local export. It does not write back to OMERO.
+2. Use **Add images** to link the HTML. Select a waypoint or choose a channel group. The viewer respects individually hidden markers. A completely dark group can be intentional. Click **All markers off · Show group** to turn those markers on in the current view.
+3. Open **ROIs** and expand an imported shape to inspect the OMERO ROI and shape IDs or edit its label and description. Imported regions, labels, points, lines and polylines retain their source information in the HTML. A legacy Slideport vector becomes a native path when loaded. Review the import counts for unsupported or unavailable annotations.
+4. Press **Ctrl+S** to keep personal edits in the local catalog. **Update master** changes only the selected settings in a compatible HTML file. A contributor needs master editing enabled. Use **Save as** for a new copy with the updated offline viewer. A partial save leaves the original viewer code and tile bytes in place.
+5. Upgrade all editors before sharing changes. Check **Master** against **Local** before publishing older personal edits. If an earlier version removed metadata, restore an intact backup or export again from Slideport. The missing IDs cannot be inferred from geometry.
+
+When transferring group membership, saved visibility follows matched marker names. Colors and gains alone leave visibility unchanged. Each destination retains its own OMERO channel numbers and display windows. The JPEG tiles already contain the source display mapping. Changing brightness does not recover raw intensities.
 
 ## Batch OME-TIFF
 
@@ -46,11 +56,13 @@ Select older HTML files and choose **Rendering → Upgrade HTML…** before enab
 
 ### Verification
 
+The [Windows compatibility workflow](../.github/workflows/library-windows.yml) builds both ZIPs, verifies the Slideport 1.3 download and checks the actual launchers in Chrome using public HMS images 1604831 and 1917571 at 1/64 resolution. It uses separate temporary catalogs and a local folder to simulate a synced share. Public server access is required for this integration test. No images or catalog files are uploaded.
+
 Run `python -m unittest discover -s library` for the local and shared storage checks. With Playwright and Chromium installed, run `python library/profile_smoke.py` for two users, selective updates and conflicts. Run `python library/partial_smoke.py` for browser and Library saves. The tests use disposable folders.
 
 ## Batch rendering
 
-Mosaic Library 1.1.0 can transfer rendering settings from one standalone Mosaic HTML story to 1–1,000 selected records. The resulting HTML contains the settings and works offline without the catalog. Use the regular Library edition in **My library**. The collaborator edition and shared view are read-only for these operations.
+Mosaic Library 1.2.0 can transfer rendering settings from one standalone Mosaic HTML story to 1–1,000 selected records. The resulting HTML contains the settings and works offline without the catalog. Use the regular Library edition in **My library**. The collaborator edition and shared view are read-only for these operations.
 
 ### Copy and apply
 
@@ -77,10 +89,10 @@ One publisher shares selected projects. Collaborators automatically see the hier
 
 ### Publisher setup
 
-1. Back up the catalog, close the previous launcher and start Mosaic Library 1.1.0 locally. Keep **Settings → Catalog folder** and **Downloaded stories** outside Dropbox.
+1. Back up the catalog, close the previous launcher and start Mosaic Library 1.2.0 locally. Keep **Settings → Catalog folder** and **Downloaded stories** outside Dropbox.
 2. Create or open a project, add folders and datasets, then link standalone Mosaic HTML stories to the datasets. For example, create **CRC → Orion** and add two HTML stories to the Orion dataset.
 3. Create a dedicated Dropbox folder, such as `D:\Dropbox\Mosaic_folder\CRC-Team`. Choose **Shared library → Browse**, select that folder, enable **Enable publishing from Mosaic on this computer** and choose **Save folder**. If Dropbox is already connected, verify the destination and use **Enable publishing in Dropbox…** or **Dropbox → Change folder or permissions** as needed.
-4. Select the projects to share. Optionally enable **Allow contributors to update master settings**. Use Library 1.1.0 on each computer for layer support. Open shared masters from Shared library, including on the publisher computer. Check the counts and decide whether to include tags or notes. Notes may contain saved source URLs. Confirm sharing of current and future stories, then choose **Start publishing**.
+4. Select the projects to share. Optionally enable **Allow contributors to update master settings**. Use Library 1.2.0 on each computer for layer support. Open shared masters from Shared library, including on the publisher computer. Check the counts and decide whether to include tags or notes. Notes may contain saved source URLs. Confirm sharing of current and future stories, then choose **Start publishing**.
 5. Check the shared view and wait for Dropbox to finish syncing. Grant trusted contributors edit access for collaborative projects and readers view-only access. Send them the collaborator ZIP separately. The entire folder is visible to its members.
 6. Return to **My library** to add stories or change records. Selected projects include new subfolders and datasets automatically. **Select all current projects** applies only to today's selection. Add new projects through **Shared library → Manage sync → Update sharing**.
 
@@ -258,8 +270,10 @@ Adding a file records its path and size. Format compatibility is checked when op
 
 The catalog stores stable UUIDs and a versioned schema. A separate membership table keeps dataset links independent of source locations. The local HTTP layer binds to loopback and handles browser requests. A future server could replace the storage layer and introduce authenticated project access without changing the viewer export format. That migration is outside this release.
 
+The [Windows compatibility workflow](../.github/workflows/library-windows.yml) builds both ZIPs, verifies the Slideport 1.3 download and checks the actual launchers in Chrome using public HMS images 1604831 and 1917571 at 1/64 resolution. It uses separate temporary catalogs and a local folder to simulate a synced share. Public server access is required for this integration test. No images or catalog files are uploaded.
+
 Run `python -m unittest discover -s library` for catalog tests. For desktop browser checks install Playwright and Chromium and run `python library/smoke.py` and `python library/render_smoke.py`. Set `CHROMIUM` for a custom browser executable. Set `TEST_TIFF=1` with NumPy and tifffile installed for the synthetic TIFF check.
 
-To assemble the Windows package, obtain the [Python 3.14.3 embeddable x64 ZIP](https://www.python.org/ftp/python/3.14.3/python-3.14.3-embed-amd64.zip) and run `python library/bundle.py python-3.14.3-embed-amd64.zip Mosaic-Library-1.1.0-Win64.zip` from the repository. Append `--collaborator` and choose a different output filename for the follower edition. The builder verifies the pinned SHA-256 and includes the Python license. Build only from an unmodified checkout with the public examples.
+To assemble the Windows package, obtain the [Python 3.14.3 embeddable x64 ZIP](https://www.python.org/ftp/python/3.14.3/python-3.14.3-embed-amd64.zip) and run `python library/bundle.py python-3.14.3-embed-amd64.zip Mosaic-Library-1.2.0-Win64.zip` from the repository. Append `--collaborator` and choose a different output filename for the follower edition. The builder verifies the pinned SHA-256 and includes the Python license. Build only from an unmodified checkout with the public examples.
 
 The preview thumbnails use the public CRC01 and XT344 images included with Mosaic. See [CRC01 credits](../NOTICE.txt) and [XT344 source and attribution](../examples/XT344.md).

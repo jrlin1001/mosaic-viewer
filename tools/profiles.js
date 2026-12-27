@@ -38,7 +38,7 @@ function combineSettings(base,source,selected){
   result.Stories[0].Name=src.Stories[0].Name
  }
  if(want('rendering'))takeFields(result,src,['Lensing','FirstGroup','DefaultGroup']);
- // Preserve unselected color and gain by group name and marker, even after reordering.
+ // Preserve unselected color, visibility and gain by group name and marker, even after reordering.
  const originals=new Map(result.Groups.map(g=>[g.Name,g]));
  const incoming=new Map(src.Groups.map(g=>[g.Name,g]));
  if(want('groups')||want('rendering')){
@@ -46,11 +46,13 @@ function combineSettings(base,source,selected){
    const next=clone(g),other=(want('rendering')?incoming:originals).get(g.Name);
    if(!g.Channels||g.Path)return next;
    if(want('rendering')&&want('groups'))return next;
-   for(const [field,fallback] of [['Colors','ffffff'],['MosaicGains',100]]){
+   const fields=[['Colors','ffffff'],['MosaicGains',100]];
+   if(g.MosaicChannelActive||other?.MosaicChannelActive)fields.push(['MosaicChannelActive',true]);
+   for(const [field,fallback] of fields){
     next[field]=g.Channels.map((c,i)=>{
      const j=other?.Channels?.indexOf(c)??-1;
      if(j>=0)return other[field]?.[j]??fallback;
-     return want('groups')?fallback:g[field]?.[i]??fallback
+     return want('groups')&&field!=='MosaicChannelActive'?fallback:g[field]?.[i]??fallback
     })
    }
    return next
@@ -108,7 +110,7 @@ function profileMarks(w){
  const list=areaMarks(w);
  for(const a of w.Arrows||[]){
   const [u,v]=a.Point,r=(+a.Angle||0)*Math.PI/180-angle,k=66/scale/height;
-  list.push({type:'arrow',u,v,...annotationTags(a.MosaicLayer,a.MosaicAuthor),x:a.MosaicTail?.[0]??u-k*Math.cos(r),y:a.MosaicTail?.[1]??v-k*Math.sin(r),text:a.Text||'',hide:a.HideArrow})
+  list.push({type:'arrow',u,v,...importedVector(a),...annotationTags(a.MosaicLayer,a.MosaicAuthor),x:a.MosaicTail?.[0]??u-k*Math.cos(r),y:a.MosaicTail?.[1]??v-k*Math.sin(r),text:a.Text||'',hide:a.HideArrow})
  }
  return list
 }

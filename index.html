@@ -140,6 +140,9 @@ dialog label{display:block;color:#dcdcea;margin:14px 0;font-size:13px}.option{wi
 #roiExports button{flex:1}
 #areaList{max-height:26vh;overflow:auto;scrollbar-width:thin;color:var(--muted);font-size:13px}
 #areaList .row{gap:4px}
+#areaList details{margin:0 0 9px 20px}
+#areaList details :is(textarea,input){width:100%;margin:4px 0}
+#areaList summary{cursor:pointer}
 #areaList input,#areaList select{padding:6px;color:var(--ink)}
 #areaList .icon{width:26px}
 #roiPreview{background:#252837;border-radius:8px;padding:10px}
@@ -470,6 +473,7 @@ dialog label{display:block;color:#dcdcea;margin:14px 0;font-size:13px}.option{wi
 <label>Opacity<input id="lensOpacity" type="range" min="0" max="100" step="1"><output id="opacityValue" for="lensOpacity"></output></label>
 <p>Drag inside to move, the rim to resize, or outside to pan. Use the pencil or + to save the view.</p>
 </div>
+<button type="button" id="showSavedGroup" hidden style="width:100%;margin:8px 0">All markers off · Show group</button>
 <div id="layers"></div>
 <details id="others"><summary></summary><div id="extra"></div></details>
 </section>
@@ -787,8 +791,32 @@ function plain(s){return String(s||'').replace(/^#+\s+|^---\s*$/gm,'').replace(/
 let ex,im,channels,groups,steps,index,group,layers,files,linked,marks=[],showMarks=true,tool='pan',changed=false;
 let width,height,tw,th,maxLevel,scale=1,cx,cy,W=0,H=0,fitMode=true,seq=0;
 const canvas=$('view'),ctx=canvas.getContext('2d',{alpha:false}),scratch=document.createElement('canvas'),buf=scratch.getContext('2d',{alpha:false});
+// Keep Slideport 1.2 labels as labels. Reclassify only tagged vectors,
+// leaving ordinary Mosaic arrows and area overlays in their original order.
+function migrateSlideport(exhibit){
+ for(const story of exhibit.Stories||[])for(const w of story.Waypoints||[]){
+  if(!w.Arrows?.some(a=>['point','line','polyline'].includes(a.MosaicVector?.kind)))continue;
+  const arrows=[],types=[],paths=w.MosaicPaths??=[];
+  for(const a of w.Arrows){
+   const o=a.MosaicVector;
+   if(!['point','line','polyline'].includes(o?.kind)){arrows.push(a);types.push('arrow');continue}
+   const {vertices:points,...omero}=o;
+   requireThat(validPath(o.kind,points),'Invalid Slideport vector coordinates.');
+   paths.push({type:o.kind,points,name:a.MosaicName||'',category:a.MosaicCategory||'Unclassified',
+    layer:a.MosaicLayer,author:a.MosaicAuthor,omero,marker:'dot',size:4,
+    weight:o.width??2,opacity:100*(o.alpha??1),head:!!o.end,label:true});
+   types.push(o.kind)
+  }
+  w.Arrows=arrows;
+  let i=0;
+  if(w.MosaicMarkOrder)w.MosaicMarkOrder=w.MosaicMarkOrder.map(t=>t==='arrow'?types[i++]:t)
+ }
+ if(exhibit.OMEROImageID||exhibit.SlideportROIReport||exhibit.PathViewerGroupSet||
+    exhibit.Channels?.some(c=>c.OMEROChannelNumber))exhibit.SlideportVersion='1.3';
+ return exhibit
+}
 function parse(exhibit){
- const d=clone(exhibit), image=d.Images?.[0];
+ const d=migrateSlideport(clone(exhibit)), image=d.Images?.[0];
  requireThat(d.Images?.length===1,'Choose a single-image Minerva exhibit. Multi-image layouts are unsupported.');
  const degrees=d.Rotation??0;
  requireThat((typeof degrees==='number'||typeof degrees==='string'&&degrees.trim())&&Number.isFinite(+degrees),'Invalid image rotation.');
@@ -812,7 +840,11 @@ function parse(exhibit){
    requireThat(byName.has(n),'Missing channel definition for '+n);
    const id=byName.get(n);if(!ids.includes(id)){ids.push(id);colors.push(hex(g.Colors?.[i],id))}
   });
-  requireThat(ids.length,'Empty channel group.');return {name:g.Name,ids,colors,gains:g.MosaicGains}
+  requireThat(ids.length,'Empty channel group.');
+  if(g.MosaicChannelActive!==undefined)requireThat(Array.isArray(g.MosaicChannelActive)&&
+   g.MosaicChannelActive.length===ids.length&&g.MosaicChannelActive.every(on=>typeof on==='boolean'),
+   'Invalid visibility settings for '+g.Name);
+  return {name:g.Name,ids,colors,gains:g.MosaicGains,active:g.MosaicChannelActive}
  });
  const wps=(d.Stories||[]).flatMap(s=>s.Waypoints||[]);
  if(!wps.length)wps.push({Name:'Overview',Description:d.Header||'',Lensing:d.Lensing,Group:d.FirstGroup||d.DefaultGroup||gs[0].Name,MosaicFit:!d.FirstViewport,...d.FirstViewport});
@@ -1094,6 +1126,7 @@ function paint(){
 function drawMark(m){
  if(isPath(m))return drawPath(m);
  if(isArea(m))return drawArea(m);
+ if(m.omero)return drawOmeroVector(m);
  const x=sx(m.x*height),y=sy(m.y*height),u=sx(m.u*height),v=sy(m.v*height);
  ctx.save();ctx.shadowColor='#000';ctx.shadowBlur=4;ctx.strokeStyle='white';ctx.lineWidth=2;ctx.fillStyle='white';
  const a=Math.atan2(v-y,u-x);
@@ -1116,7 +1149,7 @@ function resize(keepScale=false){
 }
 function defaultLayers(g){
  return channels.map((c,i)=>{
-  const j=g.ids.indexOf(i);return {on:j!==-1,gain:clamp(Number(g.gains?.[j]??100)||0,0,200),color:g.colors[j]||hex(ex.Groups.flatMap(s=>(s.Channels||[]).map((n,k)=>[n,s.Colors?.[k]])).find(pair=>pair[0]===c.name)?.[1],i)}
+  const j=g.ids.indexOf(i);return {on:j!==-1&&g.active?.[j]!==false,gain:clamp(Number(g.gains?.[j]??100)||0,0,200),color:g.colors[j]||hex(ex.Groups.flatMap(s=>(s.Channels||[]).map((n,k)=>[n,s.Colors?.[k]])).find(pair=>pair[0]===c.name)?.[1],i)}
  })
 }
 function assignGroup(n,custom){
@@ -1147,6 +1180,9 @@ function channelUI(){
  const mix=editingB?comparison.MosaicLayers:layers;
  const ids=(editingB?groups.find(g=>g.name===comparison.Group):groups[group]).ids;
  $('others').open=mix.some((l,i)=>l.on&&!ids.includes(i));
+ const show=$('showSavedGroup');
+ const refreshVisibility=()=>{show.hidden=ids.some(i=>mix[i].on)};
+ show.onclick=()=>{pausePlayback();for(const i of ids)mix[i].on=true;channelUI();redraw()};
  const main=$('layers'),extra=$('extra');main.replaceChildren();extra.replaceChildren();
  $('dockChips').replaceChildren();
  const rest=channels.map((_,i)=>i).filter(i=>!ids.includes(i));
@@ -1162,7 +1198,7 @@ function channelUI(){
   $('dockChips').append(chip);
   if(!c.rgb){color.value=l.color;color.title=c.name+' color';color.oninput=()=>{l.color=color.value;l.on=true;sync()}}
   function sync(){
-   chip.hidden=!ids.includes(i)&&!l.on;
+   refreshVisibility();chip.hidden=!ids.includes(i)&&!l.on;
    chip.style.setProperty('--color',l.color);chip.setAttribute('aria-pressed',l.on);
    chip.title=(l.on?'Hide ':'Show ')+c.name;
    row.className='channel'+(l.on?'':' off');row.style.setProperty('--color',l.color);
@@ -1242,7 +1278,7 @@ function storyUI(){
   b.onclick=()=>visit(i);$('rail').append(b)
  });
  $('prev').disabled=index===0;$('next').innerHTML=index===steps.length-1?'Restart '+icon('reset'):'Next '+icon('right');
- $('undo').disabled=!marks.length;put('roiTotal',marks.filter(isROI).length);
+ $('undo').disabled=!marks.length;put('roiTotal',marks.filter(managedMark).length);
 }
 let openAtCurrent=false;
 function visit(i,overrides,automatic=false){
@@ -1259,7 +1295,7 @@ function visit(i,overrides,automatic=false){
  marks=areaMarks(w);
  for(let a of w.Arrows||[]){
   const [u,v]=a.Point,b=(+a.Angle||0)*Math.PI/180-angle,len=66/scale/height;
-  marks.push({type:'arrow',u,v,...annotationTags(a.MosaicLayer,a.MosaicAuthor),x:a.MosaicTail?.[0]??u-len*Math.cos(b),y:a.MosaicTail?.[1]??v-len*Math.sin(b),text:a.Text,hide:a.HideArrow})
+  marks.push({type:'arrow',u,v,...importedVector(a),...annotationTags(a.MosaicLayer,a.MosaicAuthor),x:a.MosaicTail?.[0]??u-len*Math.cos(b),y:a.MosaicTail?.[1]??v-len*Math.sin(b),text:a.Text,hide:a.HideArrow})
  }
  // Restore drawing order for Undo, falling back to grouped legacy annotations.
  if(Array.isArray(w.MosaicMarkOrder)&&w.MosaicMarkOrder.length===marks.length){
@@ -1274,7 +1310,8 @@ function capture(){
  Group:groups[group].name,Zoom:scale*height/paneWidth(),Pan:[cx/height,cy/height],MosaicFit:fitMode,MosaicLayers:clone(layers),
  ...areaFields(),
  MosaicMarkOrder:marks.map(m=>m.type),
- Arrows:marks.filter(m=>m.type==='arrow').map(m=>({MosaicLayer:layerLabel(m),MosaicAuthor:m.author||'',Point:[m.u,m.v],Angle:(Math.atan2(m.v-m.y,m.u-m.x)+angle)*180/Math.PI,Text:m.text||'',HideArrow:!!m.hide,MosaicTail:[m.x,m.y]}))}
+ Arrows:marks.filter(m=>m.type==='arrow').map(m=>({MosaicLayer:layerLabel(m),MosaicAuthor:m.author||'',
+ ...(m.omero?{MosaicVector:clone(m.omero),MosaicName:m.name,MosaicCategory:m.category}:{}),Point:[m.u,m.v],Angle:(Math.atan2(m.v-m.y,m.u-m.x)+angle)*180/Math.PI,Text:m.text||'',HideArrow:!!m.hide,MosaicTail:[m.x,m.y]}))}
 }
 let draft=null,drag=null;
 const drawingTools=['moveMark','point','line','polyline','pan','box','ellipse','circle','polygon','arrow'];
@@ -2375,7 +2412,7 @@ async function readEmbedded(file){
 async function upgradeFile(file){
  const {data,end}=await readEmbedded(file);
  // Existing 2.2 files can also be repackaged with the new standalone viewer.
- parse(data.exhibit);
+ parse(migrateSlideport(data.exhibit));
  const [before,after]=shell.split('__'+'PAYLOAD__');
  const parts=[before,portablePayload(data.exhibit,data.tiles,data.blockSize)];
  // Never copy executable markup from the selected document.
@@ -2521,7 +2558,7 @@ function combineSettings(base,source,selected){
   result.Stories[0].Name=src.Stories[0].Name
  }
  if(want('rendering'))takeFields(result,src,['Lensing','FirstGroup','DefaultGroup']);
- // Preserve unselected color and gain by group name and marker, even after reordering.
+ // Preserve unselected color, visibility and gain by group name and marker, even after reordering.
  const originals=new Map(result.Groups.map(g=>[g.Name,g]));
  const incoming=new Map(src.Groups.map(g=>[g.Name,g]));
  if(want('groups')||want('rendering')){
@@ -2529,11 +2566,13 @@ function combineSettings(base,source,selected){
    const next=clone(g),other=(want('rendering')?incoming:originals).get(g.Name);
    if(!g.Channels||g.Path)return next;
    if(want('rendering')&&want('groups'))return next;
-   for(const [field,fallback] of [['Colors','ffffff'],['MosaicGains',100]]){
+   const fields=[['Colors','ffffff'],['MosaicGains',100]];
+   if(g.MosaicChannelActive||other?.MosaicChannelActive)fields.push(['MosaicChannelActive',true]);
+   for(const [field,fallback] of fields){
     next[field]=g.Channels.map((c,i)=>{
      const j=other?.Channels?.indexOf(c)??-1;
      if(j>=0)return other[field]?.[j]??fallback;
-     return want('groups')?fallback:g[field]?.[i]??fallback
+     return want('groups')&&field!=='MosaicChannelActive'?fallback:g[field]?.[i]??fallback
     })
    }
    return next
@@ -2591,7 +2630,7 @@ function profileMarks(w){
  const list=areaMarks(w);
  for(const a of w.Arrows||[]){
   const [u,v]=a.Point,r=(+a.Angle||0)*Math.PI/180-angle,k=66/scale/height;
-  list.push({type:'arrow',u,v,...annotationTags(a.MosaicLayer,a.MosaicAuthor),x:a.MosaicTail?.[0]??u-k*Math.cos(r),y:a.MosaicTail?.[1]??v-k*Math.sin(r),text:a.Text||'',hide:a.HideArrow})
+  list.push({type:'arrow',u,v,...importedVector(a),...annotationTags(a.MosaicLayer,a.MosaicAuthor),x:a.MosaicTail?.[0]??u-k*Math.cos(r),y:a.MosaicTail?.[1]??v-k*Math.sin(r),text:a.Text||'',hide:a.HideArrow})
  }
  return list
 }
@@ -3827,18 +3866,18 @@ const pen={marker:'ring',size:6,weight:2,opacity:100,dashed:false,head:false,lab
 function pathStyle(s={}){
  const within=(v,low,high,fallback)=>Number.isFinite(v)?clamp(v,low,high):fallback;
  return {marker:markerNames.includes(s.marker)?s.marker:'ring',size:within(s.size,2,30,6),
-  weight:within(s.weight,1,12,2),opacity:within(s.opacity,5,100,100),dashed:s.dashed===true,
+  weight:within(s.weight,.1,100,2),opacity:within(s.opacity,0,100,100),dashed:s.dashed===true,
   head:s.head===true,label:s.label!==false,ink:isColor(s.ink)?s.ink:undefined};
+}
+function pathFields(m){
+ return {type:m.type,points:clone(m.points),...(m.omero?{omero:clone(m.omero)}:{}),name:String(m.name||'').slice(0,512),note:String(m.note||'').slice(0,2048),
+  category:categories.has(m.category)?m.category:uncategorized,...annotationTags(m.layer,m.author),...pathStyle(m),
+  number:m.type==='point'&&Number.isSafeInteger(m.number)&&m.number>0?m.number:undefined};
 }
 function validPath(type,points){
  return Array.isArray(points)&&points.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite))&&
   (type==='point'?points.length===1:(type==='line'?points.length===2:type==='polyline'&&points.length>=2)
    &&points.some(([x,y])=>x!==points[0][0]||y!==points[0][1]));
-}
-function pathFields(m){
- return {type:m.type,points:clone(m.points),name:String(m.name||'').slice(0,512),note:String(m.note||'').slice(0,2048),
-  category:categories.has(m.category)?m.category:uncategorized,...annotationTags(m.layer,m.author),...pathStyle(m),
-  number:m.type==='point'&&Number.isSafeInteger(m.number)&&m.number>0?m.number:undefined};
 }
 function pathDistance(points){
  let d=0;
@@ -3856,10 +3895,10 @@ function lengthText(px){
 function drawPath(m){
  const pts=m.points,first=pts[0],X=p=>sx(p[0]*height),Y=p=>sy(p[1]*height);
  let x=X(first),y=Y(first);
- const dot=m.type==='point',color=m.ink||categories.get(m.category)||'#ffe261';
+ const dot=m.type==='point',color=m.ink||markColor(m);
  ctx.save();ctx.globalAlpha=m.opacity/100;ctx.lineCap=ctx.lineJoin='round';
  ctx.lineWidth=m.weight;ctx.strokeStyle=ctx.fillStyle=color;ctx.shadowColor='#000';ctx.shadowBlur=3;
- let label=m.name||'';
+ let label=m.omero?m.omero.label||'':m.name||'';
  if(dot){
   const r=m.size;
   ctx.beginPath();
@@ -3872,7 +3911,12 @@ function drawPath(m){
    }
    ctx.closePath()
   }else ctx.arc(x,y,r,0,2*Math.PI);
-  if(m.marker==='dot'||m.marker==='star')ctx.fill();else ctx.stroke();
+  if(m.marker==='dot'&&m.omero){
+   if(isColor(m.omero.fill)&&!m.ink){
+    ctx.globalAlpha=m.omero.opacity??1;ctx.fillStyle=m.omero.fill;ctx.fill();ctx.globalAlpha=m.opacity/100;ctx.fillStyle=color
+   }else ctx.fill();
+   ctx.stroke()
+  }else if(m.marker==='dot'||m.marker==='star')ctx.fill();else ctx.stroke();
   if(m.number)label=[m.number,label].filter(Boolean).join(' ')
  }else{
   if(m.dashed)ctx.setLineDash([8,5]);
@@ -3880,11 +3924,16 @@ function drawPath(m){
   for(const p of pts.slice(1))ctx.lineTo(X(p),Y(p));
   ctx.stroke();ctx.setLineDash([]);
   const last=pts.at(-1),prev=pts.findLast(p=>X(p)!==X(last)||Y(p)!==Y(last));
-  if(m.head&&prev){
-   const u=X(last),v=Y(last),a=Math.atan2(v-Y(prev),u-X(prev)),r=10+m.weight;
+  function arrowhead(tip,base){
+   const u=X(tip),v=Y(tip),a=Math.atan2(v-Y(base),u-X(base)),r=10+m.weight;
    ctx.beginPath();ctx.moveTo(u,v);
    for(const b of [a-.4,a+.4])ctx.lineTo(u-r*Math.cos(b),v-r*Math.sin(b));
    ctx.fill()
+  }
+  if(m.head&&prev)arrowhead(last,prev);
+  if(m.omero?.start){
+   const next=pts.find(p=>X(p)!==X(first)||Y(p)!==Y(first));
+   if(next)arrowhead(first,next)
   }
   const i=Math.floor(pts.length/2);
   if(!i){ctx.restore();return}
@@ -3936,7 +3985,7 @@ function penDialog(m){
   '<div id="penForm">'+(m?'<label>Name<input id="pathName" type="text" maxlength="512"></label><label>Notes<textarea id="pathNote" maxlength="2048" rows="2"></textarea></label>':'')+
   (point?'<div class="row"><label class="grow">Marker<select id="markerShape"><option value="ring">Open circle</option><option value="dot">Dot</option><option value="cross">Crosshair</option><option value="star">Star</option></select></label><label>Radius (px)<input id="markerSize" type="number" min="2" max="30" required></label></div>':'')+
   (!m?'<label><input type="checkbox" id="continuous"> Keep adding points until Esc</label><label><input type="checkbox" id="autoNumber"> Number new points within this waypoint</label>':'')+
-  '<div class="row"><label>Width (px)<input type="number" id="pathWidth" min="1" max="12" required></label><label>Opacity (%)<input type="number" id="pathAlpha" min="5" max="100" required></label></div>'+
+  '<div class="row"><label>Width (px)<input type="number" id="pathWidth" min="0.1" max="100" step="any" required></label><label>Opacity (%)<input type="number" id="pathAlpha" min="0" max="100" step="any" required></label></div>'+
   '<div class="row"><label><input type="checkbox" id="customInk"> Custom color instead of category</label><input type="color" aria-label="Custom color" id="pathInk"></div>'+
   (line?'<div class="row"><label><input type="checkbox" id="pathDash"> Dashed</label><label><input type="checkbox" id="pathHead"> Arrowhead</label><label><input type="checkbox" id="pathLabel"> Show length</label></div>':'')+
   '<button class="primary" id="penOK">Apply</button></div>');
@@ -4020,7 +4069,9 @@ function movePicked(x,y){
  draft=clone(m);
  const p=vertex(x,y);
  if(j>=0){
-  if(m.points)draft.points[j]=p;
+  if(m.omero?.kind==='label'){
+   draft.omero.vertices=[p];[draft.x,draft.y]=p;[draft.u,draft.v]=p
+  }else if(m.points)draft.points[j]=p;
   else if(j===0)[draft.x,draft.y]=p;
   else [draft.u,draft.v]=p;
  }else{
@@ -4041,9 +4092,64 @@ const validRing=ring=>Array.isArray(ring)&&ring.length>=3&&ring.every(p=>
 const isColor=s=>typeof s==='string'&&/^#[0-9a-f]{6}$/i.test(s);
 let categories=new Map(),activeCategory=uncategorized;
 
+// OMERO vectors retain their source style, IDs and label text across edits.
+const managedMark=m=>isROI(m)||!!m.omero;
+function importedVector(a){
+ if(!a.MosaicVector)return {};
+ return {omero:clone(a.MosaicVector),name:a.MosaicName||'',category:a.MosaicCategory||uncategorized};
+}
+function markColor(m){
+ const source=m.omero;
+ if(source&&source.originalCategory===m.category&&isColor(source.stroke))return source.stroke;
+ return categories.get(m.category)||'#ffe261';
+}
+function omeroStyle(m){
+ const o=m.omero, color=markColor(m);
+ const css=(hex,a)=>hex+Math.round(255*clamp(a,0,1)).toString(16).padStart(2,'0');
+ ctx.strokeStyle=css(color,o.alpha??1);
+ ctx.lineWidth=clamp(o.width||2,.1,100);
+ ctx.lineCap=ctx.lineJoin='round';
+ ctx.fillStyle=isColor(o.fill)?css(o.fill,o.opacity??1):'transparent';
+}
+function omeroText(m,x,y){
+ const label=m.omero.label;
+ if(!label&&m.omero.kind!=='label')return;
+ ctx.save();ctx.translate(x,y);upright();
+ ctx.fillStyle=markColor(m);ctx.shadowBlur=3;ctx.shadowColor='#000';
+ ctx.font='600 14px Arial';ctx.fillText(label||m.name,0,-4);ctx.restore();
+}
+function drawOmeroVector(m){
+ const o=m.omero;
+ const pts=o.vertices.map(([x,y])=>[sx(x*height),sy(y*height)]);
+ const [x,y]=pts[0];
+ ctx.save();omeroStyle(m);
+ if(o.kind==='point'){
+  ctx.beginPath();ctx.arc(x,y,4,0,2*Math.PI);
+  if(!o.fill)ctx.fillStyle=ctx.strokeStyle;
+  ctx.fill();ctx.stroke();
+ }else if(pts.length>1){
+  ctx.beginPath();ctx.moveTo(x,y);
+  for(const [u,v] of pts.slice(1))ctx.lineTo(u,v);
+  ctx.stroke();
+  function head([a,b],[u,v]){
+   const r=Math.atan2(v-b,u-a);
+   ctx.beginPath();ctx.moveTo(u,v);
+   for(const side of [-.4,.4])ctx.lineTo(u-13*Math.cos(r+side),v-13*Math.sin(r+side));
+   ctx.fillStyle=ctx.strokeStyle;ctx.fill();
+  }
+  if(o.start)head(pts[1],pts[0]);
+  if(o.end)head(pts.at(-2),pts.at(-1));
+ }
+ omeroText(m,x,y);ctx.restore();
+}
+
 function checkAreas(w){
  requireThat(w.MosaicPaths===undefined||Array.isArray(w.MosaicPaths)&&w.MosaicPaths.every(m=>
   m&&validPath(m.type,m.points)),'Invalid point, line or polyline.');
+ for(const a of w.Arrows||[]){
+  const o=a.MosaicVector;
+  if(o)requireThat(Array.isArray(o.vertices)&&o.vertices.length>0&&o.vertices.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)),'Invalid imported annotation.');
+ }
  requireThat(!w.MosaicEllipses||Array.isArray(w.MosaicEllipses)&&w.MosaicEllipses.every(o=>
   o&&[o.x,o.y,o.u,o.v].every(Number.isFinite)&&o.x!==o.u&&o.y!==o.v),'Invalid ellipse.');
  for(const t of roiTypes)requireThat(!w.MosaicRegionInfo?.[t]||Array.isArray(w.MosaicRegionInfo[t]),'Invalid ROI metadata.');
@@ -4075,7 +4181,7 @@ function areaMarks(w){
  const result=[];
  function add(type,i,shape){
   const meta=w.MosaicRegionInfo?.[type]?.[i];
-  result.push({type,...shape,...annotationTags(meta?.layer,meta?.author),name:typeof meta?.name==='string'?meta.name:'',
+  result.push({type,...shape,omero:meta?.omero?clone(meta.omero):undefined,...annotationTags(meta?.layer,meta?.author),name:typeof meta?.name==='string'?meta.name:'',
    category:categories.has(meta?.category)?meta.category:uncategorized,
    holes:type==='polygon'&&meta?.holes?clone(meta.holes):undefined});
  }
@@ -4093,7 +4199,7 @@ function areaFields(){
   MosaicEllipses:byType('ellipse').map(({x,y,u,v})=>({x,y,u,v})),
   MosaicPolygons:byType('polygon').map(m=>clone(m.points)),
   MosaicRegionInfo:Object.fromEntries(roiTypes.map(t=>[t,byType(t).map(m=>({
-   name:m.name||'',layer:layerLabel(m),author:m.author||'',category:m.category||uncategorized,holes:m.holes?clone(m.holes):undefined
+   omero:m.omero?clone(m.omero):undefined,name:m.name||'',layer:layerLabel(m),author:m.author||'',category:m.category||uncategorized,holes:m.holes?clone(m.holes):undefined
   }))]))
  };
 }
@@ -4102,9 +4208,10 @@ function bounds(points){
  for(const [px,py] of points){x=Math.min(x,px);y=Math.min(y,py);u=Math.max(u,px);v=Math.max(v,py)}
  return {x,y,u,v};
 }
-function areaBounds(m){return bounds(m.points||[[m.x,m.y],[m.u,m.v]])}
+function areaBounds(m){return bounds(m.omero?.vertices||m.points||[[m.x,m.y],[m.u,m.v]])}
 function shapeName(m){
  if(isPath(m))return m.type[0].toUpperCase()+m.type.slice(1);
+ if(m.omero?.vertices)return m.omero.kind;
  if(m.type==='polygon')return 'Polygon';
  if(m.type==='box')return 'Rectangle';
  return Math.abs(Math.abs(m.x-m.u)-Math.abs(m.y-m.v))*height<1e-6?'Circle':'Oval';
@@ -4125,6 +4232,7 @@ function drawArea(m){
  ctx.save();
  const color=categories.get(m.category)||'#ffe261';
  ctx.strokeStyle=color;ctx.fillStyle=color+'1a';ctx.lineWidth=2;ctx.lineJoin=ctx.lineCap='round';
+ if(m.omero)omeroStyle(m);
  ctx.beginPath();
  if(m.type==='polygon'){
   for(const ring of [m.points,...(m.holes||[])]){
@@ -4133,10 +4241,13 @@ function drawArea(m){
   }
  }else{
   const x=sx(m.x*height),y=sy(m.y*height),u=sx(m.u*height),v=sy(m.v*height);
-  if(m.type==='box'){ctx.setLineDash([7,4]);ctx.rect(x,y,u-x,v-y)}
+  if(m.type==='box'){if(!m.omero)ctx.setLineDash([7,4]);ctx.rect(x,y,u-x,v-y)}
   else ctx.ellipse((x+u)/2,(y+v)/2,Math.abs(x-u)/2,Math.abs(y-v)/2,0,0,2*Math.PI);
  }
- ctx.fill('evenodd');ctx.shadowColor='#000';ctx.shadowBlur=3;ctx.stroke();
+ ctx.fill('evenodd');
+ if(!m.omero){ctx.shadowColor='#000';ctx.shadowBlur=3}
+ ctx.stroke();
+ if(m.omero&&m.omero.label){const b=areaBounds(m);omeroText(m,sx(b.x*height),sy(b.y*height))}
  if(m.type==='polygon'&&m===draft&&tool!=='moveMark'){
   const [a,b]=m.points[0],[u,v]=m.points.at(-1);
   ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(sx(u*height),sy(v*height));ctx.lineTo(sx(a*height),sy(b*height));ctx.stroke();
@@ -4175,7 +4286,7 @@ function exportAreas(format,all,frame){
  const csv=format==='csv',qupath=format==='qupath';
  const rows=['roi_id,waypoint,shape,name,category,color,ring,vertex,x,y,layer,author,note,number,length_px,length_um,style'],features=[];
  for(const [i,{m,wp}] of list.entries()){
-  const color=categories.get(m.category)||'#ffe261',name=m.name||'',shape=shapeName(m);
+  const color=m.ink||markColor(m),name=m.name||'',shape=shapeName(m);
   const path=isPath(m),line=path&&m.type!=='point';
   const px=line?pathDistance(m.points):0,ppm=Number(ex.PixelsPerMicron);
   const style=path?pathStyle(m):undefined;
@@ -4378,9 +4489,14 @@ function roiPanel(){
  for(const id of ['roiX','roiY','roiScale'])$(id).oninput=()=>{resetPreview();frameLabel()};
  function refresh(){
   resetPreview();categoryOptions(picker,activeCategory);color.value=categories.get(activeCategory);
-  const areas=marks.filter(isROI);
+  const areas=marks.filter(managedMark);
   put('roiCount',areas.length+' ROI'+(areas.length===1?'':'s')+' in this view');
   pointSummary($('pointCounts'));list.replaceChildren();
+  if(ex.SlideportROIReport){
+   const r=ex.SlideportROIReport,p=document.createElement('p');p.className='muted';
+   p.textContent='At import · '+r.imported+' shapes included · '+r.skipped+' skipped · '+r.source;
+   list.append(p);
+  }
   if(!areas.length)list.textContent='Draw or import points, lines or regions.';
   // Keep large imports usable without creating thousands of select elements.
   let shown=0;
@@ -4392,7 +4508,7 @@ function roiPanel(){
     label.placeholder=shapeName(m)+' '+(++shown);label.value=m.name||'';
     label.setAttribute('aria-label','Name of '+label.placeholder);
     label.oninput=()=>{m.name=label.value;changed=true;redraw()};
-    dot.style.background=categories.get(m.category);
+    dot.style.background=m.ink||markColor(m);
     categoryOptions(choice,m.category);choice.setAttribute('aria-label','Category of '+label.placeholder);
     choice.onchange=()=>{m.category=choice.value;dot.style.background=categories.get(m.category);resetPreview();changed=true;pointSummary($('pointCounts'));updateCounter();redraw()};
     if(isPath(m))action(row,'pen','Edit '+label.placeholder,()=>penDialog(m));
@@ -4405,6 +4521,20 @@ function roiPanel(){
      marks.splice(marks.indexOf(m),1);changed=true;storyUI();refresh();redraw();
     });
     list.append(row);
+    if(m.omero){
+     const o=m.omero,details=document.createElement('details'),title=document.createElement('summary');
+     title.textContent='ROI '+o.roi+' · Shape '+o.shape+' · '+o.kind+(m.author?' · '+m.author:'');
+     details.append(title);
+     for(const [key,heading] of [['label','Display label'],['description','Description']]){
+      const field=document.createElement(key==='label'?'input':'textarea');
+      field.maxLength=key==='label'?512:4096;field.placeholder=heading;
+      field.setAttribute('aria-label',heading+' for shape '+o.shape);
+      field.value=o[key]||'';
+      field.oninput=()=>{o[key]=field.value;if(key==='label'&&!isArea(m))m.text=field.value;changed=true;redraw()};
+      details.append(field);
+     }
+     list.append(details);
+    }
     if(isPath(m)){
      const info=document.createElement('small');info.className='pathInfo';
      info.textContent=[shapeName(m),m.number?'#'+m.number:'',layerLabel(m),m.type==='point'?'':lengthText(pathDistance(m.points)),m.note].filter(Boolean).join(' · ');
@@ -4418,7 +4548,10 @@ function roiPanel(){
   more();
  }
  picker.onchange=()=>{activeCategory=picker.value;color.value=categories.get(activeCategory);categoryUI()};
- color.onchange=()=>{categories.set(activeCategory,color.value);savePalette();refresh()};
+ color.onchange=()=>{
+  for(const m of marks)if(m.omero&&m.category===activeCategory)m.omero.stroke=color.value;
+  categories.set(activeCategory,color.value);savePalette();refresh()
+ };
  $('newCategory').onclick=()=>{const form=$('categoryForm');form.hidden=!form.hidden;if(!form.hidden)$('categoryName').focus()};
  $('createCategory').onclick=()=>{
   const name=$('categoryName').value.trim();
@@ -4550,7 +4683,7 @@ let activeLayer=basicLayer,annotationAuthor=null,layerNames=new Set([basicLayer]
 const hiddenMarks={layer:new Set(),author:new Set(),category:new Set()};
 const layerLabel=m=>m.layer||basicLayer;
 const authorLabel=m=>m.author||unknownAuthor;
-const categoryLabel=m=>isROI(m)?m.category||uncategorized:'Arrows';
+const categoryLabel=m=>managedMark(m)?m.category||uncategorized:'Arrows';
 function visibleMark(m){
  return !hiddenMarks.layer.has(layerLabel(m))&&!hiddenMarks.author.has(authorLabel(m))&&!hiddenMarks.category.has(categoryLabel(m))
 }
@@ -4594,7 +4727,7 @@ function layerDialog(){
   if(i===index)marks.forEach(collect);
   else{
    for(const m of areaMarks(w))collect(m);
-   for(const a of w.Arrows||[])collect({type:'arrow',...annotationTags(a.MosaicLayer,a.MosaicAuthor)})
+   for(const a of w.Arrows||[])collect({type:'arrow',...importedVector(a),...annotationTags(a.MosaicLayer,a.MosaicAuthor)})
   }
  }
  if(profilePair)profilePair.marks.forEach(collect);

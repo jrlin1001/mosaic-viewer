@@ -39,7 +39,7 @@ async function readEmbedded(file){
 async function upgradeFile(file){
  const {data,end}=await readEmbedded(file);
  // Existing 2.2 files can also be repackaged with the new standalone viewer.
- parse(data.exhibit);
+ parse(migrateSlideport(data.exhibit));
  const [before,after]=shell.split('__'+'PAYLOAD__');
  const parts=[before,portablePayload(data.exhibit,data.tiles,data.blockSize)];
  // Never copy executable markup from the selected document.

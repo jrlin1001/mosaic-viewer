@@ -5,7 +5,7 @@ let activeLayer=basicLayer,annotationAuthor=null,layerNames=new Set([basicLayer]
 const hiddenMarks={layer:new Set(),author:new Set(),category:new Set()};
 const layerLabel=m=>m.layer||basicLayer;
 const authorLabel=m=>m.author||unknownAuthor;
-const categoryLabel=m=>isROI(m)?m.category||uncategorized:'Arrows';
+const categoryLabel=m=>managedMark(m)?m.category||uncategorized:'Arrows';
 function visibleMark(m){
  return !hiddenMarks.layer.has(layerLabel(m))&&!hiddenMarks.author.has(authorLabel(m))&&!hiddenMarks.category.has(categoryLabel(m))
 }
@@ -49,7 +49,7 @@ function layerDialog(){
   if(i===index)marks.forEach(collect);
   else{
    for(const m of areaMarks(w))collect(m);
-   for(const a of w.Arrows||[])collect({type:'arrow',...annotationTags(a.MosaicLayer,a.MosaicAuthor)})
+   for(const a of w.Arrows||[])collect({type:'arrow',...importedVector(a),...annotationTags(a.MosaicLayer,a.MosaicAuthor)})
   }
  }
  if(profilePair)profilePair.marks.forEach(collect);

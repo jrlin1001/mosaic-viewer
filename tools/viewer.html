@@ -140,6 +140,9 @@ dialog label{display:block;color:#dcdcea;margin:14px 0;font-size:13px}.option{wi
 #roiExports button{flex:1}
 #areaList{max-height:26vh;overflow:auto;scrollbar-width:thin;color:var(--muted);font-size:13px}
 #areaList .row{gap:4px}
+#areaList details{margin:0 0 9px 20px}
+#areaList details :is(textarea,input){width:100%;margin:4px 0}
+#areaList summary{cursor:pointer}
 #areaList input,#areaList select{padding:6px;color:var(--ink)}
 #areaList .icon{width:26px}
 #roiPreview{background:#252837;border-radius:8px;padding:10px}
@@ -363,6 +366,7 @@ dialog label{display:block;color:#dcdcea;margin:14px 0;font-size:13px}.option{wi
 <label>Opacity<input id="lensOpacity" type="range" min="0" max="100" step="1"><output id="opacityValue" for="lensOpacity"></output></label>
 <p>Drag inside to move, the rim to resize, or outside to pan. Use the pencil or + to save the view.</p>
 </div>
+<button type="button" id="showSavedGroup" hidden style="width:100%;margin:8px 0">All markers off · Show group</button>
 <div id="layers"></div>
 <details id="others"><summary></summary><div id="extra"></div></details>
 </section>
@@ -457,8 +461,32 @@ function plain(s){return String(s||'').replace(/^#+\s+|^---\s*$/gm,'').replace(/
 let ex,im,channels,groups,steps,index,group,layers,files,linked,marks=[],showMarks=true,tool='pan',changed=false;
 let width,height,tw,th,maxLevel,scale=1,cx,cy,W=0,H=0,fitMode=true,seq=0;
 const canvas=$('view'),ctx=canvas.getContext('2d',{alpha:false}),scratch=document.createElement('canvas'),buf=scratch.getContext('2d',{alpha:false});
+// Keep Slideport 1.2 labels as labels. Reclassify only tagged vectors,
+// leaving ordinary Mosaic arrows and area overlays in their original order.
+function migrateSlideport(exhibit){
+ for(const story of exhibit.Stories||[])for(const w of story.Waypoints||[]){
+  if(!w.Arrows?.some(a=>['point','line','polyline'].includes(a.MosaicVector?.kind)))continue;
+  const arrows=[],types=[],paths=w.MosaicPaths??=[];
+  for(const a of w.Arrows){
+   const o=a.MosaicVector;
+   if(!['point','line','polyline'].includes(o?.kind)){arrows.push(a);types.push('arrow');continue}
+   const {vertices:points,...omero}=o;
+   requireThat(validPath(o.kind,points),'Invalid Slideport vector coordinates.');
+   paths.push({type:o.kind,points,name:a.MosaicName||'',category:a.MosaicCategory||'Unclassified',
+    layer:a.MosaicLayer,author:a.MosaicAuthor,omero,marker:'dot',size:4,
+    weight:o.width??2,opacity:100*(o.alpha??1),head:!!o.end,label:true});
+   types.push(o.kind)
+  }
+  w.Arrows=arrows;
+  let i=0;
+  if(w.MosaicMarkOrder)w.MosaicMarkOrder=w.MosaicMarkOrder.map(t=>t==='arrow'?types[i++]:t)
+ }
+ if(exhibit.OMEROImageID||exhibit.SlideportROIReport||exhibit.PathViewerGroupSet||
+    exhibit.Channels?.some(c=>c.OMEROChannelNumber))exhibit.SlideportVersion='1.3';
+ return exhibit
+}
 function parse(exhibit){
- const d=clone(exhibit), image=d.Images?.[0];
+ const d=migrateSlideport(clone(exhibit)), image=d.Images?.[0];
  requireThat(d.Images?.length===1,'Choose a single-image Minerva exhibit. Multi-image layouts are unsupported.');
  const degrees=d.Rotation??0;
  requireThat((typeof degrees==='number'||typeof degrees==='string'&&degrees.trim())&&Number.isFinite(+degrees),'Invalid image rotation.');
@@ -482,7 +510,11 @@ function parse(exhibit){
    requireThat(byName.has(n),'Missing channel definition for '+n);
    const id=byName.get(n);if(!ids.includes(id)){ids.push(id);colors.push(hex(g.Colors?.[i],id))}
   });
-  requireThat(ids.length,'Empty channel group.');return {name:g.Name,ids,colors,gains:g.MosaicGains}
+  requireThat(ids.length,'Empty channel group.');
+  if(g.MosaicChannelActive!==undefined)requireThat(Array.isArray(g.MosaicChannelActive)&&
+   g.MosaicChannelActive.length===ids.length&&g.MosaicChannelActive.every(on=>typeof on==='boolean'),
+   'Invalid visibility settings for '+g.Name);
+  return {name:g.Name,ids,colors,gains:g.MosaicGains,active:g.MosaicChannelActive}
  });
  const wps=(d.Stories||[]).flatMap(s=>s.Waypoints||[]);
  if(!wps.length)wps.push({Name:'Overview',Description:d.Header||'',Lensing:d.Lensing,Group:d.FirstGroup||d.DefaultGroup||gs[0].Name,MosaicFit:!d.FirstViewport,...d.FirstViewport});
@@ -764,6 +796,7 @@ function paint(){
 function drawMark(m){
  if(isPath(m))return drawPath(m);
  if(isArea(m))return drawArea(m);
+ if(m.omero)return drawOmeroVector(m);
  const x=sx(m.x*height),y=sy(m.y*height),u=sx(m.u*height),v=sy(m.v*height);
  ctx.save();ctx.shadowColor='#000';ctx.shadowBlur=4;ctx.strokeStyle='white';ctx.lineWidth=2;ctx.fillStyle='white';
  const a=Math.atan2(v-y,u-x);
@@ -786,7 +819,7 @@ function resize(keepScale=false){
 }
 function defaultLayers(g){
  return channels.map((c,i)=>{
-  const j=g.ids.indexOf(i);return {on:j!==-1,gain:clamp(Number(g.gains?.[j]??100)||0,0,200),color:g.colors[j]||hex(ex.Groups.flatMap(s=>(s.Channels||[]).map((n,k)=>[n,s.Colors?.[k]])).find(pair=>pair[0]===c.name)?.[1],i)}
+  const j=g.ids.indexOf(i);return {on:j!==-1&&g.active?.[j]!==false,gain:clamp(Number(g.gains?.[j]??100)||0,0,200),color:g.colors[j]||hex(ex.Groups.flatMap(s=>(s.Channels||[]).map((n,k)=>[n,s.Colors?.[k]])).find(pair=>pair[0]===c.name)?.[1],i)}
  })
 }
 function assignGroup(n,custom){
@@ -817,6 +850,9 @@ function channelUI(){
  const mix=editingB?comparison.MosaicLayers:layers;
  const ids=(editingB?groups.find(g=>g.name===comparison.Group):groups[group]).ids;
  $('others').open=mix.some((l,i)=>l.on&&!ids.includes(i));
+ const show=$('showSavedGroup');
+ const refreshVisibility=()=>{show.hidden=ids.some(i=>mix[i].on)};
+ show.onclick=()=>{pausePlayback();for(const i of ids)mix[i].on=true;channelUI();redraw()};
  const main=$('layers'),extra=$('extra');main.replaceChildren();extra.replaceChildren();
  $('dockChips').replaceChildren();
  const rest=channels.map((_,i)=>i).filter(i=>!ids.includes(i));
@@ -832,7 +868,7 @@ function channelUI(){
   $('dockChips').append(chip);
   if(!c.rgb){color.value=l.color;color.title=c.name+' color';color.oninput=()=>{l.color=color.value;l.on=true;sync()}}
   function sync(){
-   chip.hidden=!ids.includes(i)&&!l.on;
+   refreshVisibility();chip.hidden=!ids.includes(i)&&!l.on;
    chip.style.setProperty('--color',l.color);chip.setAttribute('aria-pressed',l.on);
    chip.title=(l.on?'Hide ':'Show ')+c.name;
    row.className='channel'+(l.on?'':' off');row.style.setProperty('--color',l.color);
@@ -912,7 +948,7 @@ function storyUI(){
   b.onclick=()=>visit(i);$('rail').append(b)
  });
  $('prev').disabled=index===0;$('next').innerHTML=index===steps.length-1?'Restart '+icon('reset'):'Next '+icon('right');
- $('undo').disabled=!marks.length;put('roiTotal',marks.filter(isROI).length);
+ $('undo').disabled=!marks.length;put('roiTotal',marks.filter(managedMark).length);
 }
 let openAtCurrent=false;
 function visit(i,overrides,automatic=false){
@@ -929,7 +965,7 @@ function visit(i,overrides,automatic=false){
  marks=areaMarks(w);
  for(let a of w.Arrows||[]){
   const [u,v]=a.Point,b=(+a.Angle||0)*Math.PI/180-angle,len=66/scale/height;
-  marks.push({type:'arrow',u,v,...annotationTags(a.MosaicLayer,a.MosaicAuthor),x:a.MosaicTail?.[0]??u-len*Math.cos(b),y:a.MosaicTail?.[1]??v-len*Math.sin(b),text:a.Text,hide:a.HideArrow})
+  marks.push({type:'arrow',u,v,...importedVector(a),...annotationTags(a.MosaicLayer,a.MosaicAuthor),x:a.MosaicTail?.[0]??u-len*Math.cos(b),y:a.MosaicTail?.[1]??v-len*Math.sin(b),text:a.Text,hide:a.HideArrow})
  }
  // Restore drawing order for Undo, falling back to grouped legacy annotations.
  if(Array.isArray(w.MosaicMarkOrder)&&w.MosaicMarkOrder.length===marks.length){
@@ -944,7 +980,8 @@ function capture(){
  Group:groups[group].name,Zoom:scale*height/paneWidth(),Pan:[cx/height,cy/height],MosaicFit:fitMode,MosaicLayers:clone(layers),
  ...areaFields(),
  MosaicMarkOrder:marks.map(m=>m.type),
- Arrows:marks.filter(m=>m.type==='arrow').map(m=>({MosaicLayer:layerLabel(m),MosaicAuthor:m.author||'',Point:[m.u,m.v],Angle:(Math.atan2(m.v-m.y,m.u-m.x)+angle)*180/Math.PI,Text:m.text||'',HideArrow:!!m.hide,MosaicTail:[m.x,m.y]}))}
+ Arrows:marks.filter(m=>m.type==='arrow').map(m=>({MosaicLayer:layerLabel(m),MosaicAuthor:m.author||'',
+ ...(m.omero?{MosaicVector:clone(m.omero),MosaicName:m.name,MosaicCategory:m.category}:{}),Point:[m.u,m.v],Angle:(Math.atan2(m.v-m.y,m.u-m.x)+angle)*180/Math.PI,Text:m.text||'',HideArrow:!!m.hide,MosaicTail:[m.x,m.y]}))}
 }
 let draft=null,drag=null;
 const drawingTools=['moveMark','point','line','polyline','pan','box','ellipse','circle','polygon','arrow'];

@@ -128,6 +128,7 @@ def validate(ex):
         require(not g.get('Path') and isinstance(members, list) and members and
                 set(members) <= markers and len(members)==len(set(members)),
                 'Legacy or inconsistent channel group. Export named channel groups first.')
+        visibility(g)
     names = {g['Name'] for g in gs}
     for w in points(ex):
         require((w.get('Group') or gs[0]['Name']) in names, 'Unknown waypoint group.')
@@ -181,6 +182,14 @@ def gain(value):
     return value
 
 
+def visibility(group):
+    members = group['Channels']
+    flags = group.get('MosaicChannelActive', [True] * len(members))
+    require(isinstance(flags, list) and len(flags) == len(members) and
+            all(isinstance(on, bool) for on in flags), 'Invalid channel visibility settings.')
+    return dict(zip(members, flags))
+
+
 def styles(group, order):
     colors, gains = group.get('Colors', []), group.get('MosaicGains', [])
     return {n:(color(colors[j] if j<len(colors) else '', order[n]),
@@ -210,6 +219,7 @@ def transform(src, dst, options, manual):
     mapping, issues, markers = channel_map(src, dst, manual)
     source_order = {c['Name']:i for i,c in enumerate(channels(src))}
     target_order = {n:i for i,n in enumerate(markers)}
+    planes = {c['Name']:c for c in channels(dst)}
     original = {g['Name']:g for g in dst['Groups']}
     fallback = {}
     for group in original.values():
@@ -252,6 +262,19 @@ def transform(src, dst, options, manual):
             c,b = matched.get(n,prior)
             new['Colors'].append(c if options.get('colors', True) else prior[0])
             new['MosaicGains'].append(b if options.get('gains',True) else prior[1])
+        if options.get('membership', True):
+            # Transfer saved visibility by marker, including all-off groups.
+            if 'MosaicChannelActive' in g or 'MosaicChannelActive' in new:
+                flags = {mapping[n]:on for n,on in visibility(g).items() if n in mapping}
+                new['MosaicChannelActive'] = [flags[n] for n in members]
+            # The target JPEG planes already encode their own OMERO windows.
+            for field, attr in [('DisplayWindows','DisplayWindow'), ('OMEROChannelNumbers','OMEROChannelNumber')]:
+                if all(attr in planes[n] for n in members):
+                    new[field] = [planes[n][attr] for n in members]
+                elif field in new:
+                    prior = dict(zip(old['Channels'], old[field]))
+                    require(all(n in prior for n in members), 'Missing target channel metadata.')
+                    new[field] = [prior[n] for n in members]
         if old and 'Descriptions' in old:
             desc = dict(zip(old['Channels'],old['Descriptions']))
             new['Descriptions'] = [desc.get(n,'') for n in members]
@@ -289,9 +312,10 @@ def transform(src, dst, options, manual):
                 preserved += 1
                 continue
             defined = styles(updated[name],target_order)
+            active = visibility(updated[name])
             for n,layer in zip(markers,v['MosaicLayers']):
                 if options.get('membership', True):
-                    layer['on'] = n in defined
+                    layer['on'] = active.get(n, False)
                 if n in defined and n in transferred[name]:
                     if options.get('colors',True):
                         layer['color'] = '#'+defined[n][0]
@@ -311,6 +335,7 @@ def transform(src, dst, options, manual):
             target[key] = {'Group':group}
             if options.get('mix') and setting.get('MosaicLayers'):
                 base = styles(result[group],target_order)
+                defaults = visibility(result[group])
                 values = {mapping[c['Name']]:l for c,l in zip(channels(src),setting['MosaicLayers'])
                           if c['Name'] in mapping}
                 mix = []
@@ -321,7 +346,9 @@ def transform(src, dst, options, manual):
                         c = color(layer.get('color',c),target_order[n])
                     if options.get('gains',True):
                         b = gain(layer.get('gain',b))
-                    visible = layer.get('on',n in base) if options.get('membership',True) else n in base
+                    visible = defaults.get(n, False)
+                    if options.get('membership',True):
+                        visible = layer.get('on', visible)
                     mix.append(dict(color='#'+c,gain=b,on=bool(visible)))
                 target[key]['MosaicLayers'] = mix
         else:
