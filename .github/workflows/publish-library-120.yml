@@ -1,0 +1,85 @@
+name: Publish verified Mosaic Library 1.2.0 packages
+on:
+  push:
+    branches: ['publish/mosaic-library-v1.2.0']
+    paths: ['.github/workflows/publish-library-120.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  release:
+    if: github.repository == 'jrlin1001/mosaic-viewer'
+    runs-on: windows-latest
+    timeout-minutes: 8
+    env:
+      TARGET: ce87ac2bdd7d22eb48ee29badae52ee6274fe542
+      TAG: mosaic-library-v1.2.0
+      GH_REPO: jrlin1001/mosaic-viewer
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ce87ac2bdd7d22eb48ee29badae52ee6274fe542
+          persist-credentials: false
+      - name: Build and match the exact ZIPs tested by Windows CI
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$TARGET"
+          curl.exe -fsSL --retry 3 -o runtime.zip https://www.python.org/ftp/python/3.14.3/python-3.14.3-embed-amd64.zip
+          mkdir dist
+          python library/bundle.py runtime.zip dist/Mosaic-Library-1.2.0-Win64.zip
+          python library/bundle.py runtime.zip dist/Mosaic-Collaborator-1.2.0-Win64.zip --collaborator
+          cp library/COLLABORATOR.txt dist/Collaborator-Quick-Start.txt
+          cp library/START.txt dist/Library-Quick-Start.txt
+          cd dist
+          cat > SHA256SUMS.txt <<'HASHES'
+          97b14b7fd671e9fc2aaf64f189c9194fc99cdfa4d1a7257def49f9a0367e5250  Mosaic-Library-1.2.0-Win64.zip
+          8aa80fcc2966514ba23f3eb5e046a9a402a368615d8e1604555c1c4c4e2ae24a  Mosaic-Collaborator-1.2.0-Win64.zip
+          HASHES
+          sha256sum *Quick-Start.txt >> SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+      - name: Publish the Library release with setup instructions and verify downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cat > notes.md <<'NOTES'
+          ## Which file should I download?
+
+          | Your role | Windows x64 download |
+          | --- | --- |
+          | Organize your own catalog or publish projects | **Mosaic-Library-1.2.0-Win64.zip** |
+          | Follow a project shared with you | **Mosaic-Collaborator-1.2.0-Win64.zip** |
+
+          Both ZIPs include the runtime and **START HERE.txt**. Windows users do not need to install Python. Choose the named package under Assets. The GitHub source archives are for developers.
+
+          ## Join a shared library
+
+          1. Accept the Dropbox invitation. In Dropbox desktop, mark the shared folder available offline and wait for it to finish syncing.
+          2. Extract the entire collaborator ZIP to a local folder outside Dropbox. Double-click **Start Mosaic Library.cmd** and leave the console open. If the browser does not open, paste the address printed in the console into Chrome or Edge on that computer.
+          3. Choose **Shared library → Browse** and select the folder containing `mosaic-shared.json`. Choose **Save folder → Follow library**. Projects and datasets appear automatically.
+          4. Double-click a story. **Ctrl+S** saves your personal settings. **Master** previews the shared settings. Only use **Update master** when you intend to replace the selected categories and have permission to do so. Coordinate edits with collaborators.
+          5. To exit, close the browser tabs and press **Ctrl+C** in the console.
+
+          **Publishers** — Use the regular Library package. Under **Shared library**, choose a dedicated Dropbox folder, enable publishing, select projects, review permissions and start publishing. Share the whole folder containing the manifest and its subfolders. Keep the program and each person's SQLite catalog outside Dropbox.
+
+          ## What's new
+
+          - Slideport 1.3 stories retain OMERO shape IDs, labels, descriptions and styles across local saves, Master updates and offline exports.
+          - Switching channel groups respects PathViewer visibility. If every marker is off, click **Show group** to display them.
+          - Batch rendering maps visibility by marker while retaining each destination image's channel numbers and display windows.
+
+          **Upgrading** — Back up your catalog, close the old launcher and extract the new version separately. Upgrade all editors before sharing changes. Review older local edits against Master. If an earlier save removed OMERO metadata, restore a backup or export again from Slideport.
+
+          [Shared library setup](https://github.com/jrlin1001/mosaic-viewer/blob/mosaic-library-v1.2.0/library/README.md#shared-library-mode) · [Windows validation](https://github.com/jrlin1001/mosaic-viewer/actions/runs/52045760905) · [Changes in PR #1](https://github.com/jrlin1001/mosaic-viewer/pull/1)
+          NOTES
+          test "$(gh api repos/$GH_REPO/actions/runs/52045760905 --jq '.head_sha + " " + .conclusion')" = "$TARGET success"
+          gh release create "$TAG" dist/* --title "Mosaic Library v1.2.0" --notes-file notes.md --target "$TARGET" --latest=false
+          gh release view "$TAG" --json url,isDraft,tagName,assets --jq '{url: .url, draft: .isDraft, tag: .tagName, files: [.assets[].name]}'
+          test "$(gh api repos/$GH_REPO/commits/$TAG --jq .sha)" = "$TARGET"
+          gh release download "$TAG" --dir verify
+          cd verify
+          cmp SHA256SUMS.txt ../dist/SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
