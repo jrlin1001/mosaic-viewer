@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mosaic · Multiplexed tissue imaging for collaborating labs</title>
+  <meta name="description" content="Explore Mosaic Viewer, Library, Data, Slideport and Report. Compare CyCIF with H&amp;E, try interactive tutorials and download tools for sharing multiplexed tissue images across labs.">
+  <meta name="theme-color" content="#06090d">
+  <meta property="og:title" content="Mosaic · Multiplexed imaging, shared across labs">
+  <meta property="og:description" content="Five local tools for tissue visualization, collaborative review, single-cell analysis and cohort reporting.">
+  <meta property="og:image" content="https://jrlin1001.github.io/mosaic-viewer/suite/assets/viewer.jpg">
+  <link rel="icon" href="assets/mosaic.svg" type="image/svg+xml">
+  <link rel="preload" as="font" type="font/woff2" href="assets/manrope.woff2" crossorigin>
+  <link rel="preload" as="image" href="assets/cycif.webp">
+  <link rel="stylesheet" href="style.css">
+  <script src="suite.js" defer></script>
+</head>
+<body id="top">
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><symbol id="i-viewer" viewBox="0 0 24 24"><path d="M8 3H4a1 1 0 0 0-1 1v4m13-5h4a1 1 0 0 1 1 1v4M3 16v4a1 1 0 0 0 1 1h4m8 0h4a1 1 0 0 0 1-1v-4"/><path d="M4 12q8-10 16 0-8 10-16 0Z"/><circle cx="12" cy="12" r="2.25"/></symbol><symbol id="i-library" viewBox="0 0 24 24"><rect x="2.5" y="4" width="4" height="16" rx="1"/><rect x="8.8" y="4" width="4" height="16" rx="1"/><rect x="15" y="4.5" width="4.1" height="15.5" rx="1" transform="rotate(-13 17 12)"/><path d="M3 15.5h3m3 0h3"/></symbol><symbol id="i-data" viewBox="0 0 24 24"><path d="M3 3v18h18"/><g fill="currentColor" stroke="none"><circle cx="7" cy="15" r="1.35"/><circle cx="8" cy="10" r="1.35"/><circle cx="11" cy="13" r="1.35"/><circle cx="12" cy="7" r="1.35"/><circle cx="14" cy="10" r="1.35"/><circle cx="16" cy="15" r="1.35"/><circle cx="17" cy="6" r="1.35"/><circle cx="20" cy="3.8" r="1.35"/><circle cx="19" cy="9" r="1.35"/></g></symbol><symbol id="i-slideport" viewBox="0 0 24 24"><rect x="2" y="5" width="13" height="15" rx="2"/><path d="m3 17 4-4 3 2.5 1.4-1.4M16 3h5v5M12 12l9-9"/><circle cx="7" cy="9.3" r="1"/></symbol><symbol id="i-report" viewBox="0 0 24 24"><path d="M13.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8.5Z"/><path d="M13 2v7h7M8 18v-4m4 4v-7m4 7v-5"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v16m-7-7 7 7 7-7"/></symbol><symbol id="i-right" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol><symbol id="i-out" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></symbol><symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol><symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-expand" viewBox="0 0 24 24"><path d="M15 3h6v6m-6 12h6v-6M3 9V3h6m-6 12v6h6"/></symbol><symbol id="i-compare" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M12 2v20"/><path d="m8 10-2 2 2 2m8 0 2-2-2-2"/></symbol><symbol id="i-github" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M12 .8a11.5 11.5 0 0 0-3.64 22.41c.58.11.79-.25.79-.56l-.02-2.14c-3.21.7-3.88-1.36-3.88-1.36-.52-1.34-1.28-1.69-1.28-1.69-1.05-.72.08-.71.08-.71 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.69 1.25 3.35.96.1-.74.4-1.25.73-1.54-2.56-.29-5.25-1.28-5.25-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11.1 11.1 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.44-2.7 5.41-5.27 5.7.41.36.78 1.06.78 2.14l-.02 3.15c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .8Z"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol></svg>
+<a class="skip" href="#tools">Skip to the tools</a>
+<header class="wrap">
+  <a href="#top" class="brand"><img src="assets/mosaic.svg" width="34" height="34" alt="">Mosaic</a>
+  <nav aria-label="Main navigation" id="nav">
+    <details class="menu"><summary>Tools <svg class="icon i-chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+      <div class="dropdown"><a href="#viewer" class="viewer"><svg class="icon i-viewer" aria-hidden="true"><use href="#i-viewer"/></svg>Mosaic Viewer</a><a href="#library" class="library"><svg class="icon i-library" aria-hidden="true"><use href="#i-library"/></svg>Mosaic Library</a><a href="#data" class="data"><svg class="icon i-data" aria-hidden="true"><use href="#i-data"/></svg>Mosaic Data</a><a href="#slideport" class="slideport"><svg class="icon i-slideport" aria-hidden="true"><use href="#i-slideport"/></svg>Slideport</a><a href="#report" class="report"><svg class="icon i-report" aria-hidden="true"><use href="#i-report"/></svg>Mosaic Report</a></div>
+    </details>
+    <a href="#workflows">Workflows</a>
+    <a href="#downloads">Downloads</a>
+  </nav>
+  <div class="right">
+    <details class="menu git"><summary><svg class="icon i-github" aria-hidden="true"><use href="#i-github"/></svg> GitHub <svg class="icon i-chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+      <div class="dropdown"><a href="https://github.com/jrlin1001/mosaic-viewer" class="viewer"><svg class="icon i-viewer" aria-hidden="true"><use href="#i-viewer"/></svg>Mosaic Viewer<svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a><a href="https://github.com/jrlin1001/mosaic-viewer/tree/main/library" class="library"><svg class="icon i-library" aria-hidden="true"><use href="#i-library"/></svg>Mosaic Library<svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a><a href="https://github.com/jrlin1001/mosaic-data" class="data"><svg class="icon i-data" aria-hidden="true"><use href="#i-data"/></svg>Mosaic Data<svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a><a href="https://github.com/jrlin1001/slideport" class="slideport"><svg class="icon i-slideport" aria-hidden="true"><use href="#i-slideport"/></svg>Slideport<svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a><a href="https://github.com/jrlin1001/mosaic-report" class="report"><svg class="icon i-report" aria-hidden="true"><use href="#i-report"/></svg>Mosaic Report<svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a></div>
+    </details>
+    <button class="mobile" aria-label="Toggle navigation" aria-controls="nav" aria-expanded="false"><svg class="icon i-menu" aria-hidden="true"><use href="#i-menu"/></svg></button>
+  </div>
+</header>
+<main>
+  <section aria-labelledby="headline" class="hero">
+    <div class="field" aria-hidden="true"></div>
+    <div class="intro wrap">
+      <h1 id="headline">Multiplexed imaging,<br><span>shared across labs.</span></h1>
+      <p>Explore tissue images, review single cells and share cohort reports. All five tools run locally without a dedicated server.</p>
+      <div class="actions">
+        <a class="action primary" href="#tools">Explore tools <svg class="icon i-down" aria-hidden="true"><use href="#i-down"/></svg></a>
+        <a class="action demo" id="compare" href="https://jrlin1001.github.io/mosaic-viewer/guide/#compare"><svg class="icon i-compare" aria-hidden="true"><use href="#i-compare"/></svg> Compare IF &amp; H&amp;E</a>
+      </div>
+    </div>
+  </section>
+  <section class="wrap tools" id="tools" aria-label="Explore the five Mosaic tools">
+    <div class="switches"><a class="switch viewer" id="pick-viewer" href="#viewer" data-key="viewer"><span class="toolicon"><svg class="icon i-viewer" aria-hidden="true"><use href="#i-viewer"/></svg></span><span><strong>Mosaic Viewer</strong><small>Explore & annotate</small></span><svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a><a class="switch library" id="pick-library" href="#library" data-key="library"><span class="toolicon"><svg class="icon i-library" aria-hidden="true"><use href="#i-library"/></svg></span><span><strong>Mosaic Library</strong><small>Organize & share</small></span><svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a><a class="switch data" id="pick-data" href="#data" data-key="data"><span class="toolicon"><svg class="icon i-data" aria-hidden="true"><use href="#i-data"/></svg></span><span><strong>Mosaic Data</strong><small>Gate & review cells</small></span><svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a><a class="switch slideport" id="pick-slideport" href="#slideport" data-key="slideport"><span class="toolicon"><svg class="icon i-slideport" aria-hidden="true"><use href="#i-slideport"/></svg></span><span><strong>Slideport</strong><small>Import from OMERO</small></span><svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a><a class="switch report" id="pick-report" href="#report" data-key="report"><span class="toolicon"><svg class="icon i-report" aria-hidden="true"><use href="#i-report"/></svg></span><span><strong>Mosaic Report</strong><small>Summarize cohorts</small></span><svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a></div>
+    <div class="panels">
+    <article id="viewer" class="panel viewer">
+      <div class="copy">
+        <div class="meta"><h2>Mosaic Viewer</h2><span>v2.6.0</span></div>
+        <h3>Show a collaborator exactly where to look.</h3>
+        <p>Mix channels, compare stains and mark regions of interest. Save the field of view and marker settings as a waypoint, then share the entire tour as one HTML file that opens offline.</p>
+        <p class="example">Explore the XT344 kidney graft in eight views. Switch off CD8a at the T cell waypoint to see how it relates to CD3e.</p>
+        <div class="actions"><a class="action" href="https://jrlin1001.github.io/mosaic-viewer/">Open the tutorial <svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a>
+        <a class="textlink" href="https://jrlin1001.github.io/mosaic-viewer/XT344.html">Open XT344 live <svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a></div>
+        <div class="extras"><a href="#download-viewer"><svg class="icon i-download" aria-hidden="true"><use href="#i-download"/></svg> Download</a><a href="https://github.com/jrlin1001/mosaic-viewer"><svg class="icon i-github" aria-hidden="true"><use href="#i-github"/></svg> Source</a></div>
+      </div>
+      <figure><a href="assets/viewer.jpg" class="enlarge" aria-label="Enlarge Mosaic Viewer screenshot"><img src="assets/viewer.jpg" width="1876" height="1183" loading="lazy" alt="Mosaic Viewer showing a multiplexed kidney xenograft, the waypoint list and channel controls."><span><svg class="icon i-expand" aria-hidden="true"><use href="#i-expand"/></svg></span></a></figure>
+    </article>
+    <article id="library" class="panel library">
+      <div class="copy">
+        <div class="meta"><h2>Mosaic Library</h2><span>v1.2.0</span></div>
+        <h3>Keep a collection of slides in sync.</h3>
+        <p>Group stories into projects and datasets. Publish selected stories through a shared Dropbox folder. Each collaborator keeps a local catalog and can adjust the display without changing the original.</p>
+        <p class="example">Publishing a project? Use Library. Joining one? Use Mosaic Collaborator to follow a shared collection.</p>
+        <div class="actions"><a class="action" href="https://jrlin1001.github.io/mosaic-viewer/library/">Sharing tutorial <svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a>
+        <a class="textlink" href="https://jrlin1001.github.io/mosaic-viewer/library/#collaborator">Join a shared library <svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a></div>
+        <div class="extras"><a href="#download-library"><svg class="icon i-download" aria-hidden="true"><use href="#i-download"/></svg> Download</a><a href="https://github.com/jrlin1001/mosaic-viewer/tree/main/library"><svg class="icon i-github" aria-hidden="true"><use href="#i-github"/></svg> Source</a></div>
+      </div>
+      <figure><a href="assets/library.jpg" class="enlarge" aria-label="Enlarge Mosaic Library screenshot"><img src="assets/library.jpg" width="1582" height="1064" loading="lazy" alt="Mosaic Library showing a project with kidney and colorectal tissue stories."><span><svg class="icon i-expand" aria-hidden="true"><use href="#i-expand"/></svg></span></a></figure>
+    </article>
+    <article id="data" class="panel data">
+      <div class="copy">
+        <div class="meta"><h2>Mosaic Data</h2><span>v1.7.0</span></div>
+        <h3>Follow a selection back to the tissue.</h3>
+        <p>Open a story with its matching masks and measurement table. Gate cells by marker intensity, link a UMAP selection to the image and compare regions. Check flagged cells in the gallery.</p>
+        <p class="example">Start with Exemplar-001. Gate CD45 and E-cadherin, then inspect the selected cells in the tissue before exporting their IDs.</p>
+        <div class="actions"><a class="action" href="https://jrlin1001.github.io/mosaic-data/">Gating tutorial <svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a>
+        <a class="textlink" href="https://jrlin1001.github.io/mosaic-data/#qc">Try interactive QC <svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a></div>
+        <div class="extras"><a href="#download-data"><svg class="icon i-download" aria-hidden="true"><use href="#i-download"/></svg> Download</a><a href="https://github.com/jrlin1001/mosaic-data"><svg class="icon i-github" aria-hidden="true"><use href="#i-github"/></svg> Source</a></div>
+      </div>
+      <figure><a href="assets/data.jpg" class="enlarge" aria-label="Enlarge Mosaic Data screenshot"><img src="assets/data.jpg" width="1320" height="744" loading="lazy" alt="Yellow highlights connect a gated selection on the UMAP plot with the same cells in Exemplar-001."><span><svg class="icon i-expand" aria-hidden="true"><use href="#i-expand"/></svg></span></a></figure>
+    </article>
+    <article id="slideport" class="panel slideport">
+      <div class="copy">
+        <div class="meta"><h2>Slideport</h2><span>v1.3</span></div>
+        <h3>Turn an OMERO link into an offline story.</h3>
+        <p>Paste an OMERO.web or PathViewer link you can access. Choose a resolution, channel groups and annotations. Slideport writes a portable Mosaic story and leaves the source image unchanged.</p>
+        <p class="example">Try the public annotated slide. Check the three rectangles in the import summary, then find each one in the exported story.</p>
+        <div class="actions"><a class="action" href="https://jrlin1001.github.io/slideport/">Conversion tutorial <svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a>
+        <a class="textlink" href="https://jrlin1001.github.io/slideport/#roi">Follow the ROI example <svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a></div>
+        <div class="extras"><a href="#download-slideport"><svg class="icon i-download" aria-hidden="true"><use href="#i-download"/></svg> Download</a><a href="https://github.com/jrlin1001/slideport"><svg class="icon i-github" aria-hidden="true"><use href="#i-github"/></svg> Source</a></div>
+      </div>
+      <figure><a href="assets/slideport.jpg" class="enlarge" aria-label="Enlarge Slideport screenshot"><img src="assets/slideport.jpg" width="1566" height="971" loading="lazy" alt="Slideport channel group selection, rendering controls and export settings for OMERO image 1917571."><span><svg class="icon i-expand" aria-hidden="true"><use href="#i-expand"/></svg></span></a></figure>
+    </article>
+    <article id="report" class="panel report">
+      <div class="copy">
+        <div class="meta"><h2>Mosaic Report</h2><span>v1.2.0 · Development build</span></div>
+        <h3>Turn cell measurements into a cohort report.</h3>
+        <p>Import single-cell tables or a Mosaic Data batch. Summarize regions, combine repeated sections within a patient and compare groups or paired visits. Trace each result back to its source sections.</p>
+        <p class="example">Explore the simulated study with nine slides from eight patients. Export a PDF, CSV tables and a recipe that records your analysis settings.</p>
+        <div class="actions"><a class="action" href="https://github.com/jrlin1001/mosaic-report#from-a-single-cell-table-to-a-cohort-report">Reporting guide <svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a>
+        <a class="textlink" href="assets/Mosaic-Report-simulated-study.pdf">Sample report (PDF) <svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a></div>
+        <div class="extras"><a href="#download-report"><svg class="icon i-download" aria-hidden="true"><use href="#i-download"/></svg> Get build</a><a href="https://github.com/jrlin1001/mosaic-report"><svg class="icon i-github" aria-hidden="true"><use href="#i-github"/></svg> Source</a></div>
+      </div>
+      <figure><a href="assets/report.jpg" class="enlarge" aria-label="Enlarge Mosaic Report screenshot"><img src="assets/report.jpg" width="1720" height="1075" loading="lazy" alt="Mosaic Report demonstration using simulated single-cell data from eight patients."><span><svg class="icon i-expand" aria-hidden="true"><use href="#i-expand"/></svg></span></a></figure>
+    </article></div>
+  </section>
+  <section class="wrap lower" id="workflows" aria-labelledby="flow-title">
+    <div class="column">
+      <div class="eyebrow">Workflows</div>
+      <h2 id="flow-title">What do you want<br> to share?</h2>
+      <p>For a small lab working with an imaging core, one HTML story is often enough. A collaborator can open it in a browser without installing Mosaic.</p>
+    </div>
+    <div class="routes">
+      <details open>
+        <summary>A field of view <svg class="icon i-plus" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+        <p>Start with a registered OME-TIFF or a Minerva story in <a href="#viewer">Viewer</a>. For an OMERO or PathViewer link, use <a href="#slideport">Slideport</a> to export the channels and supported annotations.</p>
+        <p>Choose a field and marker combination. Save a waypoint, export a single HTML story and reopen it offline to check what your colleague will see.</p>
+        <a class="textlink" href="https://jrlin1001.github.io/mosaic-viewer/">Try the kidney example <svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a>
+      </details>
+      <details>
+        <summary>A collection of slides <svg class="icon i-plus" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+        <p>One person uses <a href="https://jrlin1001.github.io/mosaic-viewer/library/#publisher">Mosaic Library</a> to publish a collection in a shared Dropbox folder. The other lab opens that folder in <a href="https://jrlin1001.github.io/mosaic-viewer/library/#collaborator">Mosaic Collaborator</a>. Each person keeps their catalog and display preferences on their own computer.</p>
+        <p>Check permissions and remove identifying details before sharing. A collaborator can keep an offline copy.</p>
+      </details>
+      <details>
+        <summary>A set of cells or regions <svg class="icon i-plus" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+        <p>Send the story with matching segmentation masks, the measurement table, gates and any region files. Include the slide ID and segmentation version so both labs can find the same cells.</p>
+        <p>In <a href="#data">Mosaic Data</a>, compare the selected regions, inspect flagged cells and return their IDs with your notes. An HTML story alone provides a visual reference. Quantitative review requires the original measurements.</p>
+        <a class="textlink" href="https://jrlin1001.github.io/mosaic-data/#compare">Compare regions in Exemplar-001 <svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a>
+      </details>
+      <details>
+        <summary>A cohort analysis <svg class="icon i-plus" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+        <p>Import tables or a reviewed Mosaic Data batch into <a href="#report">Mosaic Report</a>. Check that repeated sections map to the same patient. Choose the regions, QC rules and comparison, then trace the patient estimates back to their sections.</p>
+        <p>Export a PDF, coded results and analysis settings. Review the files before sharing, especially small groups and identifying labels.</p>
+        <a class="textlink" href="assets/Mosaic-Report-simulated-study.pdf">View a simulated cohort report (PDF) <svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a>
+      </details>
+    </div>
+  </section>
+  <section class="wrap lower downloads" id="downloads" aria-labelledby="dl-title">
+    <div class="eyebrow">Software</div>
+    <h2 id="dl-title">Downloads</h2>
+    <p>Extract each ZIP before opening it. Each source repository includes setup instructions.</p>
+    <div class="releases"><div class="release viewer" id="download-viewer">
+        <div class="name"><svg class="icon i-viewer" aria-hidden="true"><use href="#i-viewer"/></svg><strong>Mosaic Viewer</strong></div>
+        <div class="platform">Browser · sample included</div>
+        <div class="rel-links"><a href="https://github.com/jrlin1001/mosaic-viewer/releases/tag/v2.6.0" aria-label="Mosaic Viewer v2.6.0 details">v2.6.0</a><a href="https://github.com/jrlin1001/mosaic-viewer" aria-label="Mosaic Viewer source code">Source <svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a></div>
+        <a class="filelink" href="https://github.com/jrlin1001/mosaic-viewer/releases/download/v2.6.0/Mosaic-Viewer-2.6.0.zip" aria-label="Download ZIP for Mosaic Viewer"><svg class="icon i-download" aria-hidden="true"><use href="#i-download"/></svg> Download ZIP<small>14.8 MB</small></a>
+    </div><div class="release library" id="download-library">
+        <div class="name"><svg class="icon i-library" aria-hidden="true"><use href="#i-library"/></svg><strong>Mosaic Library</strong></div>
+        <div class="platform">Windows x64 · publisher</div>
+        <div class="rel-links"><a href="https://github.com/jrlin1001/mosaic-viewer/releases/tag/mosaic-library-v1.2.0" aria-label="Mosaic Library v1.2.0 details">v1.2.0</a><a href="https://github.com/jrlin1001/mosaic-viewer/tree/main/library" aria-label="Mosaic Library source code">Source <svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a></div>
+        <a class="filelink" href="https://github.com/jrlin1001/mosaic-viewer/releases/download/mosaic-library-v1.2.0/Mosaic-Library-1.2.0-Win64.zip" aria-label="Download ZIP for Mosaic Library"><svg class="icon i-download" aria-hidden="true"><use href="#i-download"/></svg> Download ZIP<small>23.9 MB</small></a>
+    </div><div class="release collaborator" id="download-collaborator">
+        <div class="name"><svg class="icon i-library" aria-hidden="true"><use href="#i-library"/></svg><strong>Mosaic Collaborator</strong></div>
+        <div class="platform">Windows x64 · recipient</div>
+        <div class="rel-links"><a href="https://github.com/jrlin1001/mosaic-viewer/releases/tag/mosaic-library-v1.2.0" aria-label="Mosaic Collaborator v1.2.0 details">v1.2.0</a><a href="https://github.com/jrlin1001/mosaic-viewer/tree/main/library" aria-label="Mosaic Collaborator source code">Source <svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a></div>
+        <a class="filelink" href="https://github.com/jrlin1001/mosaic-viewer/releases/download/mosaic-library-v1.2.0/Mosaic-Collaborator-1.2.0-Win64.zip" aria-label="Download ZIP for Mosaic Collaborator"><svg class="icon i-download" aria-hidden="true"><use href="#i-download"/></svg> Download ZIP<small>23.9 MB</small></a>
+    </div><div class="release data" id="download-data">
+        <div class="name"><svg class="icon i-data" aria-hidden="true"><use href="#i-data"/></svg><strong>Mosaic Data</strong></div>
+        <div class="platform">Windows x64</div>
+        <div class="rel-links"><a href="https://github.com/jrlin1001/mosaic-data/releases/tag/v1.7.0" aria-label="Mosaic Data v1.7.0 details">v1.7.0</a><a href="https://github.com/jrlin1001/mosaic-data" aria-label="Mosaic Data source code">Source <svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a></div>
+        <a class="filelink" href="https://github.com/jrlin1001/mosaic-data/releases/download/v1.7.0/Mosaic-Data-1.7.0-Win64.zip" aria-label="Download ZIP for Mosaic Data"><svg class="icon i-download" aria-hidden="true"><use href="#i-download"/></svg> Download ZIP<small>43.5 MB</small></a>
+    </div><div class="release slideport" id="download-slideport">
+        <div class="name"><svg class="icon i-slideport" aria-hidden="true"><use href="#i-slideport"/></svg><strong>Slideport</strong></div>
+        <div class="platform">Windows x64</div>
+        <div class="rel-links"><a href="https://github.com/jrlin1001/slideport/releases/tag/v1.3" aria-label="Slideport v1.3 details">v1.3</a><a href="https://github.com/jrlin1001/slideport" aria-label="Slideport source code">Source <svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a></div>
+        <a class="filelink" href="https://github.com/jrlin1001/slideport/releases/download/v1.3/Slideport-1.3-Win64.zip" aria-label="Download ZIP for Slideport"><svg class="icon i-download" aria-hidden="true"><use href="#i-download"/></svg> Download ZIP<small>12.0 MB</small></a>
+    </div><div class="release report" id="download-report">
+        <div class="name"><svg class="icon i-report" aria-hidden="true"><use href="#i-report"/></svg><strong>Mosaic Report</strong></div>
+        <div class="platform">Windows x64 · GitHub sign-in</div>
+        <div class="rel-links"><a href="https://github.com/jrlin1001/mosaic-report#run-from-source" aria-label="Mosaic Report v1.2.0 dev details">v1.2.0 dev</a><a href="https://github.com/jrlin1001/mosaic-report" aria-label="Mosaic Report source code">Source <svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a></div>
+        <a class="filelink" href="https://github.com/jrlin1001/mosaic-report/actions/runs/52627894654" aria-label="Get build for Mosaic Report"><svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg> Get build<small>GitHub</small></a>
+    </div></div>
+    <div class="notes">
+      <div><h3>Using Mosaic Report</h3>
+        <p>Sign in to GitHub, open the <a href="https://github.com/jrlin1001/mosaic-report/actions/runs/52627894654">successful development build</a> and find <b>Mosaic-Report-1.2.0-Win64</b> under Artifacts. Extract both ZIPs. If the artifact has expired, use the <a href="https://github.com/jrlin1001/mosaic-report/actions/workflows/windows.yml">latest successful run</a> or <a href="https://github.com/jrlin1001/mosaic-report#run-from-source">run from source</a>. The older v0.1.0 release uses the Mosaic Analyze name.</p>
+      </div>
+      <div><h3>Practice with sample data</h3>
+        <p>Open the <a href="https://jrlin1001.github.io/mosaic-viewer/XT344.html">XT344 kidney story</a> in your browser, download <a href="https://github.com/jrlin1001/mosaic-data/releases/download/v1.7.0/Mosaic-Data-1.7.0-Exemplar-001.zip">Exemplar-001 for Data</a> or reproduce the <a href="https://github.com/jrlin1001/mosaic-report#reproduce-a-comparison-in-one-minute">simulated cohort analysis</a> in Report.</p>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="wrap">
+  <div><a href="#top" class="brand"><img src="assets/mosaic.svg" width="34" height="34" alt="">Mosaic</a><a class="top" href="#top">Back to top <svg class="icon i-down" aria-hidden="true"><use href="#i-down"/></svg></a></div>
+  <div><span>For research use · <a href="https://github.com/jrlin1001">Jia-Ren Lin</a></span>
+    <span>CRC01 images · <a href="assets/CRC01-LICENSE.txt">Laboratory of Systems Pharmacology, Harvard Medical School</a> · <a href="assets/Manrope-LICENSE.txt">Font license</a></span></div>
+</footer>
+
+<dialog id="stains" aria-labelledby="stain-title">
+  <div class="dialog-title"><div><h2 id="stain-title">Colorectal carcinoma</h2><span>P37_S29-CRC01 · Same tissue field</span></div>
+    <button class="close" aria-label="Close comparison" autofocus><svg class="icon i-close" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+  <div class="compare-field">
+    <img class="histology" data-src="assets/he.webp" alt="Hematoxylin and eosin view of the colorectal carcinoma field">
+    <img class="fluorescence" data-src="assets/cycif.webp" alt="CyCIF composite of the same tissue field">
+    <span class="stain-label">CyCIF</span><span class="stain-label right-label">H&amp;E</span>
+    <div class="split"><b><svg class="icon i-compare" aria-hidden="true"><use href="#i-compare"/></svg></b></div>
+    <input id="divider" type="range" min="0" max="100" value="52" aria-label="Percentage of tissue width shown in fluorescence">
+  </div>
+  <div class="channel-controls" role="group" aria-label="Fluorescence view"><button type="button" data-group="cycif" aria-pressed="true"><i style="--dot:white"></i>Composite</button><button type="button" data-group="hoechst" aria-pressed="false"><i style="--dot:#8285ff"></i>Hoechst</button><button type="button" data-group="pan-ck" aria-pressed="false"><i style="--dot:#16efc5"></i>Pan-CK</button><button type="button" data-group="cd45" aria-pressed="false"><i style="--dot:#ff4285"></i>CD45</button><button type="button" data-group="cd31" aria-pressed="false"><i style="--dot:#ffd045"></i>CD31</button></div>
+  <div class="compare-note"><span role="status">Drag the divider or use the arrow keys.</span>
+    <a class="textlink" href="https://jrlin1001.github.io/mosaic-viewer/guide/#compare">Open Viewer guide <svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a>
+  </div>
+</dialog>
+<dialog id="zoom" aria-labelledby="zoom-title">
+  <div class="dialog-title"><h2 id="zoom-title">Tool preview</h2><button class="close" aria-label="Close screenshot" autofocus><svg class="icon i-close" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+  <img alt="">
+</dialog>
+</body>
+</html>
