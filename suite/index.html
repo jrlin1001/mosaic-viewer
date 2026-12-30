@@ -15,6 +15,8 @@
   <link rel="stylesheet" href="style.css?v=2">
   <script src="suite.js?v=2" defer></script>
   <script src="gate-demo.js" defer></script>
+  <link rel="stylesheet" href="workflow.css">
+  <script src="workflow.js" defer></script>
 </head>
 <body id="top">
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><symbol id="i-viewer" viewBox="0 0 24 24"><path d="M8 3H4a1 1 0 0 0-1 1v4m13-5h4a1 1 0 0 1 1 1v4M3 16v4a1 1 0 0 0 1 1h4m8 0h4a1 1 0 0 0 1-1v-4"/><path d="M4 12q8-10 16 0-8 10-16 0Z"/><circle cx="12" cy="12" r="2.25"/></symbol><symbol id="i-library" viewBox="0 0 24 24"><rect x="2.5" y="4" width="4" height="16" rx="1"/><rect x="8.8" y="4" width="4" height="16" rx="1"/><rect x="15" y="4.5" width="4.1" height="15.5" rx="1" transform="rotate(-13 17 12)"/><path d="M3 15.5h3m3 0h3"/></symbol><symbol id="i-data" viewBox="0 0 24 24"><path d="M3 3v18h18"/><g fill="currentColor" stroke="none"><circle cx="7" cy="15" r="1.35"/><circle cx="8" cy="10" r="1.35"/><circle cx="11" cy="13" r="1.35"/><circle cx="12" cy="7" r="1.35"/><circle cx="14" cy="10" r="1.35"/><circle cx="16" cy="15" r="1.35"/><circle cx="17" cy="6" r="1.35"/><circle cx="20" cy="3.8" r="1.35"/><circle cx="19" cy="9" r="1.35"/></g></symbol><symbol id="i-slideport" viewBox="0 0 24 24"><rect x="2" y="5" width="13" height="15" rx="2"/><path d="m3 17 4-4 3 2.5 1.4-1.4M16 3h5v5M12 12l9-9"/><circle cx="7" cy="9.3" r="1"/></symbol><symbol id="i-report" viewBox="0 0 24 24"><path d="M13.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8.5Z"/><path d="M13 2v7h7M8 18v-4m4 4v-7m4 7v-5"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v16m-7-7 7 7 7-7"/></symbol><symbol id="i-right" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol><symbol id="i-out" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></symbol><symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol><symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-expand" viewBox="0 0 24 24"><path d="M15 3h6v6m-6 12h6v-6M3 9V3h6m-6 12v6h6"/></symbol><symbol id="i-compare" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M12 2v20"/><path d="m8 10-2 2 2 2m8 0 2-2-2-2"/></symbol><symbol id="i-github" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M12 .8a11.5 11.5 0 0 0-3.64 22.41c.58.11.79-.25.79-.56l-.02-2.14c-3.21.7-3.88-1.36-3.88-1.36-.52-1.34-1.28-1.69-1.28-1.69-1.05-.72.08-.71.08-.71 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.69 1.25 3.35.96.1-.74.4-1.25.73-1.54-2.56-.29-5.25-1.28-5.25-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11.1 11.1 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.44-2.7 5.41-5.27 5.7.41.36.78 1.06.78 2.14l-.02 3.15c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .8Z"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol></svg>
@@ -25,7 +27,7 @@
     <details class="menu"><summary>Tools <svg class="icon i-chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
       <div class="dropdown"><a href="#viewer" class="viewer"><svg class="icon i-viewer" aria-hidden="true"><use href="#i-viewer"/></svg>Mosaic Viewer</a><a href="#library" class="library"><svg class="icon i-library" aria-hidden="true"><use href="#i-library"/></svg>Mosaic Library</a><a href="#data" class="data"><svg class="icon i-data" aria-hidden="true"><use href="#i-data"/></svg>Mosaic Data</a><a href="#slideport" class="slideport"><svg class="icon i-slideport" aria-hidden="true"><use href="#i-slideport"/></svg>Slideport</a><a href="#report" class="report"><svg class="icon i-report" aria-hidden="true"><use href="#i-report"/></svg>Mosaic Report</a></div>
     </details>
-    <a href="#workflows">Workflows</a>
+    <a href="#workflow">Workflows</a>
     <a href="#about">About</a>
     <a href="#downloads">Downloads</a>
   </nav>
@@ -43,7 +45,7 @@
       <h1 id="headline">Multiplexed imaging,<br><span>shared across labs.</span></h1>
       <p>Explore tissue images, review single cells and share reports across labs. All five tools run locally without a dedicated server.</p>
       <div class="actions">
-        <a class="action primary" href="#tools">Explore tools <svg class="icon i-down" aria-hidden="true"><use href="#i-down"/></svg></a>
+        <a class="action primary watch" href="#workflow"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 4Q6 2.5 7.5 3.4L21 11q1.6 1 0 2L7.5 20.6Q6 21.5 6 20Z" stroke="none" fill="currentColor"/></svg> <span>View workflow</span></a>
         <a class="action demo" id="compare" href="https://jrlin1001.github.io/mosaic-viewer/guide/#compare"><svg class="icon i-compare" aria-hidden="true"><use href="#i-compare"/></svg> Compare IF &amp; H&amp;E</a>
       </div>
     </div>
@@ -112,6 +114,71 @@
       <figure><a href="assets/report-v2.jpg" class="enlarge" aria-label="Enlarge Mosaic Report screenshot"><img src="assets/report-v2.jpg" width="1640" height="1030" loading="lazy" alt="Report 2.0 showing four Exemplar-001 regions and the fraction of CD45-positive cells in each."><span><svg class="icon i-expand" aria-hidden="true"><use href="#i-expand"/></svg></span></a>
       <figcaption>Exemplar-001 · <a href="https://jrlin1001.github.io/mosaic-report/#roi">Compare four regions <svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a></figcaption></figure>
     </article></div>
+  </section>
+  <section class="wrap lower" id="workflow" aria-labelledby="story-title">
+    <div class="eyebrow">Small lab collaboration</div>
+    <h2 id="story-title">From OMERO to a shared report.</h2>
+    <p class="story-intro">Follow an imaging core and a small lab as they compare the share of CD45-positive cells across four tissue regions.</p>
+    <div class="walk">
+      <div class="stages" role="group" aria-label="Choose a workflow step" hidden>
+        <button type="button" class="slideport" aria-label="Step 1, Slideport"><svg class="icon" aria-hidden="true"><use href="#i-slideport"/></svg>Slideport</button>
+        <button type="button" class="library" aria-label="Step 2, Mosaic Library"><svg class="icon" aria-hidden="true"><use href="#i-library"/></svg><span><span>Mosaic </span>Library</span></button>
+        <button type="button" class="viewer" aria-label="Step 3, Mosaic Viewer"><svg class="icon" aria-hidden="true"><use href="#i-viewer"/></svg><span><span>Mosaic </span>Viewer</span></button>
+        <button type="button" class="data" aria-label="Step 4, Mosaic Data"><svg class="icon" aria-hidden="true"><use href="#i-data"/></svg><span><span>Mosaic </span>Data</span></button>
+        <button type="button" class="report" aria-label="Step 5, Mosaic Report"><svg class="icon" aria-hidden="true"><use href="#i-report"/></svg><span><span>Mosaic </span>Report</span></button>
+      </div>
+      <div class="walk-scene">
+        <div class="screen" hidden>
+          <canvas width="1280" height="720" role="img" aria-label="Three fluorescence channels combined in a Mosaic story"></canvas>
+        </div>
+        <ol class="chapters" aria-label="Collaboration steps">
+          <li class="slideport">
+            <div class="byline"><span>01 / 05</span> Imaging core</div>
+            <h3>Import the slide</h3>
+            <p>The core opens an OMERO or PathViewer link in Slideport, selects channels and supported annotations, then exports a Mosaic story as one HTML file.</p>
+            <a class="textlink" href="https://jrlin1001.github.io/slideport/">Slideport tutorial <svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a>
+          </li>
+          <li class="library">
+            <div class="byline"><span>02 / 05</span> Core to partner lab</div>
+            <h3>Share the collection</h3>
+            <p>The core adds the story to Mosaic Library and publishes the project to a shared Dropbox folder. The partner lab opens the synced folder in Mosaic Collaborator.</p>
+            <a class="textlink" href="https://jrlin1001.github.io/mosaic-viewer/library/#publisher">Set up a shared library <svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a>
+          </li>
+          <li class="viewer">
+            <div class="byline"><span>03 / 05</span> Partner lab</div>
+            <h3>Mark four regions</h3>
+            <p>In Mosaic Viewer, the partner compares channels and outlines four regions of interest (ROIs). They save the waypoint and export a new HTML copy with the outlines.</p>
+            <a class="textlink" href="https://jrlin1001.github.io/mosaic-viewer/guide/">Mosaic Viewer guide <svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a>
+          </li>
+          <li class="data">
+            <div class="byline"><span>04 / 05</span> Partner lab</div>
+            <h3>Check the CD45 gate</h3>
+            <p>In Mosaic Data, the lab opens the story alongside the masks and cell measurements supplied separately by the core. After checking the gate, it exports two CSVs for all cells and ROI membership.</p>
+            <a class="textlink" href="https://jrlin1001.github.io/mosaic-data/#roi">Review cells by region <svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a>
+          </li>
+          <li class="report">
+            <div class="byline"><span>05 / 05</span> Both labs</div>
+            <h3>Share the findings</h3>
+            <p>The lab imports both CSVs into Mosaic Report. ROI 1 has the highest CD45-positive share at 75.4% (306 of 406 cells). The lab sends the PDF and tables back to the core.</p>
+            <a class="textlink" href="assets/Mosaic-Report-Exemplar-001-ROI.pdf">Open the four-page PDF <svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a>
+          </li>
+        </ol>
+      </div>
+      <div class="transport" hidden>
+        <button class="play" type="button" aria-label="Play workflow">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path class="start" fill="currentColor" stroke="none" d="M6 3.8Q6 2 7.6 3L21 11q1.6 1 0 2L7.6 21Q6 22 6 20.2Z"/><path class="pause" stroke-width="4.5" d="M8 5v14M16 5v14"/><path class="again" stroke-width="2.4" d="M4 9a8.5 8.5 0 1 1 .5 7M4 3v6h6"/></svg>
+        </button>
+        <span class="clock" aria-hidden="true">0:00</span>
+        <input class="scrub" type="range" min="0" max="40" step="0.1" value="0" aria-label="Workflow position in seconds">
+        <span class="length" aria-hidden="true">0:40</span>
+        <button class="prev" type="button" aria-label="Previous step"><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></button>
+        <button class="next" type="button" aria-label="Next step"><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></button>
+      </div>
+    </div>
+    <div class="workflow-note">
+      <span>Illustrated with <a href="https://github.com/jrlin1001/mosaic-data/tree/v1.7.0/demo">MCMICRO Exemplar-001</a> · One field, 10,991 cells</span>
+      <a class="textlink" href="assets/Mosaic-Report-Exemplar-001-ROI.pdf">Sample report (PDF) <svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a>
+    </div>
   </section>
   <section class="wrap lower" id="workflows" aria-labelledby="flow-title">
     <div class="column">

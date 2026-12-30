@@ -1,0 +1,122 @@
+/* The ordered list is a complete reading view if any asset fails to load. */
+.hero .watch:hover .icon{transform:translateX(2px)}
+#workflow{padding-block:clamp(42px,4.8vw,66px)}
+#workflow .story-intro{margin:13px 0 28px;max-width:none;text-wrap:pretty}
+#workflow .textlink:hover,.workflow-note a:hover{color:white}
+#workflow h2{text-wrap:balance}
+.walk{background:linear-gradient(125deg,#111621,#0c1017 70%);border:1px solid #2b3341;border-radius:22px;overflow:hidden}
+.chapters{padding:0;margin:0;list-style:none}
+.chapters li{padding:30px}
+.chapters li+li{border-top:1px solid var(--line)}
+.byline{display:flex;align-items:center;gap:13px;font-size:14px;font-weight:680;line-height:1.5;color:var(--tone)}
+.byline span{font-variant-numeric:tabular-nums;padding-right:13px;border-right:1px solid #ffffff38;color:#bec7d9;font-size:13px}
+.chapters h3{font-size:clamp(24px,2.24vw,32px);line-height:1.22;letter-spacing:-.038em;margin-top:14px;font-weight:690}
+.chapters p{margin:12px 0 19px;line-height:1.68;text-wrap:pretty}
+.chapters a{color:var(--tone)}
+.workflow-note{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 22px;margin:16px 2px 0;font-size:13px;color:#a5b0c2}
+.workflow-note span a{color:#becdda;text-decoration:underline;text-decoration-color:#526170;text-underline-offset:4px}
+.workflow-note .textlink{color:var(--mint);font-size:13px}
+.stages{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-bottom:1px solid #29303c;background:#0c1017}
+.stages button,.transport button{display:flex;align-items:center;justify-content:center;color:#b3bdcc}
+.stages button{gap:10px;font-size:15px;letter-spacing:-.015em;font-weight:670;min-height:66px;padding:0 5px;outline-offset:-5px}
+.stages .icon{color:var(--tone);height:22px;width:22px}
+.stages button:hover{background:#ffffff08;color:white}
+.stages button[aria-current=step]{color:var(--tone);background:linear-gradient(0deg,rgba(var(--rgb),.14),rgba(var(--rgb),.03));box-shadow:inset 0 -3px 0 var(--tone)}
+.walk.ready .walk-scene{display:grid;grid-template-columns:minmax(0,57fr) minmax(0,43fr);align-items:stretch}
+.screen{display:grid;align-items:center;background-color:#090d15;background-image:radial-gradient(ellipse at center,rgba(var(--rgb),.095),transparent 73%),radial-gradient(#b1c3f416 .8px,transparent .85px);background-size:auto,17px 17px}
+.screen canvas{width:100%;height:auto;display:block}
+.walk.ready .chapters{display:grid;align-items:center}
+.walk.ready .chapters li{grid-area:1 / 1;padding:32px clamp(26px,3.2vw,52px);border:none}
+.walk.ready .chapters li[aria-hidden=true]{visibility:hidden;pointer-events:none}
+.transport{display:flex;gap:16px;align-items:center;padding:12px 22px;background:#0d111a;border-top:1px solid #29303c}
+.transport button{flex:none;width:41px;height:41px;border-radius:50%;padding:0;color:#d8e1f0}
+.transport .prev,.transport .next{border:1px solid #333c49}
+.transport .prev .icon{transform:rotate(180deg)}
+.transport .next{margin-left:-8px}
+.transport button:not(:disabled):hover{background:#283140;color:white}
+.transport button:disabled{opacity:.32;cursor:default}
+.transport .play{background:#e5edf8;color:#0d111a}
+.transport .play:hover:not(:disabled){background:var(--mint);color:#05070b}
+.play[data-mode=play] :is(.pause,.again),.play[data-mode=pause] :is(.start,.again),.play[data-mode=replay] :is(.start,.pause){display:none}
+.transport span{font-variant-numeric:tabular-nums;font-size:13px;line-height:1;font-weight:650;color:#b3bdcc}
+.transport .clock{color:#f1f6ff}
+.scrub{flex:1;min-width:30px;appearance:none;height:36px;cursor:pointer;padding:0;margin:0;accent-color:var(--tone);color:var(--tone);background:linear-gradient(90deg,currentColor var(--pos),#37404f var(--pos)) center/100% 4px no-repeat}
+.scrub::-webkit-slider-thumb{appearance:none;width:14px;height:14px;border-radius:50%;background:currentColor;box-shadow:0 0 0 4px #0e142144}
+.scrub::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:currentColor}
+.scrub::-moz-range-track{background:transparent}
+@media (prefers-reduced-motion:no-preference){
+  .walk.ready .chapters li[aria-hidden=false]{animation:rise-in .32s ease-out}
+}
+@media (max-width:1050px){
+  .stages button{font-size:14px;gap:8px}
+  .walk.ready .walk-scene{grid-template-columns:minmax(0,54fr) minmax(0,46fr)}
+  .walk.ready .chapters li{padding:24px}
+  .chapters p{font-size:15px;line-height:1.6;margin:11px 0 16px}
+}
+@media(max-width:920px){
+  .stages button span span{display:none}
+}
+@media(max-width:800px){
+  .walk.ready .walk-scene{grid-template-columns:minmax(0,1fr)}
+  .screen canvas{max-width:570px;justify-self:center}
+  .walk.ready .chapters li{padding:22px 24px}
+  .chapters h3{margin-top:8px}
+  .chapters p{margin:8px 0 12px}
+  .stages button{min-height:56px}
+  .transport{padding:10px 17px;gap:13px}
+  .transport button{width:38px;height:38px}
+  #workflow .story-intro{margin-bottom:22px}
+}
+@media(max-width:600px){
+  .walk{border-radius:16px}
+  .stages button{flex-direction:column;gap:4px;min-height:64px;font-size:12px;padding:0}
+  .stages .icon{width:20px;height:20px}
+  .walk.ready .chapters li,.chapters li{padding:18px 20px}
+  .byline{font-size:13px}
+  .chapters h3{font-size:23px}
+  .chapters p{font-size:14px}
+  .transport{gap:10px;padding:10px 13px}
+  .transport .next{margin-left:-4px}
+  .transport span{font-size:12px}
+  .workflow-note{font-size:12px}
+  #workflow .story-intro{margin:12px 0 18px}
+}
+@media(max-width:375px){
+  .stages button{font-size:11px;min-height:57px}
+  .transport{gap:8px;padding:9px 10px}
+  .transport button{width:34px;height:34px}
+  .walk.ready .chapters li{padding:15px}
+}
+@media(forced-colors:active){
+  .stages button[aria-current=step]{outline:2px solid Highlight}
+  .scrub{appearance:auto}
+}
+@media print{
+  .walk.ready .chapters,.walk.ready .walk-scene{display:block}
+  .walk.ready .chapters li[aria-hidden=true]{visibility:visible}
+  .walk .stages,.walk .transport,.walk .screen{display:none}
+}
+/* Keep the transport next to the illustration on short screens. */
+.walk.pending .screen{position:relative}
+.walk.pending .screen:after{position:absolute;inset:0;display:grid;place-items:center;content:'Loading Exemplar-001…';font-size:14px;color:var(--copy)}
+.walk.pending :is(.stages,.transport){visibility:hidden}
+@media(max-width:800px){
+  .walk.ready{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto}
+  .walk.ready .walk-scene{display:contents}
+  .walk.ready .screen{grid-row:2}
+  .walk.ready .transport{grid-row:3;border-bottom:1px solid #29303c}
+  .walk.ready .chapters{grid-row:4}
+}
+@media(max-width:600px){
+  #workflow{padding-top:24px}
+  #workflow .story-intro{font-size:14px}
+}
+@media(max-width:350px){
+  .hero .watch .icon{width:14px}
+  .hero .actions{gap:6px}
+  .hero .actions .action{padding-inline:7px;gap:5px}
+}
+@media(min-width:961px){
+  .stages button{position:relative}
+  .stages button:not(:last-child):after{content:"";position:absolute;right:0;width:7px;height:7px;transform:rotate(45deg);border-top:1.5px solid #7686a2;border-right:1.5px solid #7686a2;z-index:1}
+}

@@ -32,3 +32,28 @@ python3 suite/scripts/prepare-gate-demo.py /path/to/mosaic-report/demo/Exemplar-
 The script writes only the log-transformed CD45 and FOXP3 coordinates and display parameters to `assets/exemplar-gates.json`. It checks the quadrant counts, fitted range and every cell’s gate membership after rounding. The demonstration uses fixed gates. Fit draws 10,955 of 10,991 points, Full draws all 10,991 and both retain 3,967 double positives. This illustrates a display change and does not establish biological thresholds.
 
 See [Mosaic Data pull request 17](https://github.com/jrlin1001/mosaic-data/pull/17), the [gate calculations](https://github.com/jrlin1001/mosaic-data/blob/v1.3.1/src/gate-math.js) and the [regression test](https://github.com/jrlin1001/mosaic-data/blob/v1.3.1/tests/focus_ui.py#L37-L79).
+
+## From OMERO to a shared report
+
+[Watch the 40-second workflow](https://jrlin1001.github.io/mosaic-viewer/suite/#workflow). This is an illustrated example of two labs exchanging files. The page reads local teaching assets and makes no connection to OMERO or Dropbox. The public Exemplar-001 field illustrates each step, including the import. There is no claim that the Slideport tutorial server hosts this field.
+
+1. The imaging core uses [Slideport](https://jrlin1001.github.io/slideport/) to export a Mosaic HTML story from an authorized OMERO link.
+2. The core publishes it in [Mosaic Library](https://jrlin1001.github.io/mosaic-viewer/library/#publisher). The partner opens the shared Dropbox folder with Mosaic Collaborator.
+3. In [Mosaic Viewer](https://jrlin1001.github.io/mosaic-viewer/guide/), the partner saves the ROI outlines in a waypoint and exports a new copy of the story.
+4. [Mosaic Data](https://jrlin1001.github.io/mosaic-data/#roi) also needs the matching mask and cell table for this review. Export All cells and ROI membership together for the section.
+5. Use [Import Mosaic Data](https://jrlin1001.github.io/mosaic-report/#import) in Report to load both CSVs. Compare regions, review the PDF and send the tables back to the core. The linked example PDF was created using Report’s bundled Exemplar-001 demo.
+
+The player runs once when in view and pauses offscreen. Use the package buttons, arrow keys or timeline to revisit a step. Reduced motion disables autoplay and uses still illustrations. A complete ordered list is available when scripts or assets are unavailable.
+
+### Rebuilding the illustrations
+
+Use the [Mosaic Data v1.7.0 demo](https://github.com/jrlin1001/mosaic-data/tree/v1.7.0/demo) and [Mosaic Report v2.0.0 demo](https://github.com/jrlin1001/mosaic-report/tree/v2.0.0/demo). From the gh-pages root, run the following with Node.js and Poppler.
+
+```sh
+node suite/scripts/prepare-workflow.mjs /path/to/mosaic-data/demo/Exemplar-001-4x.html /path/to/mosaic-report/demo
+pdftoppm -f 1 -l 1 -scale-to 640 -jpeg -jpegopt quality=92 -singlefile suite/assets/Mosaic-Report-Exemplar-001-ROI.pdf suite/assets/workflow/page
+```
+
+The script extracts three unmodified display tiles from the story. The player uses the Tissue group colors for DNA, ECAD and CD45. See [the original image, authors and processing method](https://github.com/jrlin1001/mosaic-data/tree/v1.7.0/demo#sources-and-method) and [Schapiro et al., Nature Methods](https://doi.org/10.1038/s41592-021-01308-y).
+
+The script computes regional counts in source pixels with a 0.5-pixel shift to pixel centers before display rounding. The 99 cells in more than one region enter each applicable region. Their union counts them once. Raw CD45 intensity of at least 1,500 is the demonstration gate. It selects 2,198 of 10,991 cells. The four fractions are 306/406, 7/221, 212/451 and 228/513. The figure shows results for this example field only.
