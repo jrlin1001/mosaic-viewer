@@ -162,3 +162,14 @@ all('dialog').forEach(dialog => {
     if (event.clientX < b.left || event.clientX > b.right || event.clientY < b.top || event.clientY > b.bottom) dialog.close();
   });
 });
+
+// Draw the project timeline once, as the reader reaches it.
+if (!reduce.matches && 'IntersectionObserver' in window) {
+  const historySection = find('.history');
+  const arrival = new IntersectionObserver(entries => {
+    if (!entries.some(entry => entry.isIntersecting)) return;
+    historySection.classList.add('arrive');
+    arrival.disconnect();
+  }, {threshold:0.12});
+  arrival.observe(historySection);
+}
