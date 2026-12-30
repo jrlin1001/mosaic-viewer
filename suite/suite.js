@@ -89,7 +89,7 @@ document.addEventListener('focusin', event => {
 const stains = find('#stains');
 const divider = find('#divider');
 const field = find('.compare-field');
-const fluorescence = find('.fluorescence');
+let fluorescence = find('.fluorescence');
 const channelButtons = all('.channel-controls button');
 const statusLine = find('.compare-note [role="status"]');
 function splitImage() {
@@ -101,20 +101,42 @@ function splitImage() {
 }
 divider.addEventListener('input', splitImage);
 splitImage();
-for (const button of channelButtons) button.addEventListener('click', () => {
+let selection = 0;
+for (const button of channelButtons) button.addEventListener('click', async () => {
+  const request = ++selection;
   const group = button.dataset.group;
   const name = group === 'cycif' ? 'CyCIF' : button.textContent;
   const next = group === 'cycif' ? 'cycif' : 'crc01-' + group;
-  for (const b of channelButtons) b.setAttribute('aria-pressed', b === button);
+  // Never label pixels with the next marker while its file is in transit.
+  const image = new Image();
+  image.className = 'fluorescence';
+  image.alt = name + ' fluorescence, colorectal carcinoma';
+  image.src = 'assets/' + next + '.webp';
+  field.setAttribute('aria-busy', 'true');
+  statusLine.textContent = 'Loading ' + name + '…';
+  try {
+    await image.decode();
+  } catch {
+    if (request === selection) {
+      field.removeAttribute('aria-busy');
+      statusLine.textContent = 'Could not load ' + name + '. Try again or open the guide.';
+    }
+    return;
+  }
+  if (request !== selection) return;
+  fluorescence.replaceWith(image);
+  fluorescence = image;
   find('.stain-label').textContent = name;
-  fluorescence.alt = name + ' fluorescence, colorectal carcinoma';
-  fluorescence.src = 'assets/' + next + '.webp';
+  for (const b of channelButtons) b.setAttribute('aria-pressed', b === button);
+  field.removeAttribute('aria-busy');
+  statusLine.textContent = find('.histology').naturalWidth
+    ? 'Drag the divider or use the arrow keys.' : 'Waiting for H&E…';
   if (+divider.value < 10) {divider.value = 52; splitImage();}
 });
 for (const img of all('.compare-field img')) {
   img.addEventListener('error', () => {statusLine.textContent = 'Image unavailable. Try the Viewer guide.';});
   img.addEventListener('load', () => {
-    if (all('.compare-field img').every(i => i.naturalWidth)) statusLine.textContent='Drag the divider or use the arrow keys.';
+    if (!field.hasAttribute('aria-busy') && all('.compare-field img').every(i => i.naturalWidth)) statusLine.textContent='Drag the divider or use the arrow keys.';
   });
 }
 find('#compare').addEventListener('click', event => {
