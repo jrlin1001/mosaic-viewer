@@ -377,3 +377,14 @@ dialog::backdrop{background:rgba(0,3,7,.84);backdrop-filter:blur(10px)}
 @media (prefers-reduced-motion:no-preference) and (max-width:720px){
   .history.arrive ol:after{animation-name:line-down}
 }
+
+/* Slideport 1.5 uses a taller start screen than the other tools. */
+#slideport figure{width:min(100%,456px);justify-self:center}
+#slideport .example a{color:#c8e1ff;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#536a88}
+#slideport figcaption{text-align:center;margin-top:13px}
+#slideport figcaption a{color:var(--tone)}
+#slideport .example a:hover,#slideport figcaption a:hover{color:white}
+#slideport .extras{flex-wrap:wrap;gap:12px 20px}
+@media(max-width:380px){
+  #slideport .extras{gap:12px;font-size:12px}
+}

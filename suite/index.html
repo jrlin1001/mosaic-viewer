@@ -4,19 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mosaic · Multiplexed tissue imaging for collaborating labs</title>
-  <meta name="description" content="Explore Mosaic Viewer, Library, Data, Slideport and Report. Compare CyCIF with H&amp;E, try interactive tutorials and download tools for sharing multiplexed tissue images across labs.">
+  <meta name="description" content="Use Slideport to convert slides and folders into offline stories. Explore and share multiplexed tissue images with Mosaic Viewer, Library, Data and Report.">
   <meta name="theme-color" content="#06090d">
   <meta property="og:title" content="Mosaic · Multiplexed imaging, shared across labs">
-  <meta property="og:description" content="Five local tools for tissue visualization, collaborative review, single-cell analysis and cohort reporting.">
+  <meta property="og:description" content="Convert microscopy images in batches, share tissue views across labs, review single cells and generate reports with five local tools.">
   <meta property="og:image" content="https://jrlin1001.github.io/mosaic-viewer/suite/assets/viewer.jpg">
   <link rel="icon" href="assets/mosaic.svg" type="image/svg+xml">
   <link rel="preload" as="font" type="font/woff2" href="assets/manrope.woff2" crossorigin>
   <link rel="preload" as="image" href="assets/cycif.webp">
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
   <script src="suite.js?v=2" defer></script>
   <script src="gate-demo.js" defer></script>
-  <link rel="stylesheet" href="workflow.css">
-  <script src="workflow.js" defer></script>
+  <link rel="stylesheet" href="workflow.css?v=2">
+  <script src="workflow.js?v=2" defer></script>
 </head>
 <body id="top">
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><symbol id="i-viewer" viewBox="0 0 24 24"><path d="M8 3H4a1 1 0 0 0-1 1v4m13-5h4a1 1 0 0 1 1 1v4M3 16v4a1 1 0 0 0 1 1h4m8 0h4a1 1 0 0 0 1-1v-4"/><path d="M4 12q8-10 16 0-8 10-16 0Z"/><circle cx="12" cy="12" r="2.25"/></symbol><symbol id="i-library" viewBox="0 0 24 24"><rect x="2.5" y="4" width="4" height="16" rx="1"/><rect x="8.8" y="4" width="4" height="16" rx="1"/><rect x="15" y="4.5" width="4.1" height="15.5" rx="1" transform="rotate(-13 17 12)"/><path d="M3 15.5h3m3 0h3"/></symbol><symbol id="i-data" viewBox="0 0 24 24"><path d="M3 3v18h18"/><g fill="currentColor" stroke="none"><circle cx="7" cy="15" r="1.35"/><circle cx="8" cy="10" r="1.35"/><circle cx="11" cy="13" r="1.35"/><circle cx="12" cy="7" r="1.35"/><circle cx="14" cy="10" r="1.35"/><circle cx="16" cy="15" r="1.35"/><circle cx="17" cy="6" r="1.35"/><circle cx="20" cy="3.8" r="1.35"/><circle cx="19" cy="9" r="1.35"/></g></symbol><symbol id="i-slideport" viewBox="0 0 24 24"><rect x="2" y="5" width="13" height="15" rx="2"/><path d="m3 17 4-4 3 2.5 1.4-1.4M16 3h5v5M12 12l9-9"/><circle cx="7" cy="9.3" r="1"/></symbol><symbol id="i-report" viewBox="0 0 24 24"><path d="M13.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8.5Z"/><path d="M13 2v7h7M8 18v-4m4 4v-7m4 7v-5"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v16m-7-7 7 7 7-7"/></symbol><symbol id="i-right" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol><symbol id="i-out" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></symbol><symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol><symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-expand" viewBox="0 0 24 24"><path d="M15 3h6v6m-6 12h6v-6M3 9V3h6m-6 12v6h6"/></symbol><symbol id="i-compare" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M12 2v20"/><path d="m8 10-2 2 2 2m8 0 2-2-2-2"/></symbol><symbol id="i-github" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M12 .8a11.5 11.5 0 0 0-3.64 22.41c.58.11.79-.25.79-.56l-.02-2.14c-3.21.7-3.88-1.36-3.88-1.36-.52-1.34-1.28-1.69-1.28-1.69-1.05-.72.08-.71.08-.71 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.69 1.25 3.35.96.1-.74.4-1.25.73-1.54-2.56-.29-5.25-1.28-5.25-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11.1 11.1 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.44-2.7 5.41-5.27 5.7.41.36.78 1.06.78 2.14l-.02 3.15c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .8Z"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol></svg>
@@ -51,7 +51,7 @@
     </div>
   </section>
   <section class="wrap tools" id="tools" aria-label="Explore the five Mosaic tools">
-    <div class="switches"><a class="switch viewer" id="pick-viewer" href="#viewer" data-key="viewer"><span class="toolicon"><svg class="icon i-viewer" aria-hidden="true"><use href="#i-viewer"/></svg></span><span><strong>Mosaic Viewer</strong><small>Explore & annotate</small></span><svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a><a class="switch library" id="pick-library" href="#library" data-key="library"><span class="toolicon"><svg class="icon i-library" aria-hidden="true"><use href="#i-library"/></svg></span><span><strong>Mosaic Library</strong><small>Organize & share</small></span><svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a><a class="switch data" id="pick-data" href="#data" data-key="data"><span class="toolicon"><svg class="icon i-data" aria-hidden="true"><use href="#i-data"/></svg></span><span><strong>Mosaic Data</strong><small>Gate & review cells</small></span><svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a><a class="switch slideport" id="pick-slideport" href="#slideport" data-key="slideport"><span class="toolicon"><svg class="icon i-slideport" aria-hidden="true"><use href="#i-slideport"/></svg></span><span><strong>Slideport</strong><small>Import from OMERO</small></span><svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a><a class="switch report" id="pick-report" href="#report" data-key="report"><span class="toolicon"><svg class="icon i-report" aria-hidden="true"><use href="#i-report"/></svg></span><span><strong>Mosaic Report</strong><small>Build reports</small></span><svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a></div>
+    <div class="switches"><a class="switch viewer" id="pick-viewer" href="#viewer" data-key="viewer"><span class="toolicon"><svg class="icon i-viewer" aria-hidden="true"><use href="#i-viewer"/></svg></span><span><strong>Mosaic Viewer</strong><small>Explore & annotate</small></span><svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a><a class="switch library" id="pick-library" href="#library" data-key="library"><span class="toolicon"><svg class="icon i-library" aria-hidden="true"><use href="#i-library"/></svg></span><span><strong>Mosaic Library</strong><small>Organize & share</small></span><svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a><a class="switch data" id="pick-data" href="#data" data-key="data"><span class="toolicon"><svg class="icon i-data" aria-hidden="true"><use href="#i-data"/></svg></span><span><strong>Mosaic Data</strong><small>Gate & review cells</small></span><svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a><a class="switch slideport" id="pick-slideport" href="#slideport" data-key="slideport"><span class="toolicon"><svg class="icon i-slideport" aria-hidden="true"><use href="#i-slideport"/></svg></span><span><strong>Slideport</strong><small>Convert images &amp; folders</small></span><svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a><a class="switch report" id="pick-report" href="#report" data-key="report"><span class="toolicon"><svg class="icon i-report" aria-hidden="true"><use href="#i-report"/></svg></span><span><strong>Mosaic Report</strong><small>Build reports</small></span><svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a></div>
     <div class="panels">
     <article id="viewer" class="panel viewer">
       <div class="copy">
@@ -91,15 +91,21 @@
     </article>
     <article id="slideport" class="panel slideport">
       <div class="copy">
-        <div class="meta"><h2>Slideport</h2><span>v1.3</span></div>
-        <h3>Turn an OMERO link into an offline story.</h3>
-        <p>Paste an OMERO.web or PathViewer link you can access. Choose a resolution, channel groups and annotations. Slideport writes a portable Mosaic story and leaves the source image unchanged.</p>
-        <p class="example">Try the public annotated slide. Check the three rectangles in the import summary, then find each one in the exported story.</p>
-        <div class="actions"><a class="action" href="https://jrlin1001.github.io/slideport/">Conversion tutorial <svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a>
-        <a class="textlink" href="https://jrlin1001.github.io/slideport/#roi">Follow the ROI example <svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a></div>
-        <div class="extras"><a href="#download-slideport"><svg class="icon i-download" aria-hidden="true"><use href="#i-download"/></svg> Download</a><a href="https://github.com/jrlin1001/slideport"><svg class="icon i-github" aria-hidden="true"><use href="#i-github"/></svg> Source</a></div>
+        <div class="meta"><h2>Slideport</h2><span>v1.5</span></div>
+        <h3>Turn a folder of images into offline stories.</h3>
+        <p>Choose <b>Batch convert</b> to scan a folder and its subfolders. Slideport creates one Mosaic HTML story per supported image and keeps the folder structure.</p>
+        <p class="example">Convert <a href="https://jrlin1001.github.io/slideport/#local">OME-TIFF, PNG, JPEG and WebP</a> images or <a href="https://jrlin1001.github.io/slideport/#slides">SVS, QPTIFF and VSI</a> slides. Import <a href="https://jrlin1001.github.io/slideport/#minerva">Minerva stories</a> and <a href="https://jrlin1001.github.io/slideport/#connect">OMERO or PathViewer links</a> individually.</p>
+        <div class="actions"><a class="action" href="https://jrlin1001.github.io/slideport/#batch">Batch tutorial <svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a>
+          <a class="textlink" href="https://jrlin1001.github.io/slideport/">All conversion options <svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a></div>
+        <div class="extras">
+          <a href="#download-slideport"><svg class="icon i-download" aria-hidden="true"><use href="#i-download"/></svg> Download</a>
+          <a href="https://github.com/jrlin1001/slideport/releases/download/v1.5/Slideport-1.5-Quickstart.txt">Quick start (.txt)</a>
+          <a href="https://github.com/jrlin1001/slideport"><svg class="icon i-github" aria-hidden="true"><use href="#i-github"/></svg> Source</a>
+        </div>
       </div>
-      <figure><a href="assets/slideport.jpg" class="enlarge" aria-label="Enlarge Slideport screenshot"><img src="assets/slideport.jpg" width="1566" height="971" loading="lazy" alt="Slideport channel group selection, rendering controls and export settings for OMERO image 1917571."><span><svg class="icon i-expand" aria-hidden="true"><use href="#i-expand"/></svg></span></a></figure>
+      <figure><a href="assets/slideport-1.5.jpg" class="enlarge" aria-label="Enlarge the Slideport 1.5 start screen"><img src="assets/slideport-1.5.jpg" width="1318" height="1230" loading="lazy" alt="Slideport 1.5 source choices including Minerva story, Local files, Batch convert, Import folder and OMERO or PathViewer."><span><svg class="icon i-expand" aria-hidden="true"><use href="#i-expand"/></svg></span></a>
+        <figcaption><a class="textlink" href="#workflow-batch"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 4Q6 2.5 7.5 3.4L21 11q1.6 1 0 2L7.5 20.6Q6 21.5 6 20Z"/></svg>View the folder workflow</a></figcaption>
+      </figure>
     </article>
     <article id="report" class="panel report">
       <div class="copy">
@@ -116,8 +122,17 @@
     </article></div>
   </section>
   <section class="wrap lower" id="workflow" aria-labelledby="story-title">
-    <div class="eyebrow">Small lab collaboration</div>
-    <h2 id="story-title">From OMERO to a shared report.</h2>
+    <span id="workflow-batch" aria-hidden="true"></span>
+    <div class="workflow-heading">
+      <div>
+        <div class="eyebrow">Small lab collaboration</div>
+        <h2 id="story-title">From <span id="story-source">images</span> to a shared report.</h2>
+      </div>
+      <div class="entry-picker" role="group" aria-label="Choose how Slideport starts the workflow" hidden>
+        <button type="button" data-entry="omero" aria-pressed="true">OMERO link</button>
+        <button type="button" data-entry="batch" aria-pressed="false">Local folder</button>
+      </div>
+    </div>
     <p class="story-intro">Follow an imaging core and a small lab as they compare the share of CD45-positive cells across four tissue regions.</p>
     <div class="walk">
       <div class="stages" role="group" aria-label="Choose a workflow step" hidden>
@@ -134,9 +149,16 @@
         <ol class="chapters" aria-label="Collaboration steps">
           <li class="slideport">
             <div class="byline"><span>01 / 05</span> Imaging core</div>
-            <h3>Import the slide</h3>
-            <p>The core opens an OMERO or PathViewer link in Slideport, selects channels and supported annotations, then exports a Mosaic story as one HTML file.</p>
-            <a class="textlink" href="https://jrlin1001.github.io/slideport/">Slideport tutorial <svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a>
+            <div data-start="omero">
+              <h3>Import the slide</h3>
+              <p>The core opens an OMERO or PathViewer link in Slideport, selects channels and supported annotations, then exports a Mosaic story as one HTML file.</p>
+              <a class="textlink" href="https://jrlin1001.github.io/slideport/#connect">Import from OMERO <svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a>
+            </div>
+            <div data-start="batch">
+              <h3>Convert the study folder</h3>
+              <p>The core selects <b>Batch convert</b> in Slideport. Four images in two subfolders become four HTML stories. The core checks the results and picks one story to share.</p>
+              <a class="textlink" href="https://jrlin1001.github.io/slideport/#batch">Convert a folder <svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a>
+            </div>
           </li>
           <li class="library">
             <div class="byline"><span>02 / 05</span> Core to partner lab</div>
@@ -189,14 +211,17 @@
     <div class="routes">
       <details open>
         <summary>A field of view <svg class="icon i-plus" aria-hidden="true"><use href="#i-plus"/></svg></summary>
-        <p>Start with a registered OME-TIFF or a Minerva story in <a href="#viewer">Viewer</a>. For an OMERO or PathViewer link, use <a href="#slideport">Slideport</a> to export the channels and supported annotations.</p>
+        <p>Open a registered OME-TIFF or a Minerva story in <a href="#viewer">Viewer</a>. For a scanner slide, use <a href="https://jrlin1001.github.io/slideport/#slides">Slideport</a> to choose a region and resolution. You can also <a href="https://jrlin1001.github.io/slideport/#roi">import supported annotations</a> from an OMERO or PathViewer link.</p>
         <p>Choose a field and marker combination. Save a waypoint, export a single HTML story and reopen it offline to check what your colleague will see.</p>
         <a class="textlink" href="https://jrlin1001.github.io/mosaic-viewer/">Try the kidney example <svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a>
       </details>
       <details>
         <summary>A collection of slides <svg class="icon i-plus" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+        <p>For local images, launch <a href="#slideport">Slideport</a> in desktop Chrome or Edge. Choose <b>Batch convert</b>, select the parent folder and a separate output folder, then click <b>Convert all</b>. To process a subset, use <a href="https://jrlin1001.github.io/slideport/#folders">Import folder</a> and filter the list first.</p>
+        <p>Check the saved, skipped and failed counts. To resume, run the batch again with the same folders. Slideport skips existing outputs even if the source has changed. Choose a new destination to regenerate stories.</p>
+        <p>Large slides may be downsampled. For scanner slides, a batch uses the first scene, Z slice and time point. <a href="https://jrlin1001.github.io/slideport/#slides">Convert a slide individually</a> for custom settings. Keep <a href="https://jrlin1001.github.io/slideport/#vsi">VSI companion files</a> together.</p>
+        <p>Open a few stories offline to check channels, orientation and scale. Keep the originals for analysis. Check labels and permissions before sharing. The optional CSV report includes source paths.</p>
         <p>One person uses <a href="https://jrlin1001.github.io/mosaic-viewer/library/#publisher">Mosaic Library</a> to publish a collection in a shared Dropbox folder. The other lab opens that folder in <a href="https://jrlin1001.github.io/mosaic-viewer/library/#collaborator">Mosaic Collaborator</a>. Each person keeps their catalog and display preferences on their own computer.</p>
-        <p>Check permissions and remove identifying details before sharing. A collaborator can keep an offline copy.</p>
       </details>
       <details>
         <summary>A set of cells or regions <svg class="icon i-plus" aria-hidden="true"><use href="#i-plus"/></svg></summary>
@@ -236,7 +261,7 @@
         <li class="library" style="--step:1"><a href="https://github.com/jrlin1001/mosaic-viewer/commit/891beb1d81621d99294836944e01612559918018" aria-label="Mosaic Library development milestone on December 25, 2026"><time datetime="2026-12-25">25 Dec</time>
           <strong>Mosaic Library <svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></strong></a><p>Keep a local catalog as one story grows into a collection.</p></li>
         <li class="slideport" style="--step:2"><a href="https://github.com/jrlin1001/slideport/commit/be16f0b91cb467aea18c185396ad9b25b07a07ff" aria-label="Slideport development milestone on December 26, 2026"><time datetime="2026-12-26">26 Dec</time>
-          <strong>Slideport <svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></strong></a><p>Bring views from an existing OMERO server into a portable story.</p></li>
+          <strong>Slideport <svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></strong></a><p>Slideport began with OMERO imports. Version 1.5 added batch conversion for local images.</p></li>
         <li class="data" style="--step:3"><a href="https://github.com/jrlin1001/mosaic-data/commit/a89d3240614d047503bc33e1759648cc6c230f7e" aria-label="Mosaic Data development milestone on December 28, 2026"><time datetime="2026-12-28">28 Dec</time>
           <strong>Mosaic Data <svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></strong></a><p>Link a cell in the image to its mask and measurements.</p></li>
         <li class="report" style="--step:4"><a href="https://github.com/jrlin1001/mosaic-report/commit/20098fd317450003ceab565154eebb04bb16d013" aria-label="Mosaic Report development milestone on December 29, 2026"><time datetime="2026-12-29">29 Dec</time>
@@ -297,9 +322,9 @@
         <a class="filelink" href="https://github.com/jrlin1001/mosaic-data/releases/download/v1.7.0/Mosaic-Data-1.7.0-Win64.zip" aria-label="Download ZIP for Mosaic Data"><svg class="icon i-download" aria-hidden="true"><use href="#i-download"/></svg> Download ZIP<small>43.5 MB</small></a>
     </div><div class="release slideport" id="download-slideport">
         <div class="name"><svg class="icon i-slideport" aria-hidden="true"><use href="#i-slideport"/></svg><strong>Slideport</strong></div>
-        <div class="platform">Windows x64</div>
-        <div class="rel-links"><a href="https://github.com/jrlin1001/slideport/releases/tag/v1.3" aria-label="Slideport v1.3 details">v1.3</a><a href="https://github.com/jrlin1001/slideport" aria-label="Slideport source code">Source <svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a></div>
-        <a class="filelink" href="https://github.com/jrlin1001/slideport/releases/download/v1.3/Slideport-1.3-Win64.zip" aria-label="Download ZIP for Slideport"><svg class="icon i-download" aria-hidden="true"><use href="#i-download"/></svg> Download ZIP<small>12.0 MB</small></a>
+        <div class="platform">Windows x64 · standalone</div>
+        <div class="rel-links"><a href="https://github.com/jrlin1001/slideport/releases/tag/v1.5" aria-label="Slideport v1.5 details">v1.5</a><a href="https://github.com/jrlin1001/slideport" aria-label="Slideport source code">Source <svg class="icon i-out" aria-hidden="true"><use href="#i-out"/></svg></a></div>
+        <a class="filelink" href="https://github.com/jrlin1001/slideport/releases/download/v1.5/Slideport-1.5-Win64.zip" aria-label="Download ZIP for Slideport"><svg class="icon i-download" aria-hidden="true"><use href="#i-download"/></svg> Download ZIP<small>60.2 MB</small></a>
     </div><div class="release report" id="download-report">
         <div class="name"><svg class="icon i-report" aria-hidden="true"><use href="#i-report"/></svg><strong>Mosaic Report</strong></div>
         <div class="platform">Windows x64 · tutorial included</div>

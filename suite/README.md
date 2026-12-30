@@ -10,6 +10,7 @@ This directory is an independent static page on the gh-pages branch. Run `python
 
 - Keep the tool fragments stable. Each selector links to its matching article even with scripting disabled.
 - For a release, update the version in both the tool article and download list in `index.html`. Check the ZIP filename, size and linked tag. Viewer and Library use different tags in the same repository.
+- [Slideport 1.5](https://github.com/jrlin1001/slideport/releases/tag/v1.5) links to the Windows ZIP, collaborator quick start and [batch tutorial](https://jrlin1001.github.io/slideport/#batch). Check the [source selector screenshot](https://github.com/jrlin1001/slideport/blob/v1.5/docs/assets/start15.jpg) and both workflow entry points when updating Slideport.
 - [Report 2.0.0](https://github.com/jrlin1001/mosaic-report/releases/tag/v2.0.0) links directly to the Windows ZIP, the [online tutorial](https://jrlin1001.github.io/mosaic-report/) and an offline copy. Check the workflow links to the slide, ROI and cohort sections when updating the tutorial.
 - Test all five tool links, screenshots, the channel comparison, Fit and Full, mobile navigation, keyboard interaction, reduced motion and the sample PDF. Keep the original Viewer tutorial, guide and Library pages intact.
 
@@ -33,11 +34,11 @@ The script writes only the log-transformed CD45 and FOXP3 coordinates and displa
 
 See [Mosaic Data pull request 17](https://github.com/jrlin1001/mosaic-data/pull/17), the [gate calculations](https://github.com/jrlin1001/mosaic-data/blob/v1.3.1/src/gate-math.js) and the [regression test](https://github.com/jrlin1001/mosaic-data/blob/v1.3.1/tests/focus_ui.py#L37-L79).
 
-## From OMERO to a shared report
+## From OMERO or a local folder to a shared report
 
-[Watch the 40-second workflow](https://jrlin1001.github.io/mosaic-viewer/suite/#workflow). This is an illustrated example of two labs exchanging files. The page reads local teaching assets and makes no connection to OMERO or Dropbox. The public Exemplar-001 field illustrates each step, including the import. There is no claim that the Slideport tutorial server hosts this field.
+Start the 40-second illustration with an [OMERO link](https://jrlin1001.github.io/mosaic-viewer/suite/#workflow) or a [local folder](https://jrlin1001.github.io/mosaic-viewer/suite/#workflow-batch). The folder example uses the filenames from the Slideport tutorial. The tissue images and measurements come from the separate public Exemplar-001 example. The page uses bundled teaching assets. It never reads a visitor’s files or connects to OMERO or Dropbox.
 
-1. The imaging core uses [Slideport](https://jrlin1001.github.io/slideport/) to export a Mosaic HTML story from an authorized OMERO link.
+1. The imaging core uses [Slideport](https://jrlin1001.github.io/slideport/) to export a Mosaic HTML story from an authorized OMERO link. Alternatively, the core converts a folder of local images and picks one story to share. Batch conversion preserves subfolders and skips existing outputs. Use a new destination to regenerate stories after changing the source images.
 2. The core publishes it in [Mosaic Library](https://jrlin1001.github.io/mosaic-viewer/library/#publisher). The partner opens the shared Dropbox folder with Mosaic Collaborator.
 3. In [Mosaic Viewer](https://jrlin1001.github.io/mosaic-viewer/guide/), the partner saves the ROI outlines in a waypoint and exports a new copy of the story.
 4. [Mosaic Data](https://jrlin1001.github.io/mosaic-data/#roi) also needs the matching mask and cell table for this review. Export All cells and ROI membership together for the section.

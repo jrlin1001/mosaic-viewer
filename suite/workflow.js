@@ -18,6 +18,11 @@
   const watch = document.querySelector('.watch');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const length = Number(scrub.max), step = length / chapters.length;
+  const picker = root.querySelector('.entry-picker');
+  const entries = [...picker.querySelectorAll('button')];
+  const intros = [...chapters[0].querySelectorAll('[data-start]')];
+  const batchDescription = 'Slideport converts four local images into four individual HTML stories, keeping the Block A and Block B subfolders.';
+  let fromFolder = location.hash === '#workflow-batch';
   const descriptions = [
     'DNA, ECAD and CD45 channels from the same tissue field combine in one HTML story.',
     'A shared folder carries the same story from the imaging core to the partner lab.',
@@ -158,6 +163,52 @@
       transfer(321,357,190,t<4.65?(t%1.55)/1.55:1,accent);
     }
 
+    // The four files in the Slideport 1.5 tutorial. The browser illustrates the
+    // folder layout only. No user files are accessed or converted on this page.
+    function batch(t) {
+      const blue='#99c6ff', mint='#88ebd9';
+      const files=['brightfield.svs','markers.ome.tiff','markers.qptiff','overview.png'];
+      label('Study',150,29,white,22);
+      label('Mosaic stories',484,29,white,22);
+      function block(x,y,w,name,color) {
+        box(x,y,w,117,12,'#101827','#2e415a');
+        box(x+15,y+13,12,7,2,color);
+        box(x+15,y+16,22,13,2,color);
+        label(name,x+47,y+22,color,18,'left');
+        line(x+25,y+44,x+25,y+93,'#465b79',1.6);
+      }
+      ['Block A','Block B'].forEach((name,i)=>{
+        block(30,52+i*129,232,name,blue);
+        block(349,52+i*129,268,name,mint);
+      });
+      let saved=0;
+      files.forEach((name,i)=>{
+        const y=112+Math.floor(i/2)*129+(i%2)*33;
+        const start=.2+1.35*i;
+        const progress=ease(t,start,.97);
+        const alpha=ease(t,start+.8,.43);
+        const active=progress>0 && progress<1;
+        line(55,y,66,y,'#465b79',1.6);
+        label(name,74,y,active?white:'#c5d4e8',18,'left',active?720:560);
+        group(active?1:.5,()=>transfer(274,335,y,progress,blue));
+        group(.22+.78*alpha,()=>{
+          line(374,y,385,y,'#607491',1.6);
+          label(name+'.html',393,y,white,18,'left',580);
+        });
+        if(progress===1){
+          saved++;
+          group(alpha,()=>{
+            dot(594,y,10,mint);
+            line(589,y,593,y+4,ink,2.4);line(593,y+4,599,y-4,ink,2.4);
+          });
+        }
+      });
+      box(32,317,186,7,4,'#34425a');
+      const fraction=ease(t,.1,5.4);
+      if(fraction)box(32,317,186*fraction,7,4,mint);
+      label(saved+' saved  ·  0 skipped  ·  0 failed',609,321,saved===4?mint:muted,18,'right');
+    }
+
     function library(t) {
       const color='#bdabff';
       function windowFrame(x,title,show) {
@@ -290,7 +341,7 @@
         if(a>0)box(311,y+18,293*portion*a,10,5,r.color);
       });
     }
-    const scenes=[slideport,library,viewer,analysis,report];
+    const scenes=[t=>fromFolder?batch(t):slideport(t),library,viewer,analysis,report];
     return (i,t)=>{
       ctx.clearRect(0,0,640,360);
       // A short crossfade at each handoff. No implied measurements between views.
@@ -317,7 +368,7 @@
           chapters[k].inert=k!==i;
         });
         walk.className='walk ready '+chapters[i].className;
-        canvas.setAttribute('aria-label',descriptions[i]);
+        canvas.setAttribute('aria-label',i===0 && fromFolder ? batchDescription : descriptions[i]);
         prev.disabled=i===0;
         next.disabled=i===chapters.length-1;
         force=true;
@@ -391,8 +442,33 @@
       link.addEventListener('focus',hold);
       link.addEventListener('pointerenter',hold);
     }
-    watch.addEventListener('click',e=>{
-      if(!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey)seek(0,!reduce.matches);
+    // Only step one differs. Preserve a manual pause when choosing a new source.
+    function entry(folder,run){
+      fromFolder=folder;
+      const key=folder?'batch':'omero';
+      root.querySelector('#story-source').textContent=folder?'a folder':'OMERO';
+      entries.forEach(b=>b.setAttribute('aria-pressed',b.dataset.entry===key));
+      intros.forEach(div=>div.hidden=div.dataset.start!==key);
+      index=-1;
+      playing=run;
+      select(0);
+    }
+    entries.forEach(b=>b.addEventListener('click',()=>{
+      const folder=b.dataset.entry==='batch';
+      history.replaceState(null,'',folder?'#workflow-batch':'#workflow');
+      entry(folder,playing);
+    }));
+    function followAnchor(){
+      if(location.hash==='#workflow-batch' || location.hash==='#workflow'){
+        entry(location.hash==='#workflow-batch',!reduce.matches);
+      }
+    }
+    window.addEventListener('hashchange',followAnchor);
+    // Following the current fragment again does not produce a hashchange.
+    document.querySelectorAll('a[href="#workflow"],a[href="#workflow-batch"]').forEach(a=>{
+      a.addEventListener('click',e=>{
+        if(a.hash===location.hash && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey)followAnchor();
+      });
     });
     reduce.addEventListener('change',()=>{
       if(reduce.matches){playing=false;watch.querySelector('span').textContent='View workflow'}
@@ -400,7 +476,8 @@
       draw(true);sync();
     });
     document.addEventListener('visibilitychange',sync);
-    draw(true);
+    entry(location.hash==='#workflow-batch',!reduce.matches);
+    picker.hidden=false;
     stages.hidden=screen.hidden=transport.hidden=false;
     // Keep playback still when the visitor scrolls on to a different section.
     if('IntersectionObserver' in window){
@@ -432,6 +509,8 @@
       // Keep the complete set of instructions and the PDF accessible offline.
       watch.querySelector('span').textContent='View workflow';
       walk.className='walk';
+      picker.hidden=true;
+      intros.forEach(div=>div.hidden=false);
       stages.hidden=screen.hidden=transport.hidden=true;
       for(const chapter of chapters){
         chapter.removeAttribute('aria-hidden');

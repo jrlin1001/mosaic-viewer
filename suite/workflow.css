@@ -120,3 +120,22 @@
   .stages button{position:relative}
   .stages button:not(:last-child):after{content:"";position:absolute;right:0;width:7px;height:7px;transform:rotate(45deg);border-top:1.5px solid #7686a2;border-right:1.5px solid #7686a2;z-index:1}
 }
+
+/* The two import examples share the remaining four steps. */
+#workflow{position:relative}
+#workflow-batch{position:absolute;top:0;left:0}
+.workflow-heading{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:16px 26px}
+.entry-picker{display:inline-flex;padding:4px;border:1px solid #303a49;background:#0b0f16;border-radius:12px}
+.entry-picker button{font-size:14px;font-weight:680;min-height:37px;line-height:1.35;padding:6px 16px;color:#b6c3d6;border-radius:8px}
+.entry-picker button:hover{background:#1a2637;color:white}
+.entry-picker button[aria-pressed=true]{background:#9bc3ff;color:#071321}
+.chapters [data-start]+[data-start]{margin-top:24px}
+.ready .chapters [data-start]+[data-start]{margin-top:0}
+@media(max-width:600px){
+  .entry-picker{width:100%}
+  .entry-picker button{flex:1;font-size:13px;padding-inline:8px}
+}
+@media print{
+  .entry-picker{display:none}
+  .walk .chapters [data-start][hidden]{display:block!important}
+}
