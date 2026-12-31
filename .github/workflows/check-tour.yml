@@ -1,0 +1,22 @@
+name: Test Viewer tour in Chrome
+on:
+  push:
+    branches: [viewer-tour-check]
+permissions:
+  contents: read
+jobs:
+  walkthrough:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install playwright
+      - run: python -u ci/check_tour.py
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: tour-check
+          path: "check-*.jpg"
+          retention-days: 2
