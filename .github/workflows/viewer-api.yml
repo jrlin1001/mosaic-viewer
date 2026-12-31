@@ -1,0 +1,91 @@
+name: Viewer Python and MATLAB APIs
+on:
+  push:
+    branches: [viewer-v2.7.0, main]
+    paths: ['tutorial/api/**', 'tutorial/XT344.html', 'python/**', 'matlab/**', 'ci/viewer_*', 'index.html', 'tools/portable.py', '.github/workflows/viewer-api.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  stories:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jrlin1001/mosaic-data
+          ref: 73d5c8d373ca922e14f90d4983b094429ba093a1
+          path: data
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Prepare full-resolution Exemplar-001 and Chromium
+        run: |
+          python data/tools/prepare_demo.py
+          echo "EXEMPLAR=$PWD/data/demo/Exemplar-001.html" >> "$GITHUB_ENV"
+          echo "PYTHON_BIN=$(which python)" >> "$GITHUB_ENV"
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium --only-shell
+      - name: Package tracked Viewer files and run the published Python lesson
+        run: |
+          mkdir -p dist
+          git archive --format=zip --prefix=Mosaic-Viewer-2.7.0/ -o dist/Mosaic-Viewer-2.7.0.zip HEAD -- \
+            index.html images exhibit.json guide tutorial docs examples tools python matlab API.md README.md NOTICE.txt
+          cp tutorial/XT344.html dist/Mosaic-XT344-v2.7.0.html
+          (cd dist && sha256sum *.zip *.html > SHA256SUMS.txt)
+          unzip -q dist/Mosaic-Viewer-2.7.0.zip -d "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP/Mosaic-Viewer-2.7.0"
+          echo "LESSON_FOLDER=$PWD" >> "$GITHUB_ENV"
+          python "$GITHUB_WORKSPACE/ci/viewer_lesson.py"
+      - uses: matlab-actions/setup-matlab@v2
+        with:
+          release: R2025b
+      - name: MATLAB file and live tests
+        uses: matlab-actions/run-command@v2
+        with:
+          command: addpath('ci'); viewer_matlab
+      - name: Python file and live tests
+        if: always()
+        run: |
+          python -m unittest discover -s python
+          python ci/viewer_api.py "$EXEMPLAR" data/demo/Exemplar-001-4x.html
+      - name: Stage verified Viewer release
+        if: github.repository == 'jrlin1001/mosaic-viewer' && github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release Mosaic Viewer v2.7.0 ')
+        uses: actions/upload-artifact@v6
+        with:
+          name: viewer-release-270
+          path: |
+            dist/*
+            release/viewer-v2.7.0.md
+          retention-days: 7
+          if-no-files-found: error
+  release:
+    needs: stories
+    if: github.repository == 'jrlin1001/mosaic-viewer' && github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release Mosaic Viewer v2.7.0 ')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: viewer-release-270
+      - name: Publish the tested ZIP and the offline XT344 example
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cd dist
+          sha256sum -c SHA256SUMS.txt
+          gh release create v2.7.0 --target "$GITHUB_SHA" --latest \
+            --title "Mosaic Viewer v2.7.0 — Python and MATLAB APIs" \
+            --notes-file ../release/viewer-v2.7.0.md \
+            Mosaic-Viewer-2.7.0.zip Mosaic-XT344-v2.7.0.html SHA256SUMS.txt
+          gh release download v2.7.0 --dir verify
+          cd verify
+          sha256sum -c ../SHA256SUMS.txt
+          cmp SHA256SUMS.txt ../SHA256SUMS.txt
