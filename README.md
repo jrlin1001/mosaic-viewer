@@ -4,6 +4,8 @@ Mosaic is an offline-capable viewer and story editor for multiplex tissue imagin
 
 ## Python and MATLAB APIs
 
+**[Download the XT344 practice ZIP](https://jrlin1001.github.io/mosaic-viewer/api/Mosaic-XT344-API.zip)** with the Viewer files, image and both lessons. Extract the folder and follow [START-HERE.txt](tutorial/api/START-HERE.txt). Already have Viewer 2.7.0? Put the [Jupyter notebook](tutorial/api/XT344_Viewer.ipynb) or [MATLAB Live Script](tutorial/api/XT344_Viewer.mlx) beside `index.html` in the extracted release.
+
 **Watch the XT344 demos** · [Python (1:18)](https://jrlin1001.github.io/mosaic-viewer/api/#python) · [MATLAB (1:18)](https://jrlin1001.github.io/mosaic-viewer/api/#matlab)
 
 [Follow the interactive tutorial](https://jrlin1001.github.io/mosaic-viewer/api/) or [open the API guide](API.md) to try the [Python demo](python/demo.py) or [MATLAB demo](matlab/demoViewer.m) on XT344. Edit a local HTML from a script or control a browser and read back manually drawn ROIs. Existing self-contained stories with reserved settings can be updated in place without rewriting tiles or increasing their size. The live controls stay outside the distributed HTML.

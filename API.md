@@ -4,6 +4,12 @@ Open a single Mosaic HTML to inspect or edit its embedded **master** settings. C
 
 Use a complete checkout of this version. Keep `python/`, `tools/` and `index.html` together. Python 3.10+ needs only its standard library. MATLAB uses its built-in Python interface with a Python version supported by your MATLAB release. Run the examples from the repository root. The bundled [XT344 practice story](tutorial/XT344.html) contains a downsampled kidney xenograft. The demonstration annotations are arbitrary.
 
+**[Download the XT344 practice ZIP](https://jrlin1001.github.io/mosaic-viewer/api/Mosaic-XT344-API.zip)** with the Viewer files, image and both lessons. Extract the folder and follow [START-HERE.txt](tutorial/api/START-HERE.txt). Already have Viewer 2.7.0? Put the [Jupyter notebook](tutorial/api/XT344_Viewer.ipynb) or [MATLAB Live Script](tutorial/api/XT344_Viewer.mlx) beside `index.html` in the extracted release.
+
+Run one cell or section at a time and pause at step 4 for your browser click. For a trial without a browser, set `LIVE = False` or `liveMode = false` in step 1. Each run writes a working copy, a reviewed HTML and point coordinates in source pixels to a new subfolder under `XT344-results`. The practice point should read (7520, 6240).
+
+The [MATLAB source](examples/matlab/XT344_Viewer.m) is included for review. To rebuild the binary, open the source as a live script and save to `tutorial/api/XT344_Viewer.mlx`. From the repository root, run `python tools/build_xt344_lessons.py` to rebuild `dist/Mosaic-XT344-API.zip`.
+
 **Watch the XT344 demos** · [Python (1:18)](https://jrlin1001.github.io/mosaic-viewer/api/#python) · [MATLAB (1:18)](https://jrlin1001.github.io/mosaic-viewer/api/#matlab)
 
 Each video follows the example in the [web tutorial](https://jrlin1001.github.io/mosaic-viewer/api/). The player includes chapter buttons and a download link. Open the [Python MP4](tutorial/api/xt344-python.mp4) or [MATLAB MP4](tutorial/api/xt344-matlab.mp4) from a checkout for offline viewing. The clips use on-screen text without sound.
