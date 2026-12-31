@@ -1,0 +1,71 @@
+Mosaic Library 1.2.0  |  Organize and share stories
+XT344 kidney xenograft  ·  Windows x64  ·  2 min 54 s
+
+Follow along at https://jrlin1001.github.io/mosaic-viewer/library/
+Both Windows packages are under https://github.com/jrlin1001/mosaic-viewer/releases/tag/mosaic-library-v1.2.0
+
+This walkthrough uses two independent local catalogs. The Windows paths
+are examples. The Dropbox steps are illustrated and the folder transfer
+was simulated locally. Allow time for Dropbox to sync on both computers.
+
+0:05  Start locally
+Install Dropbox desktop and sign in. The publisher extracts the entire
+Mosaic-Library-1.2.0-Win64.zip outside Dropbox. Double-click Start Mosaic
+Library.cmd. Keep its console open while using the app in your browser.
+
+0:12  Organize projects
+Click + beside Projects and create Kidney. In Kidney, choose + Folder and
+name it Orion. In Orion, choose + Dataset and name it HTG-D. The project
+defines what you publish, the folder groups related datasets, and the
+dataset links to stories.
+
+0:29  Add and find stories
+Select HTG-D. Choose Try sample images, check the destination and click
+Load examples. Select XT344 and click Edit details. Add kidney and review
+as tags, enter a note, then save. Search for review and clear the search.
+For your own standalone HTML stories, choose Add images and browse for
+the files. Linking a local original leaves it in place.
+
+0:53  Publish a project
+Create an empty folder in Dropbox desktop, such as D:\Dropbox\Kidney team.
+Choose Shared library → Browse and select this folder. Enable publishing
+on the publisher computer only. Choose Save folder and select Kidney.
+Check for one eligible HTML (XT344) and one skipped exhibit (CRC01).
+For this trial, leave tags, notes and contributor editing off. Review
+the HTML, including annotations, before sharing. Notes can contain URLs.
+Confirm automatic sharing of current and future stories in the selected
+project, then click Start publishing. Check for XT344 in Shared library.
+
+1:23  Invite via Dropbox
+Wait for sync. In Dropbox, choose Share on the entire Kidney team folder,
+including mosaic-shared.json (hierarchy and links) and Mosaic.assets
+(HTML copies and previews). Leave the app, SQLite catalog, personal settings
+and original files outside this folder. Never move individual managed files.
+Enter collaborator emails, choose Can view and send the invitation. Reserve
+Can edit for trusted editors when the publisher enables shared master editing.
+The recipient accepts, adds the folder to Dropbox, right-clicks the folder
+in File Explorer, chooses Make available offline and waits for sync.
+
+1:40  Join the library
+Extract Mosaic-Collaborator-1.2.0-Win64.zip outside Dropbox and double-click
+Start Mosaic Library.cmd. In Shared library, browse to the local copy of the
+team folder directly containing mosaic-shared.json. The path can differ.
+Leave publishing off. Choose Save folder → Follow library. Check for
+Following and open Kidney → Orion → HTG-D. No separate import is needed.
+
+2:05  Review privately
+Double-click XT344. In Local, brighten CD45 and press Ctrl+S to save locally.
+Select Master to compare with the published view. Switch back to Local to
+restore your adjustment. This leaves the shared HTML unchanged.
+
+2:22  Sync dataset links
+The publisher chooses My library and creates QC review inside Orion. Select
+XT344 in HTG-D, click Link to dataset, select QC review and click Link.
+Keep the publisher running and wait for refresh and Dropbox sync. On the
+collaborator computer, choose Sync now or wait for the automatic check.
+Open QC review and select XT344. Both datasets should appear in the details
+panel. They reference one shared story.
+
+Publisher instructions   https://jrlin1001.github.io/mosaic-viewer/library/#publisher
+Collaborator guide       https://jrlin1001.github.io/mosaic-viewer/library/#collaborator
+Master editing           https://jrlin1001.github.io/mosaic-viewer/library/#editing

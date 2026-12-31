@@ -10,6 +10,10 @@ Try the original eight views of the HTG-D kidney xenograft on day 167. The embed
 
 **[Download the repository ZIP](https://github.com/jrlin1001/mosaic-viewer/archive/refs/heads/main.zip)**, extract it, then open **`tutorial/index.html`** in your browser. Keep `XT344.html` in the same folder. Open [XT344.html](XT344.html) directly after downloading if you prefer just the viewer. GitHub's source view displays HTML as code.
 
+**[Watch the 2:54 Library tour](https://jrlin1001.github.io/mosaic-viewer/library/#tour)** · [Download MP4](https://jrlin1001.github.io/mosaic-viewer/library/tour/mosaic-library.mp4) · [Read the steps](https://jrlin1001.github.io/mosaic-viewer/library/tour/steps.txt)
+
+Organize XT344 by project, folder and dataset. Follow the same story from a second catalog and compare personal and master settings. The video illustrates Dropbox invitations and simulates the folder transfer locally.
+
 **[Share stories with Dropbox](https://jrlin1001.github.io/mosaic-viewer/library/)** in Mosaic Library 1.2.0. Follow the illustrated [publisher](https://jrlin1001.github.io/mosaic-viewer/library/#publisher) or [collaborator](https://jrlin1001.github.io/mosaic-viewer/library/#collaborator) walkthrough using the included XT344 example.
 
 **[Download the XT344 practice ZIP](https://jrlin1001.github.io/mosaic-viewer/api/Mosaic-XT344-API.zip)** with the Viewer files, image and both lessons. Extract the folder and follow [START-HERE.txt](api/START-HERE.txt). Already have Viewer 2.7.0? Put the [Jupyter notebook](api/XT344_Viewer.ipynb) or [MATLAB Live Script](api/XT344_Viewer.mlx) beside `index.html` in the extracted release.

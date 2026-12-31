@@ -38,6 +38,7 @@ nav a:hover,.brand:hover{color:#cbbcff}
 .kicker{font-size:13px;letter-spacing:.11em;text-transform:uppercase;font-weight:700;color:var(--teal)}
 .kicker span{color:#605b78;border-left:1px solid #c9cadb;padding-left:12px}
 .row{gap:20px;flex-wrap:wrap}
+#tour{margin:0 0 22px;scroll-margin-top:12px}
 .roles{gap:24px}
 .roles a{gap:9px;font-weight:640;padding:9px 2px 14px;color:var(--muted);text-decoration:none;border-bottom:3px solid transparent}
 .roles a[aria-current],.roles a:hover{color:var(--accent);border-color:var(--accent)}
@@ -113,7 +114,7 @@ footer{font-size:14px;margin-top:45px;border-top:1px solid var(--line);padding:2
 }
 @media(max-width:420px){.roles svg{display:none}.roles a{font-size:14px}.roles{justify-content:space-between;gap:4px}nav{gap:10px;font-size:13px}.brand svg{width:25px}.screenbar{font-size:14px}}
 @media print{
- body{background:white;font-size:11pt}header,.roles,.screenbar,.minor,footer{display:none}
+ body{background:white;font-size:11pt}#tour,header,.roles,.screenbar,.minor,footer{display:none}
  .panel[hidden],.js ol,.js li,.js li:not(.current) .body,.js li:not(.current) figure,details::details-content{display:block!important;content-visibility:visible}
  .js .panel h2{position:static;clip-path:none;width:auto;height:auto;padding:14px}
  .js .current .text,.button{background:white;color:black}.button,.actions{margin:0;padding:0}
@@ -133,6 +134,8 @@ footer{font-size:14px;margin-top:45px;border-top:1px solid var(--line);padding:2
 <h1>Share stories with Dropbox</h1>
 <p>One person publishes projects from Mosaic Library. Collaborators follow the shared folder and keep their own settings. Choose your role to try it with the XT344 kidney story.</p>
 </div>
+<div id="tour" data-tour="library"><a href="tour/mosaic-library.mp4">Watch the Library tour (2:54)</a> · <a href="tour/steps.txt">Read the steps</a></div>
+<script src="../tour/player.js" defer></script>
 <div class="row">
 <div class="roles" aria-label="Choose your role">
 <a href="#publisher"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15v5h16v-5M12 16V3m-5 5 5-5 5 5"/></svg>Publish a library</a>
@@ -301,6 +304,7 @@ document.querySelectorAll('a[href="#collaborator"],a[href="#publisher"]').forEac
   if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
   e.preventDefault();
   if(location.hash!==a.hash)history.pushState(null,'',a.hash);
+  document.querySelector('#tour').shadowRoot?.querySelector('details')?.removeAttribute('open');
   route();
   if(!menu.contains(a))roles.find(r=>r.hash===a.hash).focus({preventScroll:true});
  };
