@@ -27,3 +27,7 @@ node_modules/
 # Local Mosaic Library catalogs and SQLite journals
 *.sqlite
 *.sqlite-*
+
+# Local XT344 API exercise outputs
+/XT344-results/
+.ipynb_checkpoints/

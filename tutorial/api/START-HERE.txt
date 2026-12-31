@@ -1,0 +1,49 @@
+XT344   |   Mosaic Viewer 2.7.0   |   Python and MATLAB
+=======================================================
+
+Extract the entire ZIP to a writable folder. Keep the subfolders together.
+Use one lesson or try both. Install your own Python or MATLAB environment
+beforehand. The demos work locally once those tools are ready.
+
+1. Choose a lesson
+
+   Jupyter
+   Use Python 3.10 or newer with JupyterLab or Notebook.
+   If needed, install JupyterLab with python -m pip install jupyterlab
+   In this folder, run python -m jupyterlab and open XT344_Viewer.ipynb.
+   Run cells in order with Shift + Enter.
+
+   MATLAB
+   Set this folder as your Current Folder. Run pyenv in the Command
+   Window to check for a compatible Python 3.10+ interpreter.
+   Tested with MATLAB R2025b and Python 3.11.
+   Open XT344_Viewer.mlx and use Run Section, one section at a time.
+
+2. Mark the specimen
+
+   Use a local desktop browser on the same computer as your kernel or
+   MATLAB. In step 4 wait for API connected in the newly opened browser
+   tab. Press D, click once inside the yellow circle, then press Esc.
+   Stay on Vessel review and leave the tab open through step 7. Keep
+   the live session URL private.
+
+   For practice without clicking, set LIVE = False in Python or
+   liveMode = false in MATLAB in step 1 before running the whole lesson.
+   The practice point should be (7520, 6240) in source pixels.
+
+3. Check the result
+
+   Each run creates a new folder under XT344-results. Open the file ending
+   in -reviewed.html offline. Look for a circle and a point. The CSV has
+   one row per point in source pixels. Share only the reviewed HTML if
+   your collaborator just wants to view the image.
+
+   To view the original preview, open tutorial/XT344.html. The API uses
+   index.html as its rendering template. Leave it in the package.
+
+Help and video chapters
+https://jrlin1001.github.io/mosaic-viewer/api/
+
+XT344 is the HTG-D kidney xenograft, day 167. This is an eightfold
+downsampled teaching preview. Annotations in the exercise are arbitrary.
+See examples/XT344.md for the original CyCIF story and attribution.

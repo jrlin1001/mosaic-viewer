@@ -8,6 +8,8 @@ Try the original eight views of the HTG-D kidney xenograft on day 167. The embed
 
 **[Share stories with Dropbox](https://jrlin1001.github.io/mosaic-viewer/library/)** in Mosaic Library 1.2.0. Follow the illustrated [publisher](https://jrlin1001.github.io/mosaic-viewer/library/#publisher) or [collaborator](https://jrlin1001.github.io/mosaic-viewer/library/#collaborator) walkthrough using the included XT344 example.
 
+**[Download the XT344 practice ZIP](https://jrlin1001.github.io/mosaic-viewer/api/Mosaic-XT344-API.zip)** with the Viewer files, image and both lessons. Extract the folder and follow [START-HERE.txt](api/START-HERE.txt). Already have Viewer 2.7.0? Put the [Jupyter notebook](api/XT344_Viewer.ipynb) or [MATLAB Live Script](api/XT344_Viewer.mlx) beside `index.html` in the extracted release.
+
 **Watch the XT344 demos** · [Python (1:18)](https://jrlin1001.github.io/mosaic-viewer/api/#python) · [MATLAB (1:18)](https://jrlin1001.github.io/mosaic-viewer/api/#matlab)
 
 **[Use XT344 from Python or MATLAB](https://jrlin1001.github.io/mosaic-viewer/api/)** to create a marker group, draw an ROI and read source coordinates back.
