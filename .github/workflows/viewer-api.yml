@@ -1,0 +1,42 @@
+name: Viewer Python and MATLAB APIs
+on:
+  push:
+    branches: [viewer-v2.7.0, main]
+    paths: ['python/**', 'matlab/**', 'ci/viewer_*', 'index.html', 'tools/portable.py', '.github/workflows/viewer-api.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  stories:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jrlin1001/mosaic-data
+          ref: 73d5c8d373ca922e14f90d4983b094429ba093a1
+          path: data
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Prepare full-resolution Exemplar-001 and Chromium
+        run: |
+          python data/tools/prepare_demo.py
+          echo "EXEMPLAR=$PWD/data/demo/Exemplar-001.html" >> "$GITHUB_ENV"
+          echo "PYTHON_BIN=$(which python)" >> "$GITHUB_ENV"
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium --only-shell
+      - uses: matlab-actions/setup-matlab@v2
+        with:
+          release: R2025b
+      - name: MATLAB file and live tests
+        uses: matlab-actions/run-command@v2
+        with:
+          command: addpath('ci'); viewer_matlab
+      - name: Python file and live tests
+        if: always()
+        run: python ci/viewer_api.py "$EXEMPLAR"
