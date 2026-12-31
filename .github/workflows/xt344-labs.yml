@@ -1,0 +1,37 @@
+name: Build and run XT344 lessons
+on:
+  push:
+    branches: [xt344-labs-check]
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Prepare the released Viewer
+        run: |
+          curl --fail --location --retry 3 https://github.com/jrlin1001/mosaic-viewer/releases/download/v2.7.0/Mosaic-Viewer-2.7.0.zip -o viewer.zip
+          unzip -q viewer.zip
+          mv Mosaic-Viewer-2.7.0 demo
+          python -m pip install playwright nbformat nbclient ipykernel
+          python -m playwright install --with-deps chromium --only-shell
+          echo "PYTHON_BIN=$(which python)" >> "$GITHUB_ENV"
+      - uses: matlab-actions/setup-matlab@v2
+        with:
+          release: R2025b
+      - uses: matlab-actions/run-command@v2
+        with:
+          command: addpath('ci'); build_xt344
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: XT344-Live-Script
+          retention-days: 4
+          path: demo/XT344_Viewer.mlx
