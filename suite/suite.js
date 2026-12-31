@@ -30,6 +30,10 @@ find('.switches').setAttribute('role', 'tablist');
 find('.switches').setAttribute('aria-label', 'Choose a tool');
 tabs.forEach((t, i) => {
   const panel = document.getElementById(t.dataset.key);
+  const version = document.createElement('span');
+  version.className = 'tool-version';
+  version.textContent = find('.meta span', panel).textContent;
+  find('.toolicon', t).append(version);
   panel.setAttribute('role','tabpanel');
   panel.setAttribute('aria-labelledby', t.id);
   panel.tabIndex = 0;
@@ -144,6 +148,20 @@ find('#compare').addEventListener('click', event => {
   event.preventDefault();
   for (const img of all('.compare-field img')) if (!img.hasAttribute('src')) img.src=img.dataset.src;
   stains.showModal();
+});
+// Without scripting both images and their captions are readable.
+all('.preview-picker').forEach(picker => {
+  const choices = all('button', picker);
+  function choose(button) {
+    for (const option of choices) {
+      const active = option === button;
+      document.getElementById(option.getAttribute('aria-controls')).setAttribute('aria-hidden', String(!active));
+      option.setAttribute('aria-pressed', String(active));
+    }
+  }
+  for (const button of choices) button.addEventListener('click', () => choose(button));
+  choose(choices[0]);
+  picker.hidden = false;
 });
 const zoom = find('#zoom');
 all('.enlarge').forEach(a => a.addEventListener('click', event => {

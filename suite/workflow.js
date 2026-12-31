@@ -503,7 +503,7 @@
       const response=await fetch(path+'field.json');
       if(!response.ok)throw new Error('Workflow data unavailable');
       const data=await response.json();
-      const [page,...tiles]=await Promise.all([loadImage('page.jpg'),...data.channels.map(c=>loadImage(c.file))]);
+      const [page,...tiles]=await Promise.all([loadImage('page.jpg?v=2.5.0'),...data.channels.map(c=>loadImage(c.file))]);
       start(artwork(data,tiles,page));
     } catch {
       // Keep the complete set of instructions and the PDF accessible offline.

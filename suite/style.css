@@ -246,12 +246,8 @@ dialog::backdrop{background:rgba(0,3,7,.84);backdrop-filter:blur(10px)}
  .channel-controls button:nth-child(-n+2){grid-column:span 3}
 }
 
-/* Report 2.0 */
-.report figcaption,.gate-card figcaption{color:var(--copy);font-size:13px;line-height:1.65}
-.report figcaption{margin-top:13px;text-align:center}
-.report figcaption a,.report .copy p a{color:var(--tone)}
-.report .copy p a{font-weight:700}
-.report figcaption a:hover,.report .copy p a:hover{color:white}
+/* Report examples */
+.gate-card figcaption{color:var(--copy);font-size:13px;line-height:1.65}
 .routes ul{color:var(--copy);font-size:15px;padding-inline-start:19px}
 .routes li+li{margin-top:9px}
 .routes li::marker{color:var(--mint)}
@@ -388,3 +384,34 @@ dialog::backdrop{background:rgba(0,3,7,.84);backdrop-filter:blur(10px)}
 @media(max-width:380px){
   #slideport .extras{gap:12px;font-size:12px}
 }
+
+/* Show each release beside its icon, using the version already on its panel. */
+.toolicon{position:relative;flex-shrink:0}
+.tool-version{position:absolute;left:calc(100% + 10px);top:50%;transform:translateY(-50%);font-size:12px;font-weight:680;line-height:1.2;color:var(--tone);font-variant-numeric:tabular-nums}
+@media(min-width:721px) and (max-width:850px){
+  .switch:nth-child(n+4):has(.tool-version){gap:66px}
+}
+@media(max-width:560px){
+  .switches .switch:last-child:has(.tool-version){gap:66px}
+}
+@media(max-width:355px){
+  .tool-version{left:calc(100% + 6px);font-size:11px}
+  .switch>.i-out{right:8px;width:13px}
+}
+.panel .extras{flex-wrap:wrap;gap:12px 20px}
+.data .example a,.previews p a{color:var(--tone);font-weight:680}
+.data .example a:hover,.previews p a:hover{color:white}
+.previews p{margin-top:12px;overflow-wrap:anywhere;font-size:13px;line-height:1.6;text-align:center;text-wrap:pretty}
+.previews p .i-out{display:inline-block;width:12px;height:12px;vertical-align:-1px}
+.preview-picker:not([hidden]){display:flex;align-items:center;gap:4px;margin:0 auto 16px;width:max-content;padding:4px;border:1px solid #ffffff26;border-radius:12px;background:#11151c}
+.preview-picker button{border-radius:8px;padding:7px 15px;font-size:13px;font-weight:690;color:var(--copy)}
+.preview-picker button:hover{color:white}
+.preview-picker button[aria-pressed=true]{background:rgba(var(--rgb),.14);color:var(--tone)}
+@media(forced-colors:active){.preview-picker button[aria-pressed=true]{outline:2px solid Highlight}}
+
+.previews{display:grid;grid-template-columns:minmax(0,1fr)}
+.previews>div[aria-hidden]{grid-area:2/1;align-self:center}
+.previews>div[aria-hidden=true]{visibility:hidden}
+.skip:not(:focus){clip-path:inset(50%)}
+.preview-picker[hidden]~div+div{margin-top:24px}
+@media(max-width:380px){.preview-picker button{font-size:12px;padding:8px 10px}}

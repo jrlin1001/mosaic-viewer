@@ -1,6 +1,6 @@
 """Prepare plotting coordinates for the public Exemplar-001 CD45 / FOXP3 example.
 
-Run with Python 3.9+ and the path to mosaic-report v2.0.0 demo/Exemplar-001.csv.
+Run with Python 3.9+ and the path to mosaic-report v2.5.0 demo/Exemplar-001.csv.
 Gate convention follows Mosaic Data v1.3.1 src/gate-math.js and tests/focus_ui.py.
 Only coordinate pairs are retained. There are no identifiers in the output.
 """
