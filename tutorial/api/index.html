@@ -63,7 +63,7 @@ footer{border-top:1px solid var(--line);font-size:14px}
 .chapters span{display:block;font:600 13px/1.7 ui-monospace,monospace;color:var(--accent)}
 .movie .jump{font-size:14px;color:var(--muted);margin-bottom:6px}
 .movie .jump a{font-weight:600}
-@media(max-width:700px){.chapters{grid-template-columns:repeat(2,minmax(0,1fr))}.chapters button{font-size:13px;padding:7px 9px}.movie .meta{gap:4px}}
+@media(max-width:700px){.chapters:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}.chapters button{font-size:13px;padding:7px 9px;overflow-wrap:anywhere}.movie .meta{gap:4px}}
 </style>
 </head>
 <body id="top">
