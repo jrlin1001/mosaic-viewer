@@ -85,12 +85,13 @@ dl{display:block}dd{margin:4px 0 15px}.reference h2{font-size:28px}
 }
 @media(max-width:420px){#lessons a{flex-basis:25%;font-size:13px;padding:9px 0}nav{font-size:13px;gap:9px}.brand{gap:5px}.brand svg{width:25px}}
 @media(max-width:560px){header .wrap{flex-direction:column;gap:10px;padding:12px 0}header nav{gap:12px;font-size:13px;flex-wrap:wrap;justify-content:center}}
+header nav{flex-wrap:wrap;justify-content:center;row-gap:6px}header .wrap{padding:10px 0}.brand{flex-shrink:0}
 </style>
 </head>
 <body id="top">
 <header><div class="wrap">
 <a href="#top" class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path stroke="#bfa8ff" d="M2 10 16 3 30 10 16 17Z"/><path stroke="#ee93c9" d="m2 16 14 7 14-7"/><path stroke="#70e1ca" d="m2 22 14 7 14-7"/></svg>Mosaic<small>Viewer guide</small></a>
-<nav aria-label="Resources"><a href="https://jrlin1001.github.io/mosaic-viewer/library/">Library guide</a><a href="#reference">Quick reference</a><a href="https://jrlin1001.github.io/mosaic-viewer/" target="_blank" rel="noopener">XT344 tutorial ↗︎</a><a class="wide" href="https://github.com/jrlin1001/mosaic-viewer" target="_blank" rel="noopener">GitHub ↗︎</a></nav>
+<nav aria-label="Resources"><a href="https://jrlin1001.github.io/mosaic-viewer/api/">Python &amp; MATLAB</a><a href="https://jrlin1001.github.io/mosaic-viewer/library/">Library guide</a><a href="#reference">Quick reference</a><a href="https://jrlin1001.github.io/mosaic-viewer/" target="_blank" rel="noopener">XT344 tutorial ↗︎</a><a class="wide" href="https://github.com/jrlin1001/mosaic-viewer" target="_blank" rel="noopener">GitHub ↗︎</a></nav>
 </div></header>
 <main class="wrap">
 <div class="intro">
@@ -162,7 +163,7 @@ dl{display:block}dd{margin:4px 0 15px}.reference h2{font-size:28px}
 </article>
 <article hidden id="export" data-label="Export">
 <h2>Save your work</h2>
-<p>Open a downloaded Viewer 2.6 HTML. <strong>Local</strong> saves personal changes in this browser. <strong>Master</strong> shows the official settings. Use <strong>Compare</strong> or <strong>Mix</strong> to review them. Press Ctrl+Shift+S to update selected master settings. For older files choose <strong>Open → Upgrade Mosaic HTML</strong>.</p>
+<p>Open a downloaded Viewer 2.7 HTML. <strong>Local</strong> saves personal changes in this browser. <strong>Master</strong> shows the official settings. Use <strong>Compare</strong> or <strong>Mix</strong> to review them. Press Ctrl+Shift+S to update selected master settings. For older files choose <strong>Open → Upgrade Mosaic HTML</strong>.</p>
 <ol><li>Choose <strong>Save as</strong> for a separate file. Check whether to update the current waypoint and open the file at this view.</li>
 <li>Choose <strong>Single HTML</strong> for one file, or <strong>ZIP package</strong> for an extractable folder.</li>
 <li>Reopen your export offline. Check your new waypoint, its marks and the visible channels.</li></ol>
@@ -188,6 +189,7 @@ dl{display:block}dd{margin:4px 0 15px}.reference h2{font-size:28px}
 <noscript>Enable JavaScript to run the practice viewer. The reference below also works without JavaScript.</noscript>
 <section class="reference" id="reference">
 <h2>Quick reference</h2>
+<p>Use the <a href="https://jrlin1001.github.io/mosaic-viewer/api/">Python and MATLAB tutorial</a> to create a channel group, open a live session and read back annotations from XT344.</p>
 <details open><summary>Keyboard shortcuts</summary>
 <dl>
 <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Move between waypoints. At the end, the right arrow restarts the tour.</dd>
@@ -233,7 +235,7 @@ dl{display:block}dd{margin:4px 0 15px}.reference h2{font-size:28px}
 </details>
 </section>
 </main>
-<footer class="wrap"><span>Mosaic Viewer 2.6.0 &nbsp; / &nbsp; <a href="https://github.com/jrlin1001/mosaic-viewer/blob/main/docs/Mosaic-Viewer-1.4.1.md">Technical documentation</a></span><a href="#top">Back to top ↑</a></footer>
+<footer class="wrap"><span>Mosaic Viewer 2.7.0 &nbsp; / &nbsp; <a href="https://github.com/jrlin1001/mosaic-viewer/blob/main/docs/Mosaic-Viewer-1.4.1.md">Technical documentation</a></span><a href="#top">Back to top ↑</a></footer>
 <script>
 const demoHTML=__DEMO__;
 const el=id=>document.getElementById(id),frame=el('demo'),pages=Array.from(document.querySelectorAll('article'));

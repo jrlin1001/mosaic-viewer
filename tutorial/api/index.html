@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Python and MATLAB APIs · Mosaic Viewer 2.7.0</title>
+<meta name="description" content="Use Python or MATLAB to build a three-channel XT344 view, draw an ROI in Mosaic Viewer and read back original image coordinates.">
+<style>
+:root{color-scheme:light;--ink:#19192e;--accent:#5536a6;--line:#dedfea;--muted:#52546e;--night:#13131e}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:#f8f8fc;font:16px/1.58 system-ui,sans-serif}
+.wrap{width:min(1120px,92%);margin:auto}
+header,.hero{background:var(--night);color:white}
+header{border-bottom:1px solid #333447}
+header .wrap,nav,.brand,.bar,.switch,footer .wrap{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+header .wrap,footer .wrap,.bar{justify-content:space-between}
+header .wrap,footer .wrap{padding:16px 0}
+a{color:var(--accent);text-underline-offset:3px}
+header a,.hero a{color:inherit;text-decoration:none}
+nav{color:#deddf1;font-size:14px}
+.brand{gap:10px;font-size:21px;letter-spacing:-.6px;font-weight:700}
+a:hover{text-decoration:underline}
+.hero .wrap{display:grid;grid-template-columns:1fr 1.36fr;align-items:center;gap:42px;padding:46px 0}
+.hero img{display:block;width:100%;border-radius:10px;border:1px solid #474759}
+.hero p{color:#d0d0e5;margin:15px 0 25px}
+.eyebrow,.step{font-size:12px;letter-spacing:1.6px;font-weight:750;text-transform:uppercase}
+.eyebrow{color:#78e4ce}
+h1,h2,h3{margin:0;line-height:1.14;letter-spacing:-.035em}
+h1{font-size:clamp(34px,3.6vw,49px);margin-top:13px}
+h2{font-size:clamp(24px,3vw,31px);margin:7px 0 12px}
+h3{font-size:19px;margin:22px 0 8px}
+.hero .download{background:#c3afff;color:#18132d;font-weight:680;padding:11px 17px;border-radius:8px;display:inline-block}
+figcaption{font-size:13px;color:#c1c0d5;margin-top:8px}
+figure{margin:0}
+main{width:min(820px,91%);margin:auto;padding-bottom:28px}
+section{border-top:1px solid var(--line);padding:27px 0}
+.step{color:var(--accent)}
+p{margin:8px 0 14px}
+.switch{gap:5px;margin:30px 0 16px;background:#ebebf4;border-radius:10px;padding:5px}
+.switch a{flex:1;text-align:center;padding:8px;border-radius:7px;color:var(--muted);text-decoration:none;font-weight:680}
+.switch a[aria-current=true]{background:white;box-shadow:0 1px 4px #24254d22;color:var(--accent)}
+code{font: .94em/1.6 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.snippet{background:#171824;color:#eceefc;border-radius:10px;overflow:hidden;margin:16px 0}
+.bar{padding:9px 17px;border-bottom:1px solid #383a50;font-size:13px;color:#bcbfd7}
+button{background:#292b42;color:white;border:1px solid #575874;padding:6px 14px;border-radius:6px;font:inherit;cursor:pointer}
+button:hover{background:#424568}
+pre{margin:0;overflow:auto;padding:17px 20px 20px;line-height:1.65;font-size:15px}
+.hint{border-left:3px solid #7656d2;padding:12px 16px;background:#eeebff;border-radius:0 8px 8px 0;font-size:15px}
+details{padding:12px 0}
+summary{font-weight:650;cursor:pointer}
+footer{border-top:1px solid var(--line);font-size:14px}
+:focus-visible{outline:3px solid #1fb594;outline-offset:3px}
+@media(max-width:830px){.hero .wrap{grid-template-columns:1fr;gap:23px;padding:25px 0}.hero figure{max-width:600px}header .wrap{gap:8px}nav{gap:14px}pre{padding:12px;font-size:13px}}
+@media(max-width:440px){header .wrap{justify-content:center}nav{font-size:13px}.hero .download{font-size:14px}section{padding:21px 0}}
+</style>
+</head>
+<body id="top">
+<header><div class="wrap">
+<a class="brand" href="../index.html"><svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path stroke="#bfa8ff" d="M2 10 16 3 30 10 16 17Z"/><path stroke="#ee93c9" d="m2 16 14 7 14-7"/><path stroke="#70e1ca" d="m2 22 14 7 14-7"/></svg>Mosaic Viewer</a>
+<nav><a href="../index.html">XT344 tutorial</a><a href="https://jrlin1001.github.io/mosaic-viewer/guide/">Viewer guide</a><a href="https://github.com/jrlin1001/mosaic-viewer/blob/v2.7.0/API.md">API reference ↗</a></nav>
+</div></header>
+<div class="hero"><div class="wrap">
+<div><div class="eyebrow">Viewer 2.7.0 &nbsp; / &nbsp; XT344</div>
+<h1>Control Mosaic from Python or MATLAB</h1>
+<p>Build a three-channel view of a kidney xenograft. Draw a region in the browser, then read its coordinates back into your script.</p>
+<a class="download" href="https://github.com/jrlin1001/mosaic-viewer/releases/download/v2.7.0/Mosaic-Viewer-2.7.0.zip">Download Viewer + API examples ↓</a></div>
+<figure><a href="review.jpg"><img src="review.jpg" width="1320" height="815" style="height:auto" alt="XT344 in the live API viewer with the Vessel review waypoint, a yellow practice circle and the three channel controls"></a>
+<figcaption>Expected result on XT344. CD45 is green, SMA is magenta and CD31 is cyan. The circle is for practice.</figcaption></figure>
+</div></div>
+<main>
+<nav class="switch" aria-label="Example language"><a href="#python" id="python">Python</a><a href="#matlab" id="matlab">MATLAB</a></nav>
+<div id="steps">
+<section><div class="step">01 &nbsp; Set up</div><h2>Work from the extracted folder</h2>
+<p>Extract the entire ZIP. Open the folder containing <code>index.html</code>, <code>tutorial</code>, <code>python</code> and <code>matlab</code>. You can run the examples locally without an internet connection.</p>
+<p data-lang="python">Use Python 3.10 or newer. Start a Python console or Jupyter notebook in that folder. The API uses only the Python standard library. Keep the same session open through all steps.</p>
+<p data-lang="matlab">Make this folder your MATLAB Current Folder. Run <code>pyenv</code> and check that it points to a compatible Python 3.10 or newer. We tested MATLAB R2025b with Python 3.11. Run each block in the same Command Window.</p>
+</section>
+<section><div class="step">02 &nbsp; File API</div><h2>Create a view and save a copy</h2>
+<p>Combine three markers, add a ninth waypoint and mark a circular region. The center and radius here use pixels in the preview image.</p>
+<pre data-lang="python" id="py-file"><code>import sys
+sys.path.insert(0, "python")
+from mosaicviewer import Viewer
+
+v = Viewer.open("tutorial/XT344.html")
+v.create_group("Vessel review", {
+    "CD45": "#97ec43", "SMA": "#ed60ff", "CD31": "#49c8ff"
+})
+v.set_group("Vessel review")
+v.add_waypoint("Vessel review",
+    "CD45 in green, SMA in magenta and CD31 in cyan. The circle is a practice region.")
+v.add_circle(920, 760, 85, layer="Review", name="Example",
+             category="Review", color="#ffcc44")
+v.zoom_to(920, 760, 3)
+v.save_as("XT344-python.html")</code></pre>
+<pre data-lang="matlab" id="mat-file"><code>addpath('matlab')
+v = mosaicViewer.open('tutorial/XT344.html');
+v.createGroup('Vessel review', {'CD45','SMA','CD31'}, ...
+    {'#97ec43','#ed60ff','#49c8ff'});
+v.setGroup('Vessel review');
+v.addWaypoint('Vessel review', ...
+    'CD45 in green, SMA in magenta and CD31 in cyan. The circle is a practice region.');
+v.addCircle(920,760,85,'layer','Review','name','Example', ...
+    'category','Review','color','#ffcc44');
+v.zoomTo(920,760,3);
+v.saveAs('XT344-matlab.html');</code></pre>
+<p class="hint">Check the new HTML beside <code>index.html</code>. It opens offline at <strong>Vessel review</strong>. The original stays intact. On a repeat run choose new filenames because Save As does not overwrite existing files.</p>
+</section>
+<section><div class="step">03 &nbsp; Live API</div><h2>Draw a region in the connected tab</h2>
+<p>Run this line and wait for <strong>API connected</strong> in the browser. Keep the script session open and use the tab it launched. A double-clicked HTML runs independently.</p>
+<pre data-lang="python" id="py-show"><code>url = v.show()</code></pre>
+<pre data-lang="matlab" id="mat-show"><code>url = v.show();</code></pre>
+<p>Press <strong>D</strong> in the viewer, then click once on the tissue to place a point. Press <strong>Esc</strong> when done. Stay on this waypoint. The original circle and your new point should both be visible.</p>
+</section>
+<section><div class="step">04 &nbsp; Read back</div><h2>Retrieve coordinates and share the result</h2>
+<p>Leave the browser open while running this block. The XT344 preview is downsampled eightfold. Using <code>source</code> returns coordinates in the original image frame, even when the view is rotated.</p>
+<pre data-lang="python" id="py-read"><code>regions = v.get_rois(units="source")
+for region in regions:
+    print(region["type"], region["points"])
+v.save_as("XT344-python-reviewed.html")
+v.close()</code></pre>
+<pre data-lang="matlab" id="mat-read"><code>regions = v.getROIs('units','source');
+for i = 1:numel(regions)
+    disp(regions(i).type)
+    disp(regions(i).points)
+end
+v.saveAs('XT344-matlab-reviewed.html');
+v.close();</code></pre>
+<p class="hint">Look for an <code>ellipse</code> and a <code>point</code>. Mosaic stores the circle as two bounding corners. In source pixels these are (6680, 5400) and (8040, 6760). Your clicked position will vary. Open the reviewed HTML offline to confirm both marks before sharing.</p>
+<p>Recipients need only the reviewed HTML and a browser. Review hidden channels, labels and identifying details before sharing.</p>
+</section>
+<section><h2>Continue with your own data</h2>
+<details><summary>Can I connect a second analysis client?</summary><p>Before closing the owner in step 4, click <strong>API connected</strong> to copy the private address. On the same machine use <code>Viewer.attach(url)</code> in Python or <code>mosaicViewer.attach(url)</code> in MATLAB after loading the API. Both clients share the same browser tab. Only the owner can save. Keep the address private.</p></details>
+<details><summary>How do I change an existing file without rewriting tiles?</summary><p>Back up the file first. Check the original opened by the handle. Save As leaves that handle pointing to its original file. Use <code>v.update_master()</code> or <code>v.updateMaster()</code> only for an intentional overwrite. The API checks revision and available space before writing the reserved settings area. Upgrade older copies in Viewer first.</p></details>
+<details><summary>Can I use the same channel names on another slide?</summary><p>Inspect <code>v.channels()</code> and <code>v.groups()</code> after opening the new story. Match names exactly, pick a center within the new image and check calibration. For quantitative analysis, use the original image data.</p></details>
+<p>For more examples, run <code>python python/demo.py</code> from the extracted folder or enter <code>addpath('matlab'); demoViewer</code> in MATLAB.</p>
+</section>
+</div>
+</main>
+<footer><div class="wrap"><a href="https://github.com/jrlin1001/mosaic-viewer/blob/v2.7.0/examples/XT344.md">XT344 source and attribution</a><a href="#top">Back to top ↑</a></div></footer>
+<script>
+const languages = ['python','matlab'];
+function selectLanguage(){
+  const lang = location.hash === '#matlab' ? 'matlab' : 'python';
+  for (const a of document.querySelectorAll('.switch a')) a.setAttribute('aria-current',String(a.id===lang));
+  for (const row of document.querySelectorAll('[data-lang]')) row.hidden = row.dataset.lang!==lang;
+}
+for(const pre of document.querySelectorAll('pre')){
+  const box=document.createElement('div'),bar=document.createElement('div'),btn=document.createElement('button');
+  box.className='snippet';box.dataset.lang=pre.dataset.lang;bar.className='bar';
+  bar.textContent=pre.dataset.lang==='matlab'?'MATLAB':'Python';
+  btn.textContent='Copy code';
+  btn.onclick=async()=>{
+    try{await navigator.clipboard.writeText(pre.textContent);btn.textContent='Copied'}
+    catch{const range=document.createRange();range.selectNodeContents(pre);const s=getSelection();s.removeAllRanges();s.addRange(range);btn.textContent='Text selected'}
+    setTimeout(()=>btn.textContent='Copy code',1800)
+  };
+  pre.before(box);box.append(bar,pre);bar.append(btn);
+}
+selectLanguage();
+addEventListener('hashchange',selectLanguage);
+</script>
+</body></html>

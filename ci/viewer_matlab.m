@@ -50,4 +50,28 @@ for i=1:2
     assert(result.bytes == sourceInfo.bytes);
     fprintf('PASS MATLAB file and live, %d bytes unchanged\n',result.bytes);
 end
+if ~isempty(getenv('LESSON_FOLDER')), lesson(root); end
+end
+
+function lesson(root)
+% Evaluate the tutorial in the extracted release package.
+here = pwd;
+back = onCleanup(@()cd(here));
+cd(getenv('LESSON_FOLDER'));
+eval(fileread('mat-file.m'));
+eval(strrep(fileread('mat-show.m'),'v.show()','v.show(false)'));
+proc = py.subprocess.Popen(py.list({getenv('PYTHON_BIN'),fullfile(root,'ci','viewer_tab.py'),url,fullfile(pwd,'point.ready')}));
+stop = onCleanup(@()proc.terminate());
+for count=1:300
+    if isfile('point.ready'), break; end
+    pause(0.1);
+end
+assert(isfile('point.ready'),'Did not receive the canvas point');
+eval(fileread('mat-read.m'));
+assert(numel(regions)==2 && strcmp(regions(1).type,'ellipse') && strcmp(regions(2).type,'point'));
+assert(max(abs(regions(1).points(:)-[6680;8040;5400;6760])) < 1e-5);
+source = dir('tutorial/XT344.html');
+review = dir('XT344-matlab-reviewed.html');
+assert(source.bytes==review.bytes);
+disp('PASS MATLAB tutorial, live point and source coordinates');
 end
