@@ -4,9 +4,14 @@ from playwright.sync_api import sync_playwright
 live=len(sys.argv)>1
 home='https://jrlin1001.github.io/mosaic-viewer/'
 def sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+if not live:
+ import http.server,threading
+ server=http.server.ThreadingHTTPServer(('127.0.0.1',0),http.server.SimpleHTTPRequestHandler)
+ threading.Thread(target=server.serve_forever,daemon=True).start()
+ local=f'http://127.0.0.1:{server.server_port}/'
 with sync_playwright() as pw:
  b=pw.chromium.launch(channel='chrome')
- for name,url in [('guide',home+'guide/' if live else Path('guide/index.html').resolve().as_uri()),('tutorial',home if live else Path('tutorial/index.html').resolve().as_uri())]:
+ for name,url in [('guide',home+'guide/' if live else local+'guide/'),('tutorial',home if live else local+'tutorial/')]:
   t=b.new_page(viewport=dict(width=1360,height=960),accept_downloads=True)
   errors=[]
   t.on('pageerror',lambda e:errors.append(str(e)))

@@ -80,6 +80,13 @@
         <a href="https://jrlin1001.github.io/mosaic-viewer/#practice">XT344 exercise</a>
       </footer>
     </details>`;
+  if (media.protocol === 'file:') {
+    const link = panel.querySelector('a[download]');
+    link.removeAttribute('download');
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.textContent = 'Open local MP4 ↗';
+  }
   const details = panel.querySelector('details');
   const video = panel.querySelector('video');
   const buttons = [...panel.querySelectorAll('button')];
