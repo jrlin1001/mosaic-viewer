@@ -4,6 +4,10 @@ Open a single Mosaic HTML to inspect or edit its embedded **master** settings. C
 
 Use a complete checkout of this version. Keep `python/`, `tools/` and `index.html` together. Python 3.10+ needs only its standard library. MATLAB uses its built-in Python interface with a Python version supported by your MATLAB release. Run the examples from the repository root. The bundled [XT344 practice story](tutorial/XT344.html) contains a downsampled kidney xenograft. The demonstration annotations are arbitrary.
 
+**Watch the XT344 demos** · [Python (1:18)](https://jrlin1001.github.io/mosaic-viewer/api/#python) · [MATLAB (1:18)](https://jrlin1001.github.io/mosaic-viewer/api/#matlab)
+
+Each video follows the example in the [web tutorial](https://jrlin1001.github.io/mosaic-viewer/api/). The player includes chapter buttons and a download link. Open the [Python MP4](tutorial/api/xt344-python.mp4) or [MATLAB MP4](tutorial/api/xt344-matlab.mp4) from a checkout for offline viewing. The clips use on-screen text without sound.
+
 ## Try Python or Jupyter
 
 Run `python python/demo.py` for an interactive exercise, or use the following in a notebook.
