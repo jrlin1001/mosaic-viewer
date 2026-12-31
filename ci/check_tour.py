@@ -6,7 +6,8 @@ home='https://jrlin1001.github.io/mosaic-viewer/'
 def sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 if not live:
  import http.server,threading
- server=http.server.ThreadingHTTPServer(('127.0.0.1',0),http.server.SimpleHTTPRequestHandler)
+ from RangeHTTPServer import RangeRequestHandler
+ server=http.server.ThreadingHTTPServer(('127.0.0.1',0),RangeRequestHandler)
  threading.Thread(target=server.serve_forever,daemon=True).start()
  local=f'http://127.0.0.1:{server.server_port}/'
 with sync_playwright() as pw:
@@ -27,6 +28,7 @@ with sync_playwright() as pw:
   t.wait_for_timeout(650)
   t.locator('#tour').screenshot(path='check-'+name+'.jpg')
   for sec in [47,5,25,66,90,106,117]:
+   print("Seeking",sec)
    t.locator(f'#tour button[data-at="{sec}"]').click()
    t.wait_for_function("""s=>{let v=document.getElementById('tour').shadowRoot.querySelector('video');return !v.paused&&v.readyState>=2&&v.currentTime>s&&v.currentTime<s+4}""",arg=sec)
    assert v.evaluate('v=>v.videoWidth===1920&&v.videoHeight===1080&&Math.abs(v.duration-142)<0.1')
