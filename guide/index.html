@@ -99,6 +99,13 @@ header nav{flex-wrap:wrap;justify-content:center;row-gap:6px}header .wrap{paddin
 <p>Practice on a multiplex tissue image, then build and share your own interactive story.</p></div>
 <div class="actions"><a class="button" id="openDemo" target="_blank" rel="noopener">Open viewer ↗︎</a><a id="download" class="button main" download="Mosaic-Viewer.html">Download viewer ↓</a></div>
 </div>
+<div id="tour"><a href="https://jrlin1001.github.io/mosaic-viewer/tour/mosaic-viewer.mp4">Watch the Mosaic Viewer tour (2:22)</a></div>
+<script>
+  // On Pages the tutorial directory is the site root.
+  const tourScript = document.createElement('script');
+  tourScript.src = (location.hostname === 'jrlin1001.github.io' ? '../' : '../tutorial/') + 'tour/player.js';
+  document.head.append(tourScript);
+</script>
 <nav id="lessons" aria-label="Lessons"></nav>
 <div class="layout" id="practice">
 <section class="coach" aria-label="Practice instructions">
