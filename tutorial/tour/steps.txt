@@ -1,0 +1,51 @@
+Mosaic Viewer 2.7.0   |   Explore a tissue image
+2 min 22 sec   |   On-screen instructions, no audio
+
+Start with the colorectal sample in the Viewer guide
+https://jrlin1001.github.io/mosaic-viewer/guide/
+
+0:05   Navigate a story
+Choose Next or Back to visit a saved view. Scroll over the image to zoom and
+drag to pan. Map shows the field in context. The target beside Next restores
+the view.
+
+0:25   Adjust channels
+Hide Pan-CK using the eye, bring it back and brighten CD45 with its slider.
+Try Lymphocytes, return to Tissue overview and use Focus to float the channel
+controls.
+
+0:47   Compare IF and H&E
+Select Lens and choose H&E. Drag the lens over the fluorescence image. Side by
+side shows the same field in both panes. Zoom or drag in either pane.
+
+Switch to the XT344 kidney xenograft preview
+https://jrlin1001.github.io/mosaic-viewer/
+
+1:06   Draw and count
+In XT344, choose the fifth story segment. Press C and drag out a circle. Press
+D, click three landmarks and press Esc. Open ROIs, expand the count and export
+the counts CSV.
+
+1:30   Measure and flip
+Press I and drag a straight line. Press T, click along a path and press Enter.
+Compare the lengths. Shift+H flips the view and its marks. Use the original
+image for precise measurements.
+
+1:46   Save a waypoint
+Click + beside Story. Add a title and a note, then choose Save waypoint. The
+new view follows the current one. Export the story to keep it.
+
+1:57   Share and present
+Use Save as, select the current view as the opening waypoint and choose Single
+HTML. Open the file offline to check the marks. Review hidden layers before
+sharing. Set the Autoplay interval and use Record video for a movie.
+
+The practice points and measurements illustrate the tools. They are not
+scientific findings. The colorectal sample uses pixels. XT344 is a reduced
+preview with physical calibration.
+
+Source and credit
+Colorectal tissue P37_S29-CRC01, bundled Viewer example
+https://github.com/jrlin1001/mosaic-viewer/blob/main/exhibit.json
+XT344 kidney xenograft, day 167, CyCIF Minerva story
+https://github.com/jrlin1001/mosaic-viewer/blob/main/examples/XT344.md

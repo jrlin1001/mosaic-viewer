@@ -2,6 +2,10 @@
 
 Mosaic is an offline-capable viewer and story editor for multiplex tissue imaging. Explore an image, mix fluorescence channels, annotate regions and distribute a guided tour as one HTML file or a ZIP of image tiles. Recipients can open either format without a server or a Python installation.
 
+**[Watch the 2:22 Viewer tour](https://jrlin1001.github.io/mosaic-viewer/guide/#tour)** · [Download MP4](https://jrlin1001.github.io/mosaic-viewer/tour/mosaic-viewer.mp4) · [Read the steps](https://jrlin1001.github.io/mosaic-viewer/tour/steps.txt)
+
+Compare fluorescence with H&E in the colorectal example. Then use XT344 to count points, measure a path, save a waypoint and reopen it offline. Seven chapters have on-screen instructions without audio.
+
 ## Python and MATLAB APIs
 
 **[Download the XT344 practice ZIP](https://jrlin1001.github.io/mosaic-viewer/api/Mosaic-XT344-API.zip)** with the Viewer files, image and both lessons. Extract the folder and follow [START-HERE.txt](tutorial/api/START-HERE.txt). Already have Viewer 2.7.0? Put the [Jupyter notebook](tutorial/api/XT344_Viewer.ipynb) or [MATLAB Live Script](tutorial/api/XT344_Viewer.mlx) beside `index.html` in the extracted release.
