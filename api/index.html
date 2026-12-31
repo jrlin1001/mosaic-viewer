@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Python and MATLAB APIs · Mosaic Viewer 2.7.0</title>
-<meta name="description" content="Watch the XT344 videos and use Python or MATLAB to build a three-channel XT344 view, draw an ROI in Mosaic Viewer and read back original image coordinates.">
+<meta name="description" content="Run the XT344 Jupyter notebook or MATLAB Live Script to build a three-channel XT344 view, draw an ROI in Mosaic Viewer and read back original image coordinates.">
 <style>
 :root{color-scheme:light;--ink:#19192e;--accent:#5536a6;--line:#dedfea;--muted:#52546e;--night:#13131e}
 *{box-sizing:border-box}
@@ -64,6 +64,14 @@ footer{border-top:1px solid var(--line);font-size:14px}
 .movie .jump{font-size:14px;color:var(--muted);margin-bottom:6px}
 .movie .jump a{font-weight:600}
 @media(max-width:700px){.chapters:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}.chapters button{font-size:13px;padding:7px 9px;overflow-wrap:anywhere}.movie .meta{gap:4px}}
+.lesson{border:1px solid #dbd8ec;border-left:4px solid #7454c5;border-radius:10px;background:#fff;padding:16px 20px;margin:0 0 22px}
+.lesson h2{font-size:21px;margin:0 0 6px}
+.lesson p{margin:7px 0;font-size:15px}
+.lesson a{font-weight:660}
+.lesson .files{display:flex;align-items:center;gap:8px 20px;flex-wrap:wrap;margin:12px 0 5px}
+.lesson .files a:first-child{display:inline-block;color:white;background:#5536a6;text-decoration:none;padding:9px 13px;border-radius:7px}
+.lesson .files a:first-child:hover{background:#422781}
+@media(max-width:530px){.lesson{padding:14px}.lesson .files{display:grid;justify-items:start}.lesson .files a{overflow-wrap:anywhere}}
 </style>
 </head>
 <body id="top">
@@ -75,7 +83,7 @@ footer{border-top:1px solid var(--line);font-size:14px}
 <div><div class="eyebrow">Viewer 2.7.0 &nbsp; / &nbsp; XT344</div>
 <h1>Control Mosaic from Python or MATLAB</h1>
 <p>Build a three-channel view of a kidney xenograft. Draw a region in the browser, then read its coordinates back into your script.</p>
-<a class="download" href="https://github.com/jrlin1001/mosaic-viewer/releases/download/v2.7.0/Mosaic-Viewer-2.7.0.zip">Download Viewer + API examples ↓</a></div>
+<a class="download" href="https://jrlin1001.github.io/mosaic-viewer/api/Mosaic-XT344-API.zip" download>Download XT344 + both lessons ↓</a></div>
 <figure><a href="review.jpg"><img src="review.jpg" width="1320" height="815" style="height:auto" alt="XT344 in the live API viewer with the Vessel review waypoint, a yellow practice circle and the three channel controls"></a>
 <figcaption>Expected result on XT344. CD45 is green, SMA is magenta and CD31 is cyan. The circle is for practice.</figcaption></figure>
 </div></div>
@@ -100,12 +108,28 @@ footer{border-top:1px solid var(--line);font-size:14px}
 <button data-seek="39"><span>0:39</span>Connect the browser</button>
 <button data-seek="55"><span>0:55</span>Read coordinates</button>
 </div>
-<p class="jump">Ready to try it? <a href="#steps" id="get-code">Go to the code</a>. Your point coordinates will depend on where you click.</p>
+<p class="jump"><a href="#steps" id="get-code">Skip to the copyable code</a>. Your point coordinates will depend on where you click.</p>
 <p id="play-note" role="status" hidden></p>
 </div>
+<aside class="lesson" aria-label="Download the XT344 lesson">
+<h2 data-lang="python">Try it in Jupyter</h2>
+<h2 data-lang="matlab">Try it in MATLAB Live Editor</h2>
+<p>The ZIP includes the XT344 preview, both lessons and the Viewer files they use. Extract it to a writable folder.</p>
+<div class="files">
+<a href="https://jrlin1001.github.io/mosaic-viewer/api/Mosaic-XT344-API.zip" download>Get the complete demo ZIP ↓</a>
+<a data-lang="python" href="XT344_Viewer.ipynb" download>Notebook only (.ipynb) ↓</a>
+<a data-lang="matlab" href="XT344_Viewer.mlx" download>Live Script only (.mlx) ↓</a>
+</div>
+<p data-lang="python">Start Jupyter locally in the extracted folder. Open <code>XT344_Viewer.ipynb</code> with a Python 3.10+ kernel. Use <strong>Shift + Enter</strong> one cell at a time.</p>
+<p data-lang="matlab">Set the extracted folder as your MATLAB Current Folder. Check <code>pyenv</code> for a compatible Python 3.10+ interpreter. Open <code>XT344_Viewer.mlx</code> and use <strong>Run Section</strong> one section at a time.</p>
+<p>At step 4, wait for <strong>API connected</strong> in the new browser tab. Press <strong>D</strong>, click once inside the circle and press <strong>Esc</strong>. Keep the tab open and finish the lesson. Find your reviewed HTML and point CSV in <code>XT344-results</code>.</p>
+<p data-lang="python">To practice without a browser, set <code>LIVE = False</code> in step 1 and choose <strong>Run All</strong>.</p>
+<p data-lang="matlab">To practice without a browser, set <code>liveMode = false</code> in step 1 and run the full script.</p>
+<details><summary>Already have Viewer 2.7.0?</summary><p>Save the individual lesson beside <code>index.html</code> in the extracted <a href="https://github.com/jrlin1001/mosaic-viewer/releases/download/v2.7.0/Mosaic-Viewer-2.7.0.zip">Viewer ZIP</a>. Keep the <code>tutorial</code>, <code>python</code>, <code>matlab</code> and <code>tools</code> folders together.</p></details>
+</aside>
 <div id="steps">
 <section><div class="step">01 &nbsp; Set up</div><h2>Work from the extracted folder</h2>
-<p>Extract the entire ZIP. Open the folder containing <code>index.html</code>, <code>tutorial</code>, <code>python</code> and <code>matlab</code>. You can run the examples locally without an internet connection.</p>
+<p>For the short version, run the blocks below in order. Start in the extracted folder containing <code>index.html</code>, <code>tutorial</code>, <code>python</code> and <code>matlab</code>. You can run the examples locally without an internet connection.</p>
 <p data-lang="python">Use Python 3.10 or newer. Start a Python console or Jupyter notebook in that folder. The API uses only the Python standard library. Keep the same session open through all steps.</p>
 <p data-lang="matlab">Make this folder your MATLAB Current Folder. Run <code>pyenv</code> and check that it points to a compatible Python 3.10 or newer. We tested MATLAB R2025b with Python 3.11. Run each block in the same Command Window.</p>
 </section>
