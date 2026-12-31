@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Python and MATLAB APIs · Mosaic Viewer 2.7.0</title>
-<meta name="description" content="Use Python or MATLAB to build a three-channel XT344 view, draw an ROI in Mosaic Viewer and read back original image coordinates.">
+<meta name="description" content="Watch the XT344 videos and use Python or MATLAB to build a three-channel XT344 view, draw an ROI in Mosaic Viewer and read back original image coordinates.">
 <style>
 :root{color-scheme:light;--ink:#19192e;--accent:#5536a6;--line:#dedfea;--muted:#52546e;--night:#13131e}
 *{box-sizing:border-box}
@@ -52,6 +52,18 @@ footer{border-top:1px solid var(--line);font-size:14px}
 :focus-visible{outline:3px solid #1fb594;outline-offset:3px}
 @media(max-width:830px){.hero .wrap{grid-template-columns:1fr;gap:23px;padding:25px 0}.hero figure{max-width:600px}header .wrap{gap:8px}nav{gap:14px}pre{padding:12px;font-size:13px}}
 @media(max-width:440px){header .wrap{justify-content:center}nav{font-size:13px}.hero .download{font-size:14px}section{padding:21px 0}}
+.movie{padding:4px 0 28px}
+.movie .player{background:#10111d;border:1px solid #2a2b3e;border-radius:13px;overflow:hidden}
+.movie video{width:100%;height:auto;aspect-ratio:16/9;display:block}
+.movie .meta{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0;color:var(--muted);font-size:14px}
+.movie .meta a{font-weight:650}
+.chapters:not([hidden]){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.chapters button{font-size:14px;text-align:left;padding:10px 12px;line-height:1.4;background:white;color:var(--ink);border-color:var(--line);font-weight:600}
+.chapters button:hover,.chapters button[aria-current=true]{border-color:#8e74d8;background:#efebff}
+.chapters span{display:block;font:600 13px/1.7 ui-monospace,monospace;color:var(--accent)}
+.movie .jump{font-size:14px;color:var(--muted);margin-bottom:6px}
+.movie .jump a{font-weight:600}
+@media(max-width:700px){.chapters{grid-template-columns:repeat(2,minmax(0,1fr))}.chapters button{font-size:13px;padding:7px 9px}.movie .meta{gap:4px}}
 </style>
 </head>
 <body id="top">
@@ -69,6 +81,28 @@ footer{border-top:1px solid var(--line);font-size:14px}
 </div></div>
 <main>
 <nav class="switch" aria-label="Example language"><a href="#python" id="python">Python</a><a href="#matlab" id="matlab">MATLAB</a></nav>
+<div class="movie" aria-label="XT344 video walkthrough" role="region">
+<div data-lang="python">
+<div class="player"><video playsinline controls preload="none" width="1920" height="1080" aria-label="Python API walkthrough on XT344 with on-screen instructions" poster="xt344-python.jpg" src="xt344-python.mp4">
+<a href="xt344-python.mp4">Watch the Python walkthrough</a>
+</video></div>
+<div class="meta"><span>1 min 18 sec · On-screen instructions · No audio</span><a href="xt344-python.mp4" download>Download Python MP4 ↓</a></div>
+</div>
+<div data-lang="matlab">
+<div class="player"><video playsinline controls preload="none" width="1920" height="1080" aria-label="MATLAB API walkthrough on XT344 with on-screen instructions" poster="xt344-matlab.jpg" src="xt344-matlab.mp4">
+<a href="xt344-matlab.mp4">Watch the MATLAB walkthrough</a>
+</video></div>
+<div class="meta"><span>1 min 18 sec · On-screen instructions · No audio</span><a href="xt344-matlab.mp4" download>Download MATLAB MP4 ↓</a></div>
+</div>
+<div class="chapters" role="group" aria-label="Play from a chapter" hidden>
+<button data-seek="5"><span>0:05</span>Open and group</button>
+<button data-seek="22"><span>0:22</span>Mark a region</button>
+<button data-seek="39"><span>0:39</span>Connect the browser</button>
+<button data-seek="55"><span>0:55</span>Read coordinates</button>
+</div>
+<p class="jump">Ready to try it? <a href="#steps" id="get-code">Go to the code</a>. Your point coordinates will depend on where you click.</p>
+<p id="play-note" role="status" hidden></p>
+</div>
 <div id="steps">
 <section><div class="step">01 &nbsp; Set up</div><h2>Work from the extracted folder</h2>
 <p>Extract the entire ZIP. Open the folder containing <code>index.html</code>, <code>tutorial</code>, <code>python</code> and <code>matlab</code>. You can run the examples locally without an internet connection.</p>
@@ -138,9 +172,44 @@ v.close();</code></pre>
 </main>
 <footer><div class="wrap"><a href="https://github.com/jrlin1001/mosaic-viewer/blob/v2.7.0/examples/XT344.md">XT344 source and attribution</a><a href="#top">Back to top ↑</a></div></footer>
 <script>
-const languages = ['python','matlab'];
+const films = Array.from(document.querySelectorAll('.movie video'));
+const chapters = Array.from(document.querySelectorAll('[data-seek]'));
+const note = document.querySelector('#play-note');
+let active = films[0];
+function chapterProgress(){
+  const t = active.currentTime;
+  chapters.forEach((btn,i)=>{
+    const end = i+1<chapters.length ? Number(chapters[i+1].dataset.seek) : active.duration;
+    btn.setAttribute('aria-current',String(t >= Number(btn.dataset.seek) && t < end));
+  });
+}
+document.querySelector('.chapters').removeAttribute('hidden');
+for(const film of films) film.addEventListener('timeupdate',chapterProgress);
+for(const btn of chapters) btn.addEventListener('click',async()=>{
+  note.hidden = true;
+  try {
+    active.currentTime=Number(btn.dataset.seek);
+    await active.play();
+  } catch(error) {
+    if(error.name==='AbortError') return;
+    note.textContent='Use the video controls or download the MP4 to watch offline.';
+    note.hidden=false;
+  }
+});
+document.querySelector('#get-code').addEventListener('click',event=>{
+  event.preventDefault();
+  active.pause();
+  const target=document.querySelector('#steps');
+  target.setAttribute('tabindex','-1');
+  target.focus({preventScroll:true});
+  target.scrollIntoView();
+});
 function selectLanguage(){
   const lang = location.hash === '#matlab' ? 'matlab' : 'python';
+  active = document.querySelector('.movie [data-lang="'+lang+'"] video');
+  for(const film of films) if(film!==active) film.pause();
+  note.hidden=true;
+  chapterProgress();
   for (const a of document.querySelectorAll('.switch a')) a.setAttribute('aria-current',String(a.id===lang));
   for (const row of document.querySelectorAll('[data-lang]')) row.hidden = row.dataset.lang!==lang;
 }
