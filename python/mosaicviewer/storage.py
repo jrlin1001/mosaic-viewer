@@ -104,10 +104,23 @@ class Story:
         require(length <= info['room'], 'Settings area full. No tiles or settings were changed.')
         target = self.path if destination is None else Path(destination)
         if destination is not None:
-            with self.path.open('rb') as src, target.open('xb') as out:
+            with self.path.open('rb') as src:
                 require(stamp(src) == self.stamp, 'File changed. Reopen the story.')
-                shutil.copyfileobj(src, out, 1024*1024)
-                require(stamp(src) == self.stamp, 'File changed during copy.')
+                out = target.open('xb')
+                try:
+                    with out:
+                        out.write(src.read(self.start))
+                        require(src.read(length) == self.old.ljust(length), 'Story changed before copy.')
+                        out.write(patch.ljust(length))
+                        shutil.copyfileobj(src, out, 1024*1024)
+                        out.flush()
+                        os.fsync(out.fileno())
+                        require(stamp(src) == self.stamp and stamp(out)[2] == self.stamp[2],
+                                'File changed during copy.')
+                except BaseException:
+                    target.unlink(missing_ok=True)
+                    raise
+            return dict(bytes_written=self.stamp[2], size=self.stamp[2], revision=info['revision'])
         with target.open('r+b') as f:
             if os.name == 'nt':
                 import msvcrt
@@ -115,8 +128,7 @@ class Story:
             else:
                 import fcntl
                 fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            require((destination is not None or stamp(f) == self.stamp)
-                    and stamp(f)[2] == self.stamp[2], 'Story changed. Reopen before saving.')
+            require(stamp(f) == self.stamp, 'Story changed. Reopen before saving.')
             f.seek(self.start)
             prior = self.old.ljust(length)
             require(f.read(length) == prior, 'Another editor updated the master.')
@@ -132,6 +144,5 @@ class Story:
             except Exception:
                 write(prior)
                 raise
-        if destination is None:
-            self.__init__(target)
+        self.__init__(target)
         return dict(bytes_written=length, size=target.stat().st_size, revision=info['revision'])

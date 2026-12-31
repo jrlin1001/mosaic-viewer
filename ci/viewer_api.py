@@ -103,6 +103,13 @@ def check(path, folder, browser):
                 pass
         v.update_master()
         assert digest(dest) == size
+        # A normal viewer export must not include either the bridge or its private URL.
+        assert page.evaluate('''async () => {
+            const blob = await embeddedHTML(savedStory(true,ex.Title,true), relevant(), 0);
+            const text = await blob.text();
+            return !text.includes(location.href) && !text.includes('API connected') &&
+                !text.includes('private session URL');
+        }''')
         assert not errors, errors
         page.close()
     with Viewer.open(dest) as v:

@@ -1,6 +1,10 @@
-# Mosaic 2.6.0
+# Mosaic 2.7.0
 
 Mosaic is an offline-capable viewer and story editor for multiplex tissue imaging. Explore an image, mix fluorescence channels, annotate regions and distribute a guided tour as one HTML file or a ZIP of image tiles. Recipients can open either format without a server or a Python installation.
+
+## Python and MATLAB APIs
+
+[Open the API guide](API.md) to try the [Python demo](python/demo.py) or [MATLAB demo](matlab/demoViewer.m) on XT344. Edit a local HTML from a script or control a browser and read back manually drawn ROIs. Existing self-contained stories with reserved settings can be updated in place without rewriting tiles or increasing their size. The live controls stay outside the distributed HTML.
 
 ## Count points and measure distances
 

@@ -12,20 +12,21 @@ classdef mosaicViewer < handle
         function obj = open(filename)
             obj = mosaicViewer();
             api = mosaicViewer.module();
-            obj.Client = api.Viewer.open(char(filename));
+            obj.Client = api.open_story(char(filename));
         end
         function obj = attach(url)
             obj = mosaicViewer();
             api = mosaicViewer.module();
             obj.URL = char(url);
-            obj.Client = api.Viewer.attach(obj.URL);
+            obj.Client = api.attach(obj.URL);
         end
     end
     methods (Static, Access=private)
         function api = module()
             folder = fullfile(fileparts(fileparts(mfilename('fullpath'))), 'python');
-            if int64(py.sys.path.count(folder)) == 0
-                py.sys.path.insert(int32(0), folder);
+            paths = py.sys.path;
+            if count(paths, folder) == 0
+                insert(paths, int32(0), folder);
             end
             api = py.importlib.import_module('mosaicviewer');
         end
@@ -68,10 +69,7 @@ classdef mosaicViewer < handle
             colors = cellstr(string(colors));
             assert(~isempty(markers) && numel(markers)==numel(colors) ...
                 && numel(unique(markers))==numel(markers),'Check marker and color lists.');
-            pairs = py.dict();
-            for k = 1:numel(markers)
-                pairs{markers{k}} = colors{k};
-            end
+            pairs = py.dict(py.zip(py.list(markers(:).'),py.list(colors(:).')));
             obj.Client.create_group(char(label), pairs);
             s = obj.state();
         end

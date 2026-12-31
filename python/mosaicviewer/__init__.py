@@ -167,3 +167,9 @@ class Viewer:
     def json_call(self, op, payload):
         """Preserve marker labels and nested arrays across MATLAB's Python bridge."""
         return json.dumps(self._call(op, json.loads(payload)), allow_nan=False)
+
+
+# Module-level callables also work with MATLAB releases that do not allow
+# chained indexing through a Python class on an imported module.
+open_story = Viewer.open
+attach = Viewer.attach

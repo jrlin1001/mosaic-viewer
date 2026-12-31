@@ -39,4 +39,6 @@ jobs:
           command: addpath('ci'); viewer_matlab
       - name: Python file and live tests
         if: always()
-        run: python ci/viewer_api.py "$EXEMPLAR"
+        run: |
+          python -m unittest discover -s python
+          python ci/viewer_api.py "$EXEMPLAR" data/demo/Exemplar-001-4x.html
